@@ -307,6 +307,16 @@ final class HAModelsTests: XCTestCase {
         XCTAssertEqual(device?.model, "Hue White")
     }
 
+    func testDevicePrefersTheUsersName() {
+        XCTAssertEqual(HADevice(json: ["id": "a", "name": "TRADFRI bulb", "name_by_user": "Desk lamp"])?.name, "Desk lamp")
+        XCTAssertEqual(HADevice(json: ["id": "a", "name": "TRADFRI bulb", "name_by_user": NSNull()])?.name, "TRADFRI bulb")
+    }
+
+    func testDeviceParsesParent() {
+        XCTAssertEqual(HADevice(json: ["id": "a", "parent_device_id": "b"])?.parentDeviceId, "b")
+        XCTAssertNil(HADevice(json: ["id": "a"])?.parentDeviceId)
+    }
+
     func testDeviceDisabledStatus() {
         let json: [String: Any] = [
             "id": "disabled_device",

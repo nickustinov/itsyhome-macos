@@ -102,7 +102,7 @@ extension CameraViewController {
             for service in accessory.services {
                 if service.uniqueIdentifier == serviceUUID {
                     let type = service.serviceType
-                    let name = service.name
+                    let name = customNames[serviceUUID.uuidString] ?? service.name
 
                     switch type {
                     case HMServiceTypeGarageDoorOpener:

@@ -73,3 +73,17 @@ extension CamerasSection: NSTableViewDelegate, NSTableViewDataSource {
         return true
     }
 }
+
+// MARK: - Context menu
+
+extension CamerasSection: NSMenuDelegate {
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        guard let row = camerasTableView?.clickedRow, cameras.indices.contains(row) else { return }
+        let camera = cameras[row]
+        menu.items = RenameMenu.items(itemId: camera.uniqueIdentifier, shownName: camera.name, in: window) { [weak self] in
+            self?.rebuildContent()
+        }
+    }
+}

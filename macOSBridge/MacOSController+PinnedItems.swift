@@ -12,7 +12,7 @@ extension MacOSController {
     // MARK: - Pinned status items
 
     func syncPinnedStatusItems() {
-        guard let data = currentMenuData else { return }
+        guard let data = shownMenuData else { return }
 
         let pinnedIds = PreferencesManager.shared.pinnedItemIds
 
@@ -21,7 +21,7 @@ extension MacOSController {
         let serviceLookup = Dictionary(allServices.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { _, last in last })
         let roomLookup = Dictionary(data.rooms.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { _, last in last })
         let sceneLookup = Dictionary(data.scenes.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { _, last in last })
-        let deviceGroups = PreferencesManager.shared.deviceGroups
+        let deviceGroups = PreferencesManager.shared.allGroups(in: data)
 
         // Build services by room, filtering out hidden services
         let hiddenServiceIds = PreferencesManager.shared.hiddenServiceIds
@@ -54,8 +54,8 @@ extension MacOSController {
                     validPinnedItems[pinId] = .scene(scene)
                 }
             } else if pinId.hasPrefix("group:") {
-                // Group pin: a persisted manual group, or a synthesized auto
-                // group re-resolved from its deterministic id.
+                // Group pin: a persisted manual group, a HomeKit group, or a
+                // synthesized auto group re-resolved from its deterministic id.
                 let groupId = String(pinId.dropFirst(6))
                 var group = deviceGroups.first(where: { $0.id == groupId })
                 if group == nil, AutoGroups.isAutoGroupId(groupId), PreferencesManager.shared.autoGroupsEnabled {
@@ -84,23 +84,24 @@ extension MacOSController {
 
         // Create or update status items for pinned items
         for (itemId, itemType) in validPinnedItems {
+            let itemName: String
+            switch itemType {
+            case .service(let service):
+                itemName = service.name
+            case .room(let room, _):
+                itemName = room.name
+            case .scene(let scene):
+                itemName = scene.name
+            case .scenesSection:
+                itemName = "Scenes"
+            case .group(let group, _):
+                itemName = group.name
+            }
+
             if let existing = pinnedStatusItems[itemId] {
                 existing.itemType = itemType
+                existing.rename(to: itemName)
             } else {
-                let itemName: String
-                switch itemType {
-                case .service(let service):
-                    itemName = service.name
-                case .room(let room, _):
-                    itemName = room.name
-                case .scene(let scene):
-                    itemName = scene.name
-                case .scenesSection:
-                    itemName = "Scenes"
-                case .group(let group, _):
-                    itemName = group.name
-                }
-
                 let statusItem = PinnedStatusItem(itemId: itemId, itemName: itemName, itemType: itemType)
                 statusItem.delegate = self
                 pinnedStatusItems[itemId] = statusItem
@@ -125,7 +126,7 @@ extension MacOSController {
             return
         }
 
-        if let group = PreferencesManager.shared.deviceGroups.first(where: { $0.id == favouriteId }) {
+        if let group = PreferencesManager.shared.allGroups(in: data).first(where: { $0.id == favouriteId }) {
             toggleGroup(group, in: data)
             return
         }

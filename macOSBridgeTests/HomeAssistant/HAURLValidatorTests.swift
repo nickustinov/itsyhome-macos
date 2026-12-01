@@ -7,6 +7,22 @@ import XCTest
 
 final class HAURLValidatorTests: XCTestCase {
 
+    // MARK: - Web address
+
+    func testWebURL() {
+        let expected = [
+            "http://homeassistant.local:8123": "http://homeassistant.local:8123",
+            "https://ha.example.com": "https://ha.example.com",
+            "ws://192.168.1.100:8123": "http://192.168.1.100:8123",
+            "wss://ha.example.com": "https://ha.example.com",
+            "WSS://ha.example.com": "https://ha.example.com",
+            "wss://ha.example.com/api/websocket": "https://ha.example.com/"
+        ]
+        for (server, web) in expected {
+            XCTAssertEqual(HAURLValidator.webURL(for: URL(string: server)!).absoluteString, web)
+        }
+    }
+
     // MARK: - Explicit scheme is preserved
 
     func testFullHTTPURL() {

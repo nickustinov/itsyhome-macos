@@ -133,7 +133,7 @@ extension HomeKitManager {
             .sorted { $0.name < $1.name }
 
         let totalServices = accessories.reduce(0) { $0 + $1.services.count }
-        logger.info("Data fetched - rooms: \(self.rooms.count), accessories: \(self.accessories.count), supported services: \(totalServices), scenes: \(self.scenes.count)")
+        logger.info("Data fetched - rooms: \(self.rooms.count), accessories: \(self.accessories.count), supported services: \(totalServices), scenes: \(self.scenes.count), groups: \(home.serviceGroups.count)")
 
         // Set up delegates
         home.delegate = self
@@ -296,7 +296,7 @@ extension HomeKitManager {
             let hasMotion = acc.services.contains { $0.serviceType == motionSensorType }
             return CameraData(uniqueIdentifier: acc.uniqueIdentifier, name: acc.name, hasMotionSensor: hasMotion)
         }
-        let menuData = MenuData(homes: homeData, rooms: roomData, accessories: accessoryData, scenes: sceneData, selectedHomeId: selectedHomeIdentifier, hasCameras: !cameraAccessories.isEmpty, cameras: cameraData)
+        let menuData = MenuData(homes: homeData, rooms: roomData, accessories: accessoryData, scenes: sceneData, selectedHomeId: selectedHomeIdentifier, hasCameras: !cameraAccessories.isEmpty, cameras: cameraData, serviceGroups: serviceGroupData, canEditHome: canEditHome)
 
         do {
             let jsonData = try JSONEncoder().encode(menuData)

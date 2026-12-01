@@ -72,6 +72,12 @@ enum AutoGroups {
 
     static func isAutoGroupId(_ id: String) -> Bool { id.hasPrefix(tokenPrefix) }
 
+    static func roomGroupParts(ofId id: String) -> (roomId: String, key: String)? {
+        let parts = id.split(separator: ":").map(String.init)
+        guard parts.count == 4, parts[0] == "autogroup", parts[1] == "room" else { return nil }
+        return (parts[2], parts[3])
+    }
+
     // MARK: - Synthesis
 
     /// A group materializes only with 2+ members – controlling one device
@@ -134,10 +140,9 @@ enum AutoGroups {
         if parts.count == 3, parts[1] == "home" {
             return homeGroup(forToken: token(forKey: parts[2]), accessories: data.accessories)
         }
-        if parts.count == 4, parts[1] == "room" {
-            let roomId = parts[2]
+        if let (roomId, key) = roomGroupParts(ofId: id) {
             let services = data.accessories.flatMap { $0.services }.filter { $0.roomIdentifier == roomId }
-            return roomGroup(forToken: token(forKey: parts[3]), roomId: roomId, services: services)
+            return roomGroup(forToken: token(forKey: key), roomId: roomId, services: services)
         }
         return nil
     }

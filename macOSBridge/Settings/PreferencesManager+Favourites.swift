@@ -136,7 +136,7 @@ extension PreferencesManager {
 
     func toggleFavouriteGroup(groupId: String) {
         var ids = favouriteGroupIds
-        let favId = "groupFav:\(groupId)"
+        let favId = FavouriteGroups.favouriteId(for: groupId)
         if ids.contains(groupId) {
             ids.remove(groupId)
             removeFavourite(id: favId)
@@ -145,5 +145,34 @@ extension PreferencesManager {
             addFavourite(id: favId)
         }
         favouriteGroupIds = ids
+    }
+
+    /// Brings the list in line with the stars: versions before 3.4.0 drop
+    /// groups from the list they sync. Returns whether it changed.
+    func restoreFavouriteGroups() -> Bool {
+        let starred = favouriteGroupIds
+        let current = orderedFavouriteIds
+        var ids = current.filter { id in
+            FavouriteGroups.groupId(fromFavourite: id).map(starred.contains) ?? true
+        }
+        let listed = Set(ids)
+        ids += starred.map(FavouriteGroups.favouriteId).filter { !listed.contains($0) }.sorted()
+        guard ids != current else { return false }
+        orderedFavouriteIds = ids
+        return true
+    }
+
+    /// Until 3.4.0 a shortcut set on a starred group's row in Favourites was
+    /// kept under the favourite's id, where nothing looked for it.
+    func moveFavouriteGroupShortcuts() {
+        var moved = shortcuts
+        for (id, shortcut) in shortcuts {
+            guard let groupId = FavouriteGroups.groupId(fromFavourite: id) else { continue }
+            moved[id] = nil
+            moved[groupId] = moved[groupId] ?? shortcut
+        }
+        if moved != shortcuts {
+            shortcuts = moved
+        }
     }
 }

@@ -44,7 +44,7 @@ final class CloudSyncTranslatorTests: CloudSyncTranslatorTestCase {
         translator.updateMenuData(data)
 
         XCTAssertEqual(translator.serviceIdToStable[serviceId.uuidString], "Bedroom::Lamp::Light")
-        XCTAssertEqual(translator.stableToServiceId["Bedroom::Lamp::Light"], serviceId.uuidString)
+        XCTAssertEqual(translator.stableToServiceIds["Bedroom::Lamp::Light"], [serviceId.uuidString])
     }
 
     func testUpdateMenuDataBuildsSceneLookups() {
@@ -152,7 +152,7 @@ final class CloudSyncTranslatorTests: CloudSyncTranslatorTestCase {
         translator.updateMenuData(data)
 
         XCTAssertEqual(translator.serviceIdToStable[serviceId.uuidString], "Living Room::Smart Lamp Pro::Ceiling Light")
-        XCTAssertEqual(translator.stableToServiceId["Living Room::Smart Lamp Pro::Ceiling Light"], serviceId.uuidString)
+        XCTAssertEqual(translator.stableToServiceIds["Living Room::Smart Lamp Pro::Ceiling Light"], [serviceId.uuidString])
     }
 
     func testUpdateMenuDataClearsPreviousData() {

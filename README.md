@@ -122,7 +122,7 @@ Opt-in 30-day history for every sensor, shown as a chart in the sensor's submenu
 
 ### iCloud sync
 
-Sync your favourites, hidden items, device groups, shortcuts, and pinned items across all your Macs.
+Sync your favourites, hidden items, device groups, shortcuts, pinned items, room order, custom icons and names across all your Macs. HomeKit only – with Home Assistant these stay on each Mac.
 
 ### Deeplinks
 

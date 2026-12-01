@@ -130,7 +130,7 @@ extension CameraViewController {
     }
 
     func startHASnapshotTimer() {
-        haSnapshotTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+        haSnapshotTimer = Timer.scheduledTimer(withTimeInterval: TimeInterval(CameraSnapshotInterval.stored()), repeats: true) { [weak self] _ in
             self?.takeAllHASnapshots()
         }
     }

@@ -48,6 +48,8 @@ public struct RoomData: Codable {
 public struct ServiceData: Codable {
     public let uniqueIdentifier: String
     public var name: String
+    /// The real name when `name` is the user's own (see MenuData.renaming).
+    public private(set) var originalName: String?
     public let serviceType: String
     public let accessoryName: String
     public let roomIdentifier: String?
@@ -369,20 +371,41 @@ public struct ServiceData: Codable {
         self.currentSlatStateId = currentSlatStateId?.uuidString
     }
 
+    func renamed(to newName: String) -> ServiceData {
+        var copy = self
+        copy.originalName = originalName ?? name
+        copy.name = newName
+        return copy
+    }
+
     func strippingRoomName(_ roomName: String) -> ServiceData {
+        // The user's own name is shown as they typed it
+        guard originalName == nil else { return self }
         var copy = self
         let trimmed = copy.name.trimmingCharacters(in: .whitespaces)
         let roomPrefix = roomName.trimmingCharacters(in: .whitespaces)
-        if trimmed.lowercased().hasPrefix(roomPrefix.lowercased()) {
-            let afterPrefix = trimmed.dropFirst(roomPrefix.count)
-            // Only strip when room name is followed by a space (word boundary)
-            guard afterPrefix.first == " " else { return copy }
-            let remainder = afterPrefix.trimmingCharacters(in: .whitespaces)
-            if !remainder.isEmpty {
-                copy.name = remainder
-            }
+        // Only strip when room name is followed by a space (word boundary)
+        guard let afterPrefix = trimmed.remainder(afterName: roomPrefix), afterPrefix.first == " " else { return copy }
+        let remainder = afterPrefix.trimmingCharacters(in: .whitespaces)
+        if !remainder.isEmpty {
+            copy.name = remainder
         }
         return copy
+    }
+}
+
+private extension String {
+    /// What follows `name` at the start of this string, or nil. Case and
+    /// apostrophes don't count: "Jakes Office Light" is in "Jake's Office" (#186).
+    func remainder(afterName name: String) -> Substring? {
+        let apostrophes: Set<Character> = ["'", "’", "‘", "ʼ"]
+        var rest = self[...]
+        for character in name where !apostrophes.contains(character) {
+            rest = rest.drop(while: apostrophes.contains)
+            guard let first = rest.first, first.lowercased() == character.lowercased() else { return nil }
+            rest = rest.dropFirst()
+        }
+        return rest.drop(while: apostrophes.contains)
     }
 }
 
@@ -457,6 +480,19 @@ public struct CameraData: Codable {
     }
 }
 
+/// A group of devices kept in Apple Home (HMServiceGroup).
+public struct ServiceGroupData: Codable {
+    public let uniqueIdentifier: String
+    public let name: String
+    public let serviceIds: [String]
+
+    public init(uniqueIdentifier: UUID, name: String, serviceIds: [String]) {
+        self.uniqueIdentifier = uniqueIdentifier.uuidString
+        self.name = name
+        self.serviceIds = serviceIds
+    }
+}
+
 public struct MenuData: Codable {
     public let homes: [HomeData]
     public let rooms: [RoomData]
@@ -465,8 +501,11 @@ public struct MenuData: Codable {
     public let selectedHomeId: String?
     public let hasCameras: Bool
     public let cameras: [CameraData]
+    public let serviceGroups: [ServiceGroupData]
+    /// Whether the user is an administrator of this Apple Home.
+    public let canEditHome: Bool
 
-    public init(homes: [HomeData], rooms: [RoomData], accessories: [AccessoryData], scenes: [SceneData], selectedHomeId: UUID?, hasCameras: Bool = false, cameras: [CameraData] = []) {
+    public init(homes: [HomeData], rooms: [RoomData], accessories: [AccessoryData], scenes: [SceneData], selectedHomeId: UUID?, hasCameras: Bool = false, cameras: [CameraData] = [], serviceGroups: [ServiceGroupData] = [], canEditHome: Bool = false) {
         self.homes = homes
         self.rooms = rooms
         self.accessories = accessories
@@ -474,6 +513,8 @@ public struct MenuData: Codable {
         self.selectedHomeId = selectedHomeId?.uuidString
         self.hasCameras = hasCameras
         self.cameras = cameras
+        self.serviceGroups = serviceGroups
+        self.canEditHome = canEditHome
     }
 
     /// Creates a lookup dictionary mapping room unique identifiers to room names
@@ -569,6 +610,14 @@ public protocol Mac2iOS: NSObjectProtocol {
     func setCameraWindowHidden(_ hidden: Bool)
     func getRawHomeKitDump() -> String?
     func getCameraDebugJSON(entityId: String?, completion: @escaping (String?) -> Void)
+    /// Only HomeKit re-reads accessories by itself, so only its bridge needs this.
+    @objc optional func setSystemAsleep(_ asleep: Bool)
+
+    // Apple Home groups. `completion` gets the error's text, or nil, and when
+    // creating also the new group's id.
+    @objc optional func createServiceGroup(name: String, serviceIds: [UUID], completion: @escaping (UUID?, String?) -> Void)
+    @objc optional func updateServiceGroup(identifier: UUID, name: String, adding: [UUID], removing: [UUID], completion: @escaping (String?) -> Void)
+    @objc optional func deleteServiceGroup(identifier: UUID, completion: @escaping (String?) -> Void)
 }
 
 /// Protocol for iOS code to call macOS plugin
@@ -621,6 +670,12 @@ public protocol iOS2Mac: NSObjectProtocol {
     // (gas, vibration, sound, ...) sensors that don't map to a fixed HK type.
     @objc public static let sensor = "ha.sensor.numeric"
     @objc public static let binarySensor = "ha.sensor.binary"
+    /// Types that only report a state and can't be controlled.
+    public static let readOnlySensors: Set<String> = [
+        contactSensor, motionSensor, occupancySensor, leakSensor, smokeSensor,
+        carbonMonoxideSensor, carbonDioxideSensor, airQualitySensor,
+        temperatureSensor, humiditySensor, sensor, binarySensor
+    ]
     @objc public static let humidifierDehumidifier = "000000BD-0000-1000-8000-0026BB765291"
     @objc public static let airPurifier = "000000BB-0000-1000-8000-0026BB765291"
     @objc public static let valve = "000000D0-0000-1000-8000-0026BB765291"

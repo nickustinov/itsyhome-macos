@@ -136,10 +136,17 @@ class CameraViewController: UIViewController {
 
     func cameraName(at index: Int) -> String {
         if isHomeAssistant {
+            // Comes from the menu with the user's own name
             return haCameras[index].name
         } else {
-            return cameraAccessories[index].name
+            let camera = cameraAccessories[index]
+            return customNames[camera.uniqueIdentifier.uuidString] ?? camera.name
         }
+    }
+
+    /// The user's own names for HomeKit devices and cameras.
+    var customNames: [String: String] {
+        CustomNames.stored(homeId: homeKitManager?.selectedHomeIdentifier?.uuidString)
     }
 
     // Audio state

@@ -112,6 +112,15 @@ extension PreferencesManager {
         }
     }
 
+    /// Seconds between refreshes of the tiles that aren't live
+    var cameraSnapshotInterval: Int {
+        get { CameraSnapshotInterval.stored(in: defaults) }
+        set {
+            defaults.set(newValue, forKey: CameraSnapshotInterval.key)
+            postNotification()
+        }
+    }
+
     /// Set of camera IDs whose grid tile spans the full panel width (per-home)
     var fullWidthCameraIds: Set<String> {
         get {

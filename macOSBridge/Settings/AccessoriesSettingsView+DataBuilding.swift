@@ -28,12 +28,11 @@ extension AccessoriesSettingsView {
         let preferences = PreferencesManager.shared
         let sceneLookup = Dictionary(data.scenes.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { _, last in last })
         let serviceLookup = Dictionary(data.accessories.flatMap { $0.services }.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { _, last in last })
-        let groupLookup = Dictionary(preferences.deviceGroups.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        let groupLookup = Dictionary(preferences.groupsIncludingHidden(in: data).map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
 
         var items: [FavouriteItem] = []
         for id in preferences.orderedFavouriteIds {
-            if id.hasPrefix("groupFav:") {
-                let groupId = String(id.dropFirst("groupFav:".count))
+            if let groupId = FavouriteGroups.groupId(fromFavourite: id) {
                 if let group = groupLookup[groupId] {
                     let icon = PhosphorIcon.regular(group.icon)
                     items.append(FavouriteItem(kind: .group(group), id: id, name: group.name, icon: icon))
@@ -147,6 +146,11 @@ extension AccessoriesSettingsView {
             let isCollapsed = !expandedSections.contains(roomId)
             let services = servicesByRoom[roomId] ?? []
             let roomGroups = groupsByRoom[roomId] ?? []
+            // A hidden HomeKit group doesn't fold its devices
+            let foldedIds = HomeKitGroups.foldedServiceIds(in: roomGroups.filter {
+                !preferences.hiddenHomeKitGroupIds.contains($0.id)
+            })
+            let rowServices = services.filter { !foldedIds.contains($0.uniqueIdentifier) }
 
             items.append(.header(room: room, isHidden: isHidden, isCollapsed: isCollapsed, serviceCount: services.count))
 
@@ -155,7 +159,7 @@ extension AccessoriesSettingsView {
                 if !savedOrder.isEmpty {
                     // Custom order: groups, services and user dividers in the
                     // saved sequence, with anything new appended at the end.
-                    let serviceLookup = Dictionary(services.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { a, _ in a })
+                    let serviceLookup = Dictionary(rowServices.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { a, _ in a })
                     let groupLookup = Dictionary(roomGroups.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
                     var seenIds: Set<String> = []
                     for token in savedOrder {
@@ -180,7 +184,7 @@ extension AccessoriesSettingsView {
                     for group in roomGroups where !seenIds.contains(group.id) {
                         appendGroupRow(group, roomId: roomId, to: &items, data: data)
                     }
-                    for service in services where !seenIds.contains(service.uniqueIdentifier) {
+                    for service in rowServices where !seenIds.contains(service.uniqueIdentifier) {
                         items.append(.accessory(service: service, roomHidden: isHidden, roomId: roomId))
                     }
                     if preferences.autoGroupsEnabled {
@@ -194,14 +198,14 @@ extension AccessoriesSettingsView {
                     for group in roomGroups {
                         appendGroupRow(group, roomId: roomId, to: &items, data: data)
                     }
-                    if !roomGroups.isEmpty && !services.isEmpty {
+                    if !roomGroups.isEmpty && !rowServices.isEmpty {
                         items.append(.groupSeparator)
                     }
                     // Default: group services by type with auto separators. All
                     // read-only sensor types share a single section under one
                     // divider, matching the menu (see MenuBuilder).
                     var servicesByType: [String: [ServiceData]] = [:]
-                    for service in services {
+                    for service in rowServices {
                         servicesByType[service.serviceType, default: []].append(service)
                     }
 
@@ -211,14 +215,7 @@ extension AccessoriesSettingsView {
                         return i1 < i2
                     }
 
-                    let sensorTypes: Set<String> = [
-                        ServiceTypes.contactSensor, ServiceTypes.motionSensor,
-                        ServiceTypes.occupancySensor, ServiceTypes.leakSensor,
-                        ServiceTypes.smokeSensor, ServiceTypes.carbonMonoxideSensor,
-                        ServiceTypes.carbonDioxideSensor, ServiceTypes.airQualitySensor,
-                        ServiceTypes.temperatureSensor, ServiceTypes.humiditySensor,
-                        ServiceTypes.sensor, ServiceTypes.binarySensor
-                    ]
+                    let sensorTypes = ServiceTypes.readOnlySensors
 
                     func appendServices(_ typeServices: [ServiceData]) {
                         for service in typeServices.sorted(by: { $0.name < $1.name }) {
@@ -384,7 +381,8 @@ extension AccessoriesSettingsView {
 
     func rebuildGroupData() {
         let preferences = PreferencesManager.shared
-        let allGroups = preferences.deviceGroups
+        // Hidden HomeKit groups stay listed, so they can be shown again
+        let allGroups = menuData.map(preferences.groupsIncludingHidden) ?? preferences.deviceGroups
 
         // Separate groups by room assignment
         var global: [DeviceGroup] = []

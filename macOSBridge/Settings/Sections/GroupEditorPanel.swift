@@ -14,7 +14,8 @@ class GroupEditorPanel: NSViewController {
 
     private let nameField = NSTextField()
     private let roomPopup = NSPopUpButton()
-    private var deviceCheckboxes: [(checkbox: NSButton, serviceId: String)] = []
+    private var deviceCheckboxes: [(checkbox: NSButton, service: ServiceData)] = []
+    private let createInHomeCheckbox = NSButton()
     private var selectedDeviceIds: Set<String> = []
     private var selectedRoomId: String?
     private var showGroupSwitch: Bool = true
@@ -24,6 +25,14 @@ class GroupEditorPanel: NSViewController {
 
     var onSave: ((DeviceGroup) -> Void)?
     var onDelete: ((DeviceGroup) -> Void)?
+    var onHide: ((DeviceGroup) -> Void)?
+
+    /// Apple Home keeps this group: its name and devices are everyone's.
+    private var isHomeKitGroup: Bool { existingGroup?.isHomeKit == true }
+
+    private var canChangeGroup: Bool { !isHomeKitGroup || menuData.canEditHome }
+
+    private var createsInHome: Bool { createInHomeCheckbox.state == .on }
 
     init(group: DeviceGroup?, menuData: MenuData) {
         self.existingGroup = group
@@ -51,6 +60,13 @@ class GroupEditorPanel: NSViewController {
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(titleLabel)
 
+        // Whose group it is
+        let noteLabel = NSTextField(wrappingLabelWithString: homeKitNote)
+        noteLabel.font = .systemFont(ofSize: 11)
+        noteLabel.textColor = .secondaryLabelColor
+        noteLabel.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(noteLabel)
+
         // Name field
         let nameLabel = NSTextField(labelWithString: String(localized: "group.name_label", defaultValue: "Group name", bundle: .macOSBridge))
         nameLabel.font = .systemFont(ofSize: 12, weight: .medium)
@@ -60,6 +76,7 @@ class GroupEditorPanel: NSViewController {
 
         nameField.placeholderString = String(localized: "group.name_placeholder", defaultValue: "e.g. All bedroom lights", bundle: .macOSBridge)
         nameField.stringValue = existingGroup?.name ?? ""
+        nameField.isEnabled = canChangeGroup
         nameField.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(nameField)
 
@@ -79,8 +96,19 @@ class GroupEditorPanel: NSViewController {
         }
         roomPopup.target = self
         roomPopup.action = #selector(roomSelected(_:))
+        roomPopup.isEnabled = !isHomeKitGroup  // Its devices' room
         roomPopup.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(roomPopup)
+
+        createInHomeCheckbox.setButtonType(.switch)
+        createInHomeCheckbox.title = String(localized: "group.create_in_home", defaultValue: "Create in Apple Home", bundle: .macOSBridge)
+        createInHomeCheckbox.target = self
+        createInHomeCheckbox.action = #selector(createInHomeToggled(_:))
+        createInHomeCheckbox.font = .systemFont(ofSize: 11)
+        createInHomeCheckbox.state = .off
+        createInHomeCheckbox.isHidden = existingGroup != nil || !menuData.canEditHome
+        createInHomeCheckbox.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(createInHomeCheckbox)
 
         // Select existing room if editing
         if let roomId = selectedRoomId,
@@ -138,7 +166,7 @@ class GroupEditorPanel: NSViewController {
                 let checkbox = NSButton(checkboxWithTitle: service.name, target: self, action: #selector(deviceToggled(_:)))
                 checkbox.state = selectedDeviceIds.contains(service.uniqueIdentifier) ? .on : .off
                 checkbox.font = .systemFont(ofSize: 12)
-                deviceCheckboxes.append((checkbox, service.uniqueIdentifier))
+                deviceCheckboxes.append((checkbox, service))
                 devicesStack.addArrangedSubview(checkbox)
             }
 
@@ -149,6 +177,8 @@ class GroupEditorPanel: NSViewController {
             devicesStack.addArrangedSubview(spacer)
         }
 
+        updateHomeControls()
+
         let clipView = NSClipView()
         clipView.documentView = devicesStack
         clipView.drawsBackground = false
@@ -156,7 +186,7 @@ class GroupEditorPanel: NSViewController {
 
         // Buttons
         var deleteButton: NSButton?
-        if existingGroup != nil {
+        if existingGroup != nil, canChangeGroup {
             let btn = NSButton(title: String(localized: "common.delete", defaultValue: "Delete", bundle: .macOSBridge), target: self, action: #selector(deleteTapped))
             btn.bezelStyle = .rounded
             btn.contentTintColor = .systemRed
@@ -182,7 +212,11 @@ class GroupEditorPanel: NSViewController {
             titleLabel.topAnchor.constraint(equalTo: container.topAnchor, constant: 20),
             titleLabel.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
 
-            nameLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 20),
+            noteLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 6),
+            noteLabel.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
+            noteLabel.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
+
+            nameLabel.topAnchor.constraint(equalTo: noteLabel.bottomAnchor, constant: 14),
             nameLabel.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
 
             nameField.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 4),
@@ -194,7 +228,11 @@ class GroupEditorPanel: NSViewController {
 
             roomPopup.topAnchor.constraint(equalTo: roomLabel.bottomAnchor, constant: 4),
             roomPopup.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
-            roomPopup.widthAnchor.constraint(equalToConstant: 200),
+            roomPopup.widthAnchor.constraint(equalToConstant: 180),
+
+            createInHomeCheckbox.centerYAnchor.constraint(equalTo: roomPopup.centerYAnchor),
+            createInHomeCheckbox.leadingAnchor.constraint(equalTo: roomPopup.trailingAnchor, constant: 12),
+            createInHomeCheckbox.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -20),
 
             groupSwitchCheckbox.topAnchor.constraint(equalTo: roomPopup.bottomAnchor, constant: 12),
             groupSwitchCheckbox.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
@@ -242,6 +280,8 @@ class GroupEditorPanel: NSViewController {
         // aggregate toggle of inline groups.
         for accessory in menuData.accessories {
             for service in accessory.services {
+                // A HomeKit group stays in its room
+                if isHomeKitGroup, let roomId = selectedRoomId, service.roomIdentifier != roomId { continue }
                 let roomName = service.roomIdentifier.flatMap { roomLookup[$0] } ?? "Other"
                 result[roomName, default: []].append(service)
             }
@@ -262,6 +302,39 @@ class GroupEditorPanel: NSViewController {
                   let roomId = item.representedObject as? String {
             selectedRoomId = roomId
         }
+        updateHomeControls()
+    }
+
+    private var homeKitNote: String {
+        guard isHomeKitGroup else { return "" }
+        return menuData.canEditHome
+            ? String(localized: "group.homekit_note", defaultValue: "This group is kept in Apple Home. Changes to its name and devices apply for everyone in the home.", bundle: .macOSBridge)
+            : String(localized: "group.homekit_read_only", defaultValue: "This group is kept in Apple Home. Only a home administrator can change its name and devices.", bundle: .macOSBridge)
+    }
+
+    @objc private func createInHomeToggled(_ sender: NSButton) {
+        // Apple Home shows a group as one tile with its devices inside
+        if createsInHome {
+            submenuCheckbox.state = .on
+            displayOptionToggled(submenuCheckbox)
+        }
+        updateHomeControls()
+    }
+
+    /// An Apple Home group needs a room, and takes devices from that room only.
+    private func updateHomeControls() {
+        createInHomeCheckbox.isEnabled = selectedRoomId != nil
+        if selectedRoomId == nil {
+            createInHomeCheckbox.state = .off
+        }
+        for (checkbox, service) in deviceCheckboxes {
+            let isOutside = createsInHome && service.roomIdentifier != selectedRoomId
+            checkbox.isEnabled = canChangeGroup && !isOutside
+            if isOutside {
+                checkbox.state = .off
+                selectedDeviceIds.remove(service.uniqueIdentifier)
+            }
+        }
     }
 
     @objc private func displayOptionToggled(_ sender: NSButton) {
@@ -279,9 +352,9 @@ class GroupEditorPanel: NSViewController {
     @objc private func deviceToggled(_ sender: NSButton) {
         guard let item = deviceCheckboxes.first(where: { $0.checkbox === sender }) else { return }
         if sender.state == .on {
-            selectedDeviceIds.insert(item.serviceId)
+            selectedDeviceIds.insert(item.service.uniqueIdentifier)
         } else {
-            selectedDeviceIds.remove(item.serviceId)
+            selectedDeviceIds.remove(item.service.uniqueIdentifier)
         }
     }
 
@@ -294,16 +367,23 @@ class GroupEditorPanel: NSViewController {
 
         let alert = NSAlert()
         alert.messageText = String(localized: "alert.delete_group.title", defaultValue: "Delete group?", bundle: .macOSBridge)
-        alert.informativeText = String(localized: "alert.delete_group.message", defaultValue: "Are you sure you want to delete \"\(group.name)\"? This cannot be undone.", bundle: .macOSBridge)
+        alert.informativeText = group.isHomeKit
+            ? String(localized: "alert.delete_homekit_group.message", defaultValue: "\"\(group.name)\" will be deleted from Apple Home for everyone. Hiding it only affects Itsyhome.", bundle: .macOSBridge)
+            : String(localized: "alert.delete_group.message", defaultValue: "Are you sure you want to delete \"\(group.name)\"? This cannot be undone.", bundle: .macOSBridge)
         alert.alertStyle = .warning
         alert.addButton(withTitle: String(localized: "common.delete", defaultValue: "Delete", bundle: .macOSBridge))
         alert.addButton(withTitle: String(localized: "common.cancel", defaultValue: "Cancel", bundle: .macOSBridge))
-
-        let response = alert.runModal()
-        if response == .alertFirstButtonReturn {
-            onDelete?(group)
-            view.window?.sheetParent?.endSheet(view.window!, returnCode: .OK)
+        let isHidden = PreferencesManager.shared.hiddenHomeKitGroupIds.contains(group.id)
+        if group.isHomeKit, !isHidden {
+            alert.addButton(withTitle: String(localized: "common.hide", defaultValue: "Hide", bundle: .macOSBridge))
         }
+
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: onDelete?(group)
+        case .alertThirdButtonReturn: onHide?(group)
+        default: return
+        }
+        view.window?.sheetParent?.endSheet(view.window!, returnCode: .OK)
     }
 
     @objc private func saveTapped() {
@@ -327,16 +407,21 @@ class GroupEditorPanel: NSViewController {
         }
 
         // Create or update group
-        let deviceIds = Array(selectedDeviceIds)
+        // Keep the user's order, with newly picked devices after it
+        let keptIds = existingGroup?.deviceIds.filter(selectedDeviceIds.contains) ?? []
+        let deviceIds = keptIds + deviceCheckboxes.map(\.service.uniqueIdentifier).filter {
+            selectedDeviceIds.contains($0) && !keptIds.contains($0)
+        }
         let icon = DeviceGroup.inferIcon(for: deviceIds, in: menuData)
 
-        let group: DeviceGroup
+        var group: DeviceGroup
         if let existing = existingGroup {
             group = DeviceGroup(id: existing.id, name: name, icon: icon, deviceIds: deviceIds, roomId: selectedRoomId, showGroupSwitch: showGroupSwitch, showAsSubmenu: showAsSubmenu)
         } else {
             group = DeviceGroup(name: name, icon: icon, deviceIds: deviceIds, roomId: selectedRoomId, showGroupSwitch: showGroupSwitch, showAsSubmenu: showAsSubmenu)
         }
 
+        group.isHomeKit = isHomeKitGroup || createsInHome
         onSave?(group)
         view.window?.sheetParent?.endSheet(view.window!, returnCode: .OK)
     }

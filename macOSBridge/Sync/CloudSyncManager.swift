@@ -17,7 +17,7 @@ final class CloudSyncManager {
     static let syncStatusChangedNotification = Notification.Name("CloudSyncManagerStatusChanged")
 
     private let defaults = UserDefaults.standard
-    private let cloudStore = NSUbiquitousKeyValueStore.default
+    private let cloudStore: CloudKeyValueStore
 
     private var isListening = false
     private var isSyncing = false
@@ -30,37 +30,106 @@ final class CloudSyncManager {
     /// the other Mac pushed, before ever reading them.
     private var pulledHomeIds: Set<String> = []
 
+    /// By cloud key, the value this Mac and iCloud last agreed on. Only what
+    /// differs from it is sent: iCloud keeps the latest write of a key, so
+    /// sending a list that didn't change here could undo a change another Mac
+    /// made in the meantime.
+    private var agreedValues: [String: NSObject] = [:]
+
     private enum Keys {
         static let syncEnabled = "cloudSyncEnabled"
         static let lastSyncTimestamp = "cloudSyncLastTimestamp"
+        static let knownNames = "cloudSyncKnownNames"
+        static let joined = "cloudSyncJoined"
     }
 
-    // Keys that store ID arrays needing translation
-    private let serviceIdKeys = ["orderedFavouriteIds", "favouriteServiceIds", "hiddenServiceIds"]
-    private let sceneIdKeys = ["favouriteSceneIds", "hiddenSceneIds", "sceneOrder"]
-    private let roomIdKeys = ["hiddenRoomIds", "roomOrder"]
-    private let cameraIdKeys = ["hiddenCameraIds", "cameraOrder"]
+    // MARK: - Synced keys
 
-    private init() {}
+    private struct SyncedKey {
+        enum Kind {
+            case ids(CloudSyncTranslator.IdType)
+            case deviceGroups
+            case cameraOverlays
+            case shortcuts
+            case itemValues  // One text per item
+        }
+
+        let prefix: String
+        let kind: Kind
+        /// Synced since 3.4.0. Each Mac may have its own by now, so the first
+        /// time they are joined instead of replaced.
+        var joinsOnce = false
+
+        init(_ prefix: String, _ kind: Kind, joinsOnce: Bool = false) {
+            self.prefix = prefix
+            self.kind = kind
+            self.joinsOnce = joinsOnce
+        }
+
+        static let all = [
+            SyncedKey("orderedFavouriteIds", .ids(.service)),
+            SyncedKey("favouriteServiceIds", .ids(.service)),
+            SyncedKey("hiddenServiceIds", .ids(.service)),
+            SyncedKey("favouriteSceneIds", .ids(.scene)),
+            SyncedKey("hiddenSceneIds", .ids(.scene)),
+            SyncedKey("sceneOrder", .ids(.scene)),
+            SyncedKey("hiddenRoomIds", .ids(.room)),
+            SyncedKey("roomOrder", .ids(.room)),
+            SyncedKey("hiddenCameraIds", .ids(.camera)),
+            SyncedKey("cameraOrder", .ids(.camera)),
+            SyncedKey("favouriteGroupIds", .ids(.group), joinsOnce: true),
+            SyncedKey("pinnedServiceIds", .ids(.pin), joinsOnce: true),
+            SyncedKey("cameraOverlayAccessories", .cameraOverlays),
+            SyncedKey("deviceGroups", .deviceGroups),
+            SyncedKey("shortcuts", .shortcuts),
+            SyncedKey("customIcons", .itemValues),
+            SyncedKey(CustomNames.key, .itemValues)
+        ]
+    }
+
+    init(cloudStore: CloudKeyValueStore = NSUbiquitousKeyValueStore.default) {
+        self.cloudStore = cloudStore
+    }
 
     // MARK: - Menu data
 
     func updateMenuData(_ data: MenuData) {
         translator.updateMenuData(data)
         translator.updateGroupIds(Set(PreferencesManager.shared.deviceGroups.map { $0.id }))
+        let hasRenames = learnNames()
 
         // The startup pull in startListening usually runs before HomeKit has
         // delivered any accessories (translator empty) and silently no-ops.
         // The arrival of menu data is the real "ready" signal – pull once per
         // home here, which also unblocks uploads for that home.
         guard isListening, ProStatusCache.shared.isPro, isSyncEnabled,
-              let homeId = PreferencesManager.shared.currentHomeId,
-              !pulledHomeIds.contains(homeId) else { return }
-        logger.info("Menu data ready – running initial pull for current home")
-        isSyncing = true
-        cloudStore.synchronize()
-        pullFromCloudStore()
-        isSyncing = false
+              let homeId = PreferencesManager.shared.currentHomeId else { return }
+        if !pulledHomeIds.contains(homeId) {
+            logger.info("Menu data ready – running initial pull for current home")
+            isSyncing = true
+            cloudStore.synchronize()
+            pullFromCloudStore()
+            isSyncing = false
+        }
+        // Gives the cloud the new names, for Macs that don't know the old ones
+        if hasRenames {
+            uploadChanges(afterRename: true)
+        }
+    }
+
+    /// Names are learned with sync off as well, so that turning it on later
+    /// doesn't lose what was renamed in between.
+    private func learnNames() -> Bool {
+        guard let homeId = PreferencesManager.shared.currentHomeId else { return false }
+        let key = "\(Keys.knownNames)_\(homeId)"
+        let saved = defaults.data(forKey: key)
+            .flatMap { try? JSONDecoder().decode(CloudSyncTranslator.KnownNames.self, from: $0) }
+        translator.knownNames = saved ?? .init()
+        let hasRenames = translator.learnNames()
+        if translator.knownNames != saved, let data = try? JSONEncoder().encode(translator.knownNames) {
+            defaults.set(data, forKey: key)
+        }
+        return hasRenames
     }
 
     // MARK: - Public API
@@ -71,7 +140,7 @@ final class CloudSyncManager {
             defaults.set(newValue, forKey: Keys.syncEnabled)
             if newValue && ProStatusCache.shared.isPro {
                 startListening()
-                uploadAllSyncableKeys()
+                uploadChanges()
             } else if !newValue {
                 stopListening()
             }
@@ -149,12 +218,12 @@ final class CloudSyncManager {
     @objc private func handleLocalChange(_ notification: Notification) {
         guard !isApplyingCloudChanges && !isSyncing else { return }
         guard ProStatusCache.shared.isPro && isSyncEnabled else { return }
-        uploadAllSyncableKeys()
+        uploadChanges()
     }
 
     // MARK: - Pull
 
-    private func pullFromCloudStore() {
+    func pullFromCloudStore() {
         guard let homeId = PreferencesManager.shared.currentHomeId,
               let homeName = PreferencesManager.shared.currentHomeName else {
             logger.info("Pull skipped – no current home selected yet")
@@ -170,40 +239,15 @@ final class CloudSyncManager {
 
         isApplyingCloudChanges = true
 
-        var appliedCount = 0
-
-        for prefix in serviceIdKeys {
-            if pullIdKey(prefix: prefix, type: .service, homeName: homeName, homeId: homeId) {
-                appliedCount += 1
-            }
+        let joins = SyncedKey.all.contains {
+            $0.joinsOnce && !hasJoined($0, homeId: homeId) && cloudStore.object(forKey: "\($0.prefix)_\(homeName)") != nil
         }
-        for prefix in sceneIdKeys {
-            if pullIdKey(prefix: prefix, type: .scene, homeName: homeName, homeId: homeId) {
-                appliedCount += 1
-            }
-        }
-        for prefix in roomIdKeys {
-            if pullIdKey(prefix: prefix, type: .room, homeName: homeName, homeId: homeId) {
-                appliedCount += 1
-            }
-        }
-        for prefix in cameraIdKeys {
-            if pullIdKey(prefix: prefix, type: .camera, homeName: homeName, homeId: homeId) {
-                appliedCount += 1
-            }
-        }
-
-        if pullEncodedKey(prefix: "cameraOverlayAccessories", homeName: homeName, homeId: homeId) {
+        var appliedCount = SyncedKey.all.filter { pull($0, homeName: homeName, homeId: homeId) }.count
+        if PreferencesManager.shared.restoreFavouriteGroups() {
             appliedCount += 1
         }
-        if pullEncodedKey(prefix: "deviceGroups", homeName: homeName, homeId: homeId) {
-            appliedCount += 1
-        }
-        if pullEncodedKey(prefix: "shortcuts", homeName: homeName, homeId: homeId) {
-            appliedCount += 1
-        }
-        if pullEncodedKey(prefix: "customIcons", homeName: homeName, homeId: homeId) {
-            appliedCount += 1
+        if joins {
+            uploadChanges()
         }
 
         logger.info("Pull complete – applied \(appliedCount) key(s)")
@@ -222,56 +266,41 @@ final class CloudSyncManager {
         }
     }
 
-    private func pullIdKey(prefix: String, type: CloudSyncTranslator.IdType, homeName: String, homeId: String) -> Bool {
-        let cloudKey = "\(prefix)_\(homeName)"
-        let localKey = "\(prefix)_\(homeId)"
+    /// Returns whether it changed anything here.
+    private func pull(_ key: SyncedKey, homeName: String, homeId: String) -> Bool {
+        let cloudKey = "\(key.prefix)_\(homeName)"
+        let localKey = "\(key.prefix)_\(homeId)"
+        guard let cloudValue = cloudStore.object(forKey: cloudKey) else { return false }
 
-        guard let cloudNames = cloudStore.object(forKey: cloudKey) as? [String] else {
-            return false
+        let current = defaults.object(forKey: localKey)
+        guard var pulled = localValue(fromCloud: cloudValue, kind: key.kind, current: current) else { return false }
+
+        let joins = key.joinsOnce && !hasJoined(key, homeId: homeId)
+        if joins, let pulledIds = pulled as? [String], let currentIds = current as? [String] {
+            pulled = pulledIds + currentIds.filter { !pulledIds.contains($0) }
+        }
+        markJoined(key, homeId: homeId)
+
+        let changed = Self.comparable(pulled) != current.flatMap(Self.comparable)
+        if changed {
+            defaults.set(pulled, forKey: localKey)
+            if key.prefix == "roomOrder" {
+                PreferencesManager.shared.applyRoomOrderToMenuLayout()
+            }
         }
 
-        let localIds = translator.translateStableToIds(cloudNames, type: type)
-        let currentIds = defaults.object(forKey: localKey) as? [String] ?? []
-
-        if localIds != currentIds {
-            defaults.set(localIds, forKey: localKey)
-            return true
-        }
-        return false
-    }
-
-    private func pullEncodedKey(prefix: String, homeName: String, homeId: String) -> Bool {
-        let cloudKey = "\(prefix)_\(homeName)"
-        let localKey = "\(prefix)_\(homeId)"
-
-        guard let cloudData = cloudStore.object(forKey: cloudKey) as? Data else {
-            return false
-        }
-
-        let translatedData: Data?
-        if prefix == "deviceGroups" {
-            translatedData = translator.translateDeviceGroupsFromCloud(cloudData)
-        } else if prefix == "cameraOverlayAccessories" {
-            translatedData = translator.translateCameraOverlaysFromCloud(cloudData)
-        } else if prefix == "customIcons" {
-            translatedData = translator.translateCustomIconsFromCloud(cloudData)
-        } else {
-            translatedData = translator.translateShortcutsFromCloud(cloudData)
-        }
-
-        guard let newData = translatedData else { return false }
-
-        let currentData = defaults.data(forKey: localKey)
-        if newData != currentData {
-            defaults.set(newData, forKey: localKey)
-            return true
-        }
-        return false
+        // What this Mac makes of it, so that items it doesn't know stay in
+        // iCloud until the list is changed here. A joined list is new to iCloud.
+        agreedValues[cloudKey] = joins
+            ? Self.comparable(cloudValue)
+            : self.cloudValue(of: key, homeId: homeId).flatMap(Self.comparable)
+        return changed
     }
 
     // MARK: - Upload
 
-    private func uploadAllSyncableKeys() {
+    /// Sends what changed on this Mac since it last agreed with iCloud.
+    func uploadChanges(afterRename: Bool = false) {
         guard let homeId = PreferencesManager.shared.currentHomeId,
               let homeName = PreferencesManager.shared.currentHomeName else {
             logger.info("Upload skipped – no current home selected yet")
@@ -282,72 +311,101 @@ final class CloudSyncManager {
             return
         }
         // Never upload before this home's initial pull: a fresh install's
-        // empty arrays would delete the cloud copies before reading them.
+        // empty arrays would replace the cloud copies before reading them.
         guard pulledHomeIds.contains(homeId) else {
             logger.info("Upload skipped – waiting for initial pull of this home")
             return
         }
 
-        for prefix in serviceIdKeys {
-            uploadIdKey(prefix: prefix, type: .service, homeName: homeName, homeId: homeId)
-        }
-        for prefix in sceneIdKeys {
-            uploadIdKey(prefix: prefix, type: .scene, homeName: homeName, homeId: homeId)
-        }
-        for prefix in roomIdKeys {
-            uploadIdKey(prefix: prefix, type: .room, homeName: homeName, homeId: homeId)
-        }
-        for prefix in cameraIdKeys {
-            uploadIdKey(prefix: prefix, type: .camera, homeName: homeName, homeId: homeId)
-        }
-
-        uploadEncodedKey(prefix: "cameraOverlayAccessories", homeName: homeName, homeId: homeId)
-        uploadEncodedKey(prefix: "deviceGroups", homeName: homeName, homeId: homeId)
-        uploadEncodedKey(prefix: "shortcuts", homeName: homeName, homeId: homeId)
-        uploadEncodedKey(prefix: "customIcons", homeName: homeName, homeId: homeId)
-
+        let sent = SyncedKey.all.filter { upload($0, homeName: homeName, homeId: homeId, afterRename: afterRename) }
         cloudStore.synchronize()
         lastSyncTimestamp = Date()
-        logger.info("Upload complete")
+        logger.info("Upload complete – sent \(sent.count) key(s)")
     }
 
-    private func uploadIdKey(prefix: String, type: CloudSyncTranslator.IdType, homeName: String, homeId: String) {
-        let localKey = "\(prefix)_\(homeId)"
-        let cloudKey = "\(prefix)_\(homeName)"
+    /// Returns whether it sent anything.
+    private func upload(_ key: SyncedKey, homeName: String, homeId: String, afterRename: Bool) -> Bool {
+        let cloudKey = "\(key.prefix)_\(homeName)"
+        guard let value = cloudValue(of: key, homeId: homeId),
+              let comparable = Self.comparable(value) else { return false }
 
-        let ids = defaults.object(forKey: localKey) as? [String] ?? []
-
-        // If local array is empty, remove from cloud to prevent stale data from overwriting
-        if ids.isEmpty {
-            cloudStore.removeObject(forKey: cloudKey)
-            return
+        let inCloud = cloudStore.object(forKey: cloudKey).flatMap(Self.comparable)
+        var agreed = agreedValues[cloudKey]
+        // A pull reads old names as the new ones, so it already agreed. Not
+        // when this Mac knows less than iCloud: that would drop the rest.
+        if afterRename, let inCloud, Self.itemCount(comparable) >= Self.itemCount(inCloud) {
+            agreed = inCloud
         }
+        guard comparable != agreed else { return false }
+        // Nothing here and nothing there: an empty list would clear another
+        // Mac's that hasn't been sent yet.
+        guard inCloud != nil || Self.itemCount(comparable) > 0 else { return false }
 
-        let stableNames = translator.translateIdsToStable(ids, type: type)
-        guard !stableNames.isEmpty else { return }
-        cloudStore.set(stableNames, forKey: cloudKey)
+        cloudStore.set(value, forKey: cloudKey)
+        agreedValues[cloudKey] = comparable
+        markJoined(key, homeId: homeId)
+        return true
     }
 
-    private func uploadEncodedKey(prefix: String, homeName: String, homeId: String) {
-        let localKey = "\(prefix)_\(homeId)"
-        let cloudKey = "\(prefix)_\(homeName)"
+    // MARK: - Joining
 
-        guard let data = defaults.data(forKey: localKey) else { return }
+    private func hasJoined(_ key: SyncedKey, homeId: String) -> Bool {
+        defaults.bool(forKey: "\(Keys.joined)_\(key.prefix)_\(homeId)")
+    }
 
-        let translatedData: Data?
-        if prefix == "deviceGroups" {
-            translatedData = translator.translateDeviceGroupsToCloud(data)
-        } else if prefix == "cameraOverlayAccessories" {
-            translatedData = translator.translateCameraOverlaysToCloud(data)
-        } else if prefix == "customIcons" {
-            translatedData = translator.translateCustomIconsToCloud(data)
-        } else {
-            translatedData = translator.translateShortcutsToCloud(data)
+    private func markJoined(_ key: SyncedKey, homeId: String) {
+        guard key.joinsOnce else { return }
+        defaults.set(true, forKey: "\(Keys.joined)_\(key.prefix)_\(homeId)")
+    }
+
+    // MARK: - Values
+
+    /// This Mac's value in the cloud's names, or nil when it has none.
+    private func cloudValue(of key: SyncedKey, homeId: String) -> Any? {
+        let localKey = "\(key.prefix)_\(homeId)"
+        if case .ids(let type) = key.kind {
+            let ids = defaults.stringArray(forKey: localKey) ?? []
+            let names = translator.translateIdsToStable(ids, type: type)
+            return names.isEmpty && !ids.isEmpty ? nil : names
         }
-
-        if let cloudData = translatedData {
-            cloudStore.set(cloudData, forKey: cloudKey)
+        guard let data = defaults.data(forKey: localKey) else { return nil }
+        switch key.kind {
+        case .ids: return nil
+        case .deviceGroups: return translator.translateDeviceGroupsToCloud(data)
+        case .cameraOverlays: return translator.translateCameraOverlaysToCloud(data)
+        case .shortcuts: return translator.translateShortcutsToCloud(data)
+        case .itemValues: return translator.translateItemValuesToCloud(data)
         }
     }
 
+    private func localValue(fromCloud value: Any, kind: SyncedKey.Kind, current: Any?) -> Any? {
+        if case .ids(let type) = kind {
+            guard let names = value as? [String] else { return nil }
+            return translator.translateStableToIds(names, type: type, current: current as? [String] ?? [])
+        }
+        guard let data = value as? Data else { return nil }
+        let current = current as? Data
+        switch kind {
+        case .ids: return nil
+        case .deviceGroups: return translator.translateDeviceGroupsFromCloud(data, current: current)
+        case .cameraOverlays: return translator.translateCameraOverlaysFromCloud(data, current: current)
+        case .shortcuts: return translator.translateShortcutsFromCloud(data, current: current)
+        case .itemValues: return translator.translateItemValuesFromCloud(data, current: current)
+        }
+    }
+
+    /// JSON has no key order, so data is compared by what it holds.
+    private static func comparable(_ value: Any) -> NSObject? {
+        guard let data = value as? Data else { return value as? NSObject }
+        return (try? JSONSerialization.jsonObject(with: data)) as? NSObject
+    }
+
+    /// Texts and numbers in a value, however deep.
+    private static func itemCount(_ value: Any) -> Int {
+        switch value {
+        case let list as [Any]: return list.reduce(0) { $0 + itemCount($1) }
+        case let dict as [String: Any]: return dict.values.reduce(0) { $0 + itemCount($1) }
+        default: return 1
+        }
+    }
 }

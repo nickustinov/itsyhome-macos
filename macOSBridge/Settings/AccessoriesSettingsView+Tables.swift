@@ -255,8 +255,9 @@ extension AccessoriesSettingsView {
         let item = roomTableItems[row]
 
         switch item {
-        case .accessory(_, _, let roomId):
-            let menu = NSMenu()
+        case .accessory(let service, _, let roomId):
+            let menu = renameMenu(for: service)
+            menu.addItem(NSMenuItem.separator())
             let addAbove = NSMenuItem(
                 title: String(localized: "settings.accessories.add_divider_above", defaultValue: "Add divider above", bundle: .macOSBridge),
                 action: #selector(addDividerAbove(_:)), keyEquivalent: "")
@@ -303,9 +304,24 @@ extension AccessoriesSettingsView {
             menu.addItem(remove)
             return menu
 
+        case .groupDevice(let service, _), .otherAccessory(let service, _):
+            return renameMenu(for: service)
+
+        case .favourite(let favourite):
+            guard case .service(let service) = favourite.kind else { return nil }
+            return renameMenu(for: service)
+
         default:
             return nil
         }
+    }
+
+    private func renameMenu(for service: ServiceData) -> NSMenu {
+        let menu = NSMenu()
+        menu.items = RenameMenu.items(itemId: service.uniqueIdentifier, shownName: service.name, in: window) { [weak self] in
+            self?.rebuild()
+        }
+        return menu
     }
 
     private func addSectionDividerItem(beforeToken token: String) -> NSMenuItem {

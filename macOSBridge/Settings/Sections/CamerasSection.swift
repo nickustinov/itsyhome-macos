@@ -18,12 +18,17 @@ class CamerasSection: NSView {
     private let cameraSwitch = NSSwitch()
     private let gridColumnsPopup = NSPopUpButton()
     private let liveSwitch = NSSwitch()
+    private let snapshotIntervalPopup = NSPopUpButton()
     private let doorbellSwitch = NSSwitch()
     private let doorbellSoundSwitch = NSSwitch()
     private let autoCloseSwitch = NSSwitch()
     private let autoCloseDelayPopup = NSPopUpButton()
     private(set) var camerasTableView: NSTableView?
-    private var menuData: MenuData?
+    private var homeData: MenuData?
+    /// With the user's own names.
+    private var menuData: MenuData? {
+        homeData?.renaming(PreferencesManager.shared.customNames)
+    }
     private(set) var cameras: [CameraData] = []
     private var cancellables = Set<AnyCancellable>()
     private var lastLayoutWidth: CGFloat = 0
@@ -53,7 +58,7 @@ class CamerasSection: NSView {
     }
 
     func configure(with data: MenuData) {
-        self.menuData = data
+        homeData = data
         rebuildContent()
     }
 
@@ -111,7 +116,7 @@ class CamerasSection: NSView {
 
         addSpacer(height: 8)
 
-        // Grid card: columns + live video
+        // Grid card: columns, live video, snapshot interval
         let gridBox = CardBoxView()
         gridBox.translatesAutoresizingMaskIntoConstraints = false
 
@@ -147,11 +152,7 @@ class CamerasSection: NSView {
         // per view (WebRTC/HLS) and stay snapshot-based in the grid, so the
         // switch would be meaningless there.
         if PlatformManager.shared.selectedPlatform == .homeKit {
-            let gridSeparator = NSBox()
-            gridSeparator.boxType = .separator
-            gridSeparator.translatesAutoresizingMaskIntoConstraints = false
-            gridStack.addArrangedSubview(gridSeparator)
-            gridSeparator.widthAnchor.constraint(equalTo: gridStack.widthAnchor).isActive = true
+            addSeparator(to: gridStack)
 
             liveSwitch.controlSize = .mini
             liveSwitch.target = self
@@ -167,6 +168,32 @@ class CamerasSection: NSView {
             gridStack.addArrangedSubview(liveRow)
             liveRow.widthAnchor.constraint(equalTo: gridStack.widthAnchor).isActive = true
         }
+
+        addSeparator(to: gridStack)
+
+        // One title per CameraSnapshotInterval.options value, in its order
+        snapshotIntervalPopup.removeAllItems()
+        snapshotIntervalPopup.addItems(withTitles: [
+            String(localized: "settings.cameras.snapshot_interval_5s", defaultValue: "5 seconds", bundle: .macOSBridge),
+            String(localized: "settings.cameras.snapshot_interval_10s", defaultValue: "10 seconds", bundle: .macOSBridge),
+            String(localized: "settings.cameras.delay_30s", defaultValue: "30 seconds", bundle: .macOSBridge),
+            String(localized: "settings.cameras.delay_1m", defaultValue: "1 minute", bundle: .macOSBridge)
+        ])
+        if let index = CameraSnapshotInterval.options.firstIndex(of: PreferencesManager.shared.cameraSnapshotInterval) {
+            snapshotIntervalPopup.selectItem(at: index)
+        }
+        snapshotIntervalPopup.controlSize = .small
+        snapshotIntervalPopup.target = self
+        snapshotIntervalPopup.action = #selector(snapshotIntervalChanged)
+        snapshotIntervalPopup.isEnabled = isPro && camerasOnForGrid
+
+        let intervalRow = createSettingRow(
+            label: String(localized: "settings.cameras.snapshot_interval", defaultValue: "Snapshot interval", bundle: .macOSBridge),
+            subtitle: String(localized: "settings.cameras.snapshot_interval_description", defaultValue: "How often cameras that aren't live refresh while the panel is open.", bundle: .macOSBridge),
+            control: snapshotIntervalPopup
+        )
+        gridStack.addArrangedSubview(intervalRow)
+        intervalRow.widthAnchor.constraint(equalTo: gridStack.widthAnchor).isActive = true
 
         gridBox.addSubview(gridStack)
         NSLayoutConstraint.activate([
@@ -207,11 +234,7 @@ class CamerasSection: NSView {
         doorbellStack.addArrangedSubview(doorbellRow)
         doorbellRow.widthAnchor.constraint(equalTo: doorbellStack.widthAnchor).isActive = true
 
-        let separator = NSBox()
-        separator.boxType = .separator
-        separator.translatesAutoresizingMaskIntoConstraints = false
-        doorbellStack.addArrangedSubview(separator)
-        separator.widthAnchor.constraint(equalTo: doorbellStack.widthAnchor).isActive = true
+        addSeparator(to: doorbellStack)
 
         doorbellSoundSwitch.controlSize = .mini
         doorbellSoundSwitch.target = self
@@ -266,11 +289,7 @@ class CamerasSection: NSView {
         autoCloseStack.addArrangedSubview(autoCloseRow)
         autoCloseRow.widthAnchor.constraint(equalTo: autoCloseStack.widthAnchor).isActive = true
 
-        let autoCloseSeparator = NSBox()
-        autoCloseSeparator.boxType = .separator
-        autoCloseSeparator.translatesAutoresizingMaskIntoConstraints = false
-        autoCloseStack.addArrangedSubview(autoCloseSeparator)
-        autoCloseSeparator.widthAnchor.constraint(equalTo: autoCloseStack.widthAnchor).isActive = true
+        addSeparator(to: autoCloseStack)
 
         let delayOptions: [(String, Int)] = [
             (String(localized: "settings.cameras.delay_30s", defaultValue: "30 seconds", bundle: .macOSBridge), 30),
@@ -407,6 +426,10 @@ class CamerasSection: NSView {
         tableView.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
 
         self.camerasTableView = tableView
+
+        let contextMenu = NSMenu()
+        contextMenu.delegate = self
+        tableView.menu = contextMenu
 
         let container = NSView()
         tableView.translatesAutoresizingMaskIntoConstraints = false
@@ -636,6 +659,10 @@ class CamerasSection: NSView {
 
     @objc private func liveSwitchChanged(_ sender: NSSwitch) {
         PreferencesManager.shared.cameraGridLive = sender.state == .on
+    }
+
+    @objc private func snapshotIntervalChanged(_ sender: NSPopUpButton) {
+        PreferencesManager.shared.cameraSnapshotInterval = CameraSnapshotInterval.options[sender.indexOfSelectedItem]
     }
 
     @objc private func fullWidthToggleTapped(_ sender: NSButton) {
@@ -878,6 +905,14 @@ class CamerasSection: NSView {
         spacer.translatesAutoresizingMaskIntoConstraints = false
         stackView.addArrangedSubview(spacer)
         spacer.heightAnchor.constraint(equalToConstant: height).isActive = true
+    }
+
+    private func addSeparator(to stack: NSStackView) {
+        let separator = NSBox()
+        separator.boxType = .separator
+        separator.translatesAutoresizingMaskIntoConstraints = false
+        stack.addArrangedSubview(separator)
+        separator.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
     }
 
     private func setupBindings() {

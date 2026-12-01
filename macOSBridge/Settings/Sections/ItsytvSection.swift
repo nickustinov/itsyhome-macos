@@ -66,7 +66,7 @@ class ItsytvSection: SettingsCard {
         let titleLabel = createLabel("Itsytv", style: .sectionHeader)
         textStack.addArrangedSubview(titleLabel)
 
-        let descLabel = NSTextField(wrappingLabelWithString: String(localized: "settings.itsytv.description", defaultValue: "A free companion app for controlling Apple TV from your Mac menu bar. Full remote control, now playing widget, app launcher, and keyboard shortcuts \u{2013} all running natively on macOS.", bundle: .macOSBridge))
+        let descLabel = NSTextField(wrappingLabelWithString: String(localized: "settings.itsytv.description", defaultValue: "A companion app for controlling Apple TV from your Mac menu bar, iPhone or iPad. Full remote control, now playing, app launcher and keyboard shortcuts.", bundle: .macOSBridge))
         descLabel.font = .systemFont(ofSize: 13)
         descLabel.textColor = .secondaryLabelColor
         textStack.addArrangedSubview(descLabel)
@@ -105,7 +105,7 @@ class ItsytvSection: SettingsCard {
             textStack.addArrangedSubview(row)
         }
 
-        // Learn more button
+        // App Store button, with the free Mac version as the second option
         let buttonSpacer = NSView()
         buttonSpacer.translatesAutoresizingMaskIntoConstraints = false
         buttonSpacer.heightAnchor.constraint(equalToConstant: 4).isActive = true
@@ -115,22 +115,39 @@ class ItsytvSection: SettingsCard {
         buttonRow.orientation = .horizontal
         buttonRow.spacing = 12
 
-        let learnMoreButton = NSButton(title: String(localized: "settings.itsytv.learn_more", defaultValue: "Learn more", bundle: .macOSBridge), target: self, action: #selector(openWebsite))
-        learnMoreButton.bezelStyle = .rounded
-        learnMoreButton.controlSize = .regular
-        buttonRow.addArrangedSubview(learnMoreButton)
+        let appStoreButton = NSButton(title: String(localized: "settings.itsytv.app_store", defaultValue: "View on the App Store", bundle: .macOSBridge), target: self, action: #selector(openAppStore))
+        appStoreButton.bezelStyle = .rounded
+        appStoreButton.controlSize = .regular
+        appStoreButton.bezelColor = .controlAccentColor
+        buttonRow.addArrangedSubview(appStoreButton)
 
-        let freeLabel = createLabel(String(localized: "settings.itsytv.free_open_source", defaultValue: "Open source", bundle: .macOSBridge), style: .caption)
-        buttonRow.addArrangedSubview(freeLabel)
+        let purchaseLabel = createLabel(String(localized: "settings.itsytv.one_purchase", defaultValue: "One purchase for Mac, iPhone and iPad", bundle: .macOSBridge), style: .caption)
+        buttonRow.addArrangedSubview(purchaseLabel)
 
         textStack.addArrangedSubview(buttonRow)
+
+        let freeButton = NSButton(title: "", target: self, action: #selector(openGitHub))
+        freeButton.isBordered = false
+        freeButton.attributedTitle = NSAttributedString(
+            string: String(localized: "settings.itsytv.free_mac", defaultValue: "Mac only: free and open source on GitHub", bundle: .macOSBridge),
+            attributes: [.foregroundColor: NSColor.linkColor, .font: NSFont.systemFont(ofSize: 11)]
+        )
+        textStack.addArrangedSubview(freeButton)
 
         stackView.addArrangedSubview(cardBox)
         cardBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
     }
 
-    @objc private func openWebsite() {
-        if let url = URL(string: "https://itsytv.app") {
+    @objc private func openAppStore() {
+        open("https://apps.apple.com/app/itsytv/id6759216148")
+    }
+
+    @objc private func openGitHub() {
+        open("https://github.com/nickustinov/itsytv-macos")
+    }
+
+    private func open(_ address: String) {
+        if let url = URL(string: address) {
             NSWorkspace.shared.open(url)
         }
     }

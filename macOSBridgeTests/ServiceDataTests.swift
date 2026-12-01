@@ -58,6 +58,24 @@ final class ServiceDataTests: XCTestCase {
         XCTAssertEqual(result.name, "Kitchen Light")
     }
 
+    func testStripsRoomNameIgnoringApostrophes() {
+        let names = ["Jake's Office Light", "Jake’s Office Light", "Jakes Office Light", "jakes office Light"]
+        for room in ["Jake's Office", "Jake’s Office", "Jakes Office"] {
+            for name in names {
+                XCTAssertEqual(makeService(name: name).strippingRoomName(room).name, "Light", "\(name) in \(room)")
+            }
+        }
+    }
+
+    func testStripsRoomNameEndingInApostrophe() {
+        XCTAssertEqual(makeService(name: "Kids' Lamp").strippingRoomName("Kids").name, "Lamp")
+        XCTAssertEqual(makeService(name: "Kids Lamp").strippingRoomName("Kids'").name, "Lamp")
+    }
+
+    func testApostropheDoesNotEndTheRoomName() {
+        XCTAssertEqual(makeService(name: "Jake's Lamp").strippingRoomName("Jake").name, "Jake's Lamp")
+    }
+
     // MARK: - Binary sensor characteristic ids (Codable round-trip)
 
     // ServiceData crosses the iOS <-> macOSBridge process boundary as JSON, so

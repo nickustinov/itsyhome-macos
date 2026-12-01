@@ -244,7 +244,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Are you sure you want to delete \\\"%@\\\"? This cannot be undone."
+            "value" : "Are you sure you want to delete \"%@\"? This cannot be undone."
           }
         },
         "es" : {
@@ -382,6 +382,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除群組？"
+          }
+        }
+      }
+    },
+    "alert.delete_homekit_group.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" wird für alle aus Apple Home gelöscht. Ausblenden betrifft nur Itsyhome."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "\"%@\" will be deleted from Apple Home for everyone. Hiding it only affects Itsyhome."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" se eliminará de Apple Home para todos. Ocultarlo solo afecta a Itsyhome."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" sera supprimé d'Apple Home pour tout le monde. Le masquer ne concerne qu'Itsyhome."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" verrà eliminato da Apple Home per tutti. Nasconderlo riguarda solo Itsyhome."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\"はApple Homeから全員分削除されます。非表示にする場合はItsyhomeだけに反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\"이(가) Apple Home에서 모든 사용자에게 삭제됩니다. 숨기기는 Itsyhome에만 적용됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" zostanie usunięta z Apple Home dla wszystkich. Ukrycie dotyczy tylko Itsyhome."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" será excluído do Apple Home para todos. Ocultar afeta apenas o Itsyhome."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" будет удалена из Apple Home для всех. Скрытие затронет только Itsyhome."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\"将从 Apple Home 中为所有人删除。隐藏仅影响 Itsyhome。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」將從 Apple Home 中為所有人刪除。隱藏僅影響 Itsyhome。"
           }
         }
       }
@@ -921,6 +998,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Itsyhome 錯誤"
+          }
+        }
+      }
+    },
+    "alert.homekit_group_failed.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home konnte die Gruppe nicht ändern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple Home couldn't change the group"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home no pudo cambiar el grupo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home n'a pas pu modifier le groupe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home non ha potuto modificare il gruppo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Homeでグループを変更できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home에서 그룹을 변경할 수 없습니다"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home nie może zmienić grupy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Apple Home não conseguiu alterar o grupo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home не удалось изменить группу"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home 无法更改该分组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home 無法更改該群組"
           }
         }
       }
@@ -3000,6 +3154,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取得 Pro"
+          }
+        }
+      }
+    },
+    "common.hide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausblenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "숨기기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryj"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏"
           }
         }
       }
@@ -8009,6 +8240,83 @@
         }
       }
     },
+    "group.create_in_home" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Apple Home erstellen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Create in Apple Home"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear en Apple Home"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer dans Apple Home"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea in Apple Home"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Homeに作成"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Home에 만들기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz w Apple Home"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar no Apple Home"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать в Apple Home"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Apple Home 中创建"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Apple Home 中建立"
+          }
+        }
+      }
+    },
     "group.create_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8236,6 +8544,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "群組開關"
+          }
+        }
+      }
+    },
+    "group.homekit_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Gruppe liegt in Apple Home. Änderungen an Name und Geräten gelten für alle im Zuhause."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This group is kept in Apple Home. Changes to its name and devices apply for everyone in the home."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este grupo está en Apple Home. Los cambios en su nombre y dispositivos se aplican a todos en la casa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce groupe se trouve dans Apple Home. Les changements de nom et d'appareils s'appliquent à tous les membres du domicile."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo gruppo si trova in Apple Home. Le modifiche al nome e ai dispositivi valgono per tutti nella casa."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このグループはApple Homeにあります。名前とデバイスの変更はホームの全員に反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 그룹은 Apple Home에 있습니다. 이름과 기기 변경 사항은 홈의 모든 사용자에게 적용됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta grupa znajduje się w Apple Home. Zmiany nazwy i urządzeń dotyczą wszystkich w domu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este grupo fica no Apple Home. Alterações no nome e nos dispositivos valem para todos na casa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта группа хранится в Apple Home. Изменения названия и устройств действуют для всех в доме."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此分组保存在 Apple Home 中。对名称和设备的更改会应用于家庭中的所有人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此群組儲存在 Apple Home 中。對名稱和裝置的更改會套用至家庭中的所有人。"
+          }
+        }
+      }
+    },
+    "group.homekit_read_only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Gruppe liegt in Apple Home. Nur Administratoren des Zuhauses können Name und Geräte ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This group is kept in Apple Home. Only a home administrator can change its name and devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este grupo está en Apple Home. Solo un administrador de la casa puede cambiar su nombre y dispositivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce groupe se trouve dans Apple Home. Seul un administrateur du domicile peut modifier son nom et ses appareils."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo gruppo si trova in Apple Home. Solo un amministratore della casa può modificarne il nome e i dispositivi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このグループはApple Homeにあります。名前とデバイスを変更できるのはホームの管理者だけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 그룹은 Apple Home에 있습니다. 홈 관리자만 이름과 기기를 변경할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta grupa znajduje się w Apple Home. Tylko administrator domu może zmienić jej nazwę i urządzenia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este grupo fica no Apple Home. Só um administrador da casa pode alterar o nome e os dispositivos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта группа хранится в Apple Home. Изменить название и устройства может только администратор дома."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此分组保存在 Apple Home 中。只有家庭管理员可以更改其名称和设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此群組儲存在 Apple Home 中。只有家庭管理員可以更改其名稱和裝置。"
           }
         }
       }
@@ -9776,6 +10238,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未找到裝置"
+          }
+        }
+      }
+    },
+    "menu.open_home_assistant" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home Assistant öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open Home Assistant"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Home Assistant"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Home Assistant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Home Assistant"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home Assistantを開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home Assistant 열기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz Home Assistant"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Home Assistant"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Home Assistant"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Home Assistant"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Home Assistant"
           }
         }
       }
@@ -13867,73 +14406,73 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwalte dein Home-Menü von hier. Markiere Geräte als Favoriten, nutze das Auge-Symbol zum Ausblenden von Bereichen oder Geräten, und hefte Elemente an die Menüleiste."
+            "value" : "Verwalte dein Home-Menü von hier. Markiere Geräte als Favoriten, nutze das Auge-Symbol zum Ausblenden von Bereichen oder Geräten, und hefte Elemente an die Menüleiste. Rechtsklick auf ein Gerät, um es umzubenennen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Manage your Home menu from here. Star accessories to add them to Favourites, use the eye icon to hide sections or devices, and pin items to the menu bar."
+            "value" : "Manage your Home menu from here. Star accessories to add them to Favourites, use the eye icon to hide sections or devices, and pin items to the menu bar. Right-click a device to rename it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Administra tu menú de Inicio desde aquí. Marca accesorios como favoritos, usa el icono del ojo para ocultar secciones o dispositivos, y fija elementos a la barra de menús."
+            "value" : "Administra tu menú de Inicio desde aquí. Marca accesorios como favoritos, usa el icono del ojo para ocultar secciones o dispositivos, y fija elementos a la barra de menús. Haz clic derecho en un dispositivo para renombrarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gérez votre menu Accueil ici. Marquez des accessoires comme favoris, utilisez l'icône œil pour masquer des sections ou appareils, et épinglez des éléments à la barre de menus."
+            "value" : "Gérez votre menu Accueil ici. Marquez des accessoires comme favoris, utilisez l'icône œil pour masquer des sections ou appareils, et épinglez des éléments à la barre de menus. Faites un clic droit sur un appareil pour le renommer."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gestisci il tuo menu Casa da qui. Segna gli accessori come preferiti, usa l'icona occhio per nascondere sezioni o dispositivi, e fissa elementi alla barra dei menu."
+            "value" : "Gestisci il tuo menu Casa da qui. Segna gli accessori come preferiti, usa l'icona occhio per nascondere sezioni o dispositivi, e fissa elementi alla barra dei menu. Fai clic destro su un dispositivo per rinominarlo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ここからホームメニューを管理できます。アクセサリをお気に入りに追加、目のアイコンでセクションやデバイスを非表示、メニューバーにピン留めできます。"
+            "value" : "ここからホームメニューを管理できます。アクセサリをお気に入りに追加、目のアイコンでセクションやデバイスを非表示、メニューバーにピン留めできます。デバイスを右クリックすると名前を変更できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "여기에서 홈 메뉴를 관리하세요. 액세서리를 즐겨찾기에 추가하고, 눈 아이콘으로 섹션이나 기기를 숨기고, 메뉴 막대에 고정하세요."
+            "value" : "여기에서 홈 메뉴를 관리하세요. 액세서리를 즐겨찾기에 추가하고, 눈 아이콘으로 섹션이나 기기를 숨기고, 메뉴 막대에 고정하세요. 기기를 오른쪽 클릭하면 이름을 변경할 수 있습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zarządzaj swoim menu Dom stąd. Oznaczaj akcesoria jako ulubione, użyj ikony oka, aby ukryć sekcje lub urządzenia, i przypnij elementy do paska menu."
+            "value" : "Zarządzaj swoim menu Dom stąd. Oznaczaj akcesoria jako ulubione, użyj ikony oka, aby ukryć sekcje lub urządzenia, i przypnij elementy do paska menu. Kliknij urządzenie prawym przyciskiem, aby zmienić jego nazwę."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerencie seu menu Início daqui. Marque acessórios como favoritos, use o ícone de olho para ocultar seções ou dispositivos, e fixe itens na barra de menus."
+            "value" : "Gerencie seu menu Início daqui. Marque acessórios como favoritos, use o ícone de olho para ocultar seções ou dispositivos, e fixe itens na barra de menus. Clique com o botão direito em um dispositivo para renomeá-lo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Управляйте меню Дом отсюда. Отмечайте устройства как избранные, используйте значок глаза, чтобы скрыть разделы или устройства, и закрепляйте элементы в строке меню."
+            "value" : "Управляйте меню Дом отсюда. Отмечайте устройства как избранные, используйте значок глаза, чтобы скрыть разделы или устройства, и закрепляйте элементы в строке меню. Нажмите на устройство правой кнопкой, чтобы переименовать его."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此管理您的家庭菜单。将配件加入收藏夹，用眼睛图标隐藏分区或设备，将项目固定到菜单栏。"
+            "value" : "在此管理您的家庭菜单。将配件加入收藏夹，用眼睛图标隐藏分区或设备，将项目固定到菜单栏。右键点按设备可重新命名。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此管理您的家庭選單。將配件加入喜好項目，用眼睛圖示隱藏區段或裝置，將項目釘選到選單列。"
+            "value" : "在此管理您的家庭選單。將配件加入喜好項目，用眼睛圖示隱藏區段或裝置，將項目釘選到選單列。右鍵點按裝置可重新命名。"
           }
         }
       }
@@ -14015,6 +14554,237 @@
         }
       }
     },
+    "settings.accessories.rename" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenennen..."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rename..."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renombrar..."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renommer..."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rinomina..."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前を変更..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름 변경..."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień nazwę..."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renomear..."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переименовать..."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新命名..."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新命名..."
+          }
+        }
+      }
+    },
+    "settings.accessories.rename_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Itsyhome zeigt diesen Namen. Webhooks und Links verwenden weiterhin den ursprünglichen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Only Itsyhome shows this name. Webhooks and links keep using the original one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo Itsyhome muestra este nombre. Los webhooks y enlaces siguen usando el original."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seul Itsyhome affiche ce nom. Les webhooks et les liens continuent d'utiliser l'original."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo Itsyhome mostra questo nome. Webhook e link continuano a usare quello originale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この名前はItsyhomeだけに表示されます。Webhookとリンクでは元の名前を使います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 이름은 Itsyhome에만 표시됩니다. 웹훅과 링크는 원래 이름을 계속 사용합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tylko Itsyhome pokazuje tę nazwę. Webhooki i linki nadal używają oryginalnej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só o Itsyhome mostra este nome. Webhooks e links continuam usando o original."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это имя видно только в Itsyhome. Вебхуки и ссылки используют исходное."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此名称仅在 Itsyhome 中显示。Webhook 和链接仍使用原名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此名稱僅在 Itsyhome 中顯示。Webhook 和連結仍使用原名稱。"
+          }
+        }
+      }
+    },
+    "settings.accessories.rename_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Itsyhome umbenennen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rename in Itsyhome"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renombrar en Itsyhome"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renommer dans Itsyhome"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rinomina in Itsyhome"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itsyhomeでの名前を変更"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itsyhome에서 이름 변경"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień nazwę w Itsyhome"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renomear no Itsyhome"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переименовать в Itsyhome"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Itsyhome 中重新命名"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Itsyhome 中重新命名"
+          }
+        }
+      }
+    },
     "settings.accessories.reset_order" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -14088,6 +14858,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重設配件順序"
+          }
+        }
+      }
+    },
+    "settings.accessories.use_original_name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ursprünglichen Namen verwenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use original name"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar el nombre original"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser le nom d'origine"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa il nome originale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元の名前を使用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원래 이름 사용"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyj oryginalnej nazwy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar o nome original"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуть исходное имя"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用原名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用原名稱"
           }
         }
       }
@@ -19940,6 +20787,314 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在選單列顯示攝影機圖示以快速檢視即時畫面。"
+          }
+        }
+      }
+    },
+    "settings.cameras.snapshot_interval" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnappschuss-Intervall"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Snapshot interval"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervalo de instantáneas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervalle des instantanés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervallo istantanee"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スナップショットの間隔"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스냅샷 간격"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Częstotliwość migawek"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervalo dos instantâneos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Интервал снимков"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快照间隔"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快照間隔"
+          }
+        }
+      }
+    },
+    "settings.cameras.snapshot_interval_5s" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 Sekunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "5 seconds"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 segundos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 secondes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 secondi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5秒"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5초"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 sekund"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 segundos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 секунд"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5秒"
+          }
+        }
+      }
+    },
+    "settings.cameras.snapshot_interval_10s" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 Sekunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "10 seconds"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 segundos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 secondes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 secondi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10秒"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10초"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 sekund"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 segundos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 секунд"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10秒"
+          }
+        }
+      }
+    },
+    "settings.cameras.snapshot_interval_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie oft Kameras ohne Live-Video aktualisiert werden, solange das Panel geöffnet ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "How often cameras that aren't live refresh while the panel is open."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con qué frecuencia se actualizan las cámaras que no están en directo mientras el panel está abierto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fréquence d’actualisation des caméras qui ne sont pas en direct lorsque le panneau est ouvert."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni quanto si aggiornano le telecamere non in diretta mentre il pannello è aperto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パネルを開いている間、ライブではないカメラを更新する間隔です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패널이 열려 있는 동안 라이브가 아닌 카메라를 새로 고치는 간격입니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jak często odświeżają się kamery bez obrazu na żywo, gdy panel jest otwarty."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com que frequência as câmeras que não estão ao vivo são atualizadas enquanto o painel está aberto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как часто обновляются камеры без живого видео, пока панель открыта."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板打开时，非实时摄像头的刷新频率。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板開啟時，非即時攝影機的重新整理頻率。"
           }
         }
       }
@@ -26951,79 +28106,156 @@
         }
       }
     },
+    "settings.itsytv.app_store" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im App Store ansehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "View on the App Store"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver en el App Store"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir sur l'App Store"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi su App Store"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Storeで見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store에서 보기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobacz w App Store"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver na App Store"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть в App Store"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 App Store 中查看"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 App Store 中查看"
+          }
+        }
+      }
+    },
     "settings.itsytv.description" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine kostenlose Begleit-App zur Steuerung von Apple TV über die Menüleiste. Komplette Fernbedienung, Wiedergabe-Widget, App-Launcher und Tastenkürzel – alles nativ auf macOS."
+            "value" : "Eine Begleit-App zur Steuerung von Apple TV über die Menüleiste des Mac, das iPhone oder iPad. Komplette Fernbedienung, aktuelle Wiedergabe, App-Launcher und Tastenkürzel."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "A free companion app for controlling Apple TV from your Mac menu bar. Full remote control, now playing widget, app launcher, and keyboard shortcuts – all running natively on macOS."
+            "value" : "A companion app for controlling Apple TV from your Mac menu bar, iPhone or iPad. Full remote control, now playing, app launcher and keyboard shortcuts."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una app gratuita para controlar Apple TV desde la barra de menús. Control remoto completo, widget de reproducción, lanzador de apps y atajos de teclado – todo nativo en macOS."
+            "value" : "Una app para controlar Apple TV desde la barra de menús del Mac, el iPhone o el iPad. Control remoto completo, reproducción actual, lanzador de apps y atajos de teclado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une app gratuite pour contrôler Apple TV depuis la barre de menus de votre Mac. Télécommande complète, widget en lecture, lanceur d'apps et raccourcis clavier – le tout nativement sur macOS."
+            "value" : "Une app pour contrôler Apple TV depuis la barre de menus du Mac, l'iPhone ou l'iPad. Télécommande complète, lecture en cours, lanceur d'apps et raccourcis clavier."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un'app gratuita per controllare Apple TV dalla barra dei menu del Mac. Telecomando completo, widget in riproduzione, launcher app e scorciatoie da tastiera – tutto nativo su macOS."
+            "value" : "Un'app per controllare Apple TV dalla barra dei menu del Mac, da iPhone o iPad. Telecomando completo, riproduzione in corso, launcher app e scorciatoie da tastiera."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MacのメニューバーからApple TVを操作できる無料アプリ。フルリモコン、再生中ウィジェット、アプリランチャー、キーボードショートカット – すべてmacOSネイティブ。"
+            "value" : "Macのメニューバー、iPhone、iPadからApple TVを操作できるアプリ。フルリモコン、再生中の表示、アプリランチャー、キーボードショートカットに対応。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mac 메뉴 막대에서 Apple TV를 제어하는 무료 앱. 전체 리모컨, 재생 중 위젯, 앱 런처, 키보드 단축키 – 모두 macOS 네이티브."
+            "value" : "Mac 메뉴 막대, iPhone, iPad에서 Apple TV를 제어하는 앱. 전체 리모컨, 재생 중 정보, 앱 런처, 키보드 단축키를 제공합니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Darmowa aplikacja do sterowania Apple TV z paska menu Maca. Pełny pilot, widget odtwarzania, launcher aplikacji i skróty klawiszowe – wszystko natywnie na macOS."
+            "value" : "Aplikacja do sterowania Apple TV z paska menu Maca, iPhone'a lub iPada. Pełny pilot, odtwarzanie, launcher aplikacji i skróty klawiszowe."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um app gratuito para controlar Apple TV pela barra de menus do Mac. Controle remoto completo, widget de reprodução, lançador de apps e atalhos de teclado – tudo nativo no macOS."
+            "value" : "Um app para controlar a Apple TV pela barra de menus do Mac, pelo iPhone ou iPad. Controle remoto completo, reprodução atual, lançador de apps e atalhos de teclado."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Бесплатное приложение для управления Apple TV из строки меню Mac. Полный пульт, виджет воспроизведения, запуск приложений и горячие клавиши – всё нативно на macOS."
+            "value" : "Приложение для управления Apple TV из строки меню Mac, с iPhone или iPad. Полный пульт, текущее воспроизведение, запуск приложений и горячие клавиши."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一款免费应用，可通过 Mac 菜单栏控制 Apple TV。完整遥控器、正在播放小组件、应用启动器和键盘快捷键 – 全部原生运行于 macOS。"
+            "value" : "一款可通过 Mac 菜单栏、iPhone 或 iPad 控制 Apple TV 的应用。完整遥控器、正在播放、应用启动器和键盘快捷键。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一款免費應用程式，可透過 Mac 選單列控制 Apple TV。完整遙控器、正在播放小工具、應用程式啟動器和鍵盤快速鍵 – 全部原生運行於 macOS。"
+            "value" : "一款可透過 Mac 選單列、iPhone 或 iPad 控制 Apple TV 的應用程式。完整遙控器、正在播放、應用程式啟動器和鍵盤快速鍵。"
           }
         }
       }
@@ -27413,156 +28645,156 @@
         }
       }
     },
-    "settings.itsytv.free_open_source" : {
+    "settings.itsytv.free_mac" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kostenlos und Open Source"
+            "value" : "Nur für den Mac: kostenlos und Open Source auf GitHub"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Free and open source"
+            "value" : "Mac only: free and open source on GitHub"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gratuito y de código abierto"
+            "value" : "Solo Mac: gratuita y de código abierto en GitHub"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gratuit et open source"
+            "value" : "Mac uniquement : gratuite et open source sur GitHub"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gratuito e open source"
+            "value" : "Solo Mac: gratuita e open source su GitHub"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無料でオープンソース"
+            "value" : "Mac版のみ：GitHubで無料・オープンソース"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "무료 및 오픈소스"
+            "value" : "Mac 전용: GitHub에서 무료 오픈소스로 제공"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Darmowy i open source"
+            "value" : "Tylko Mac: za darmo i open source na GitHubie"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gratuito e de código aberto"
+            "value" : "Só para Mac: gratuito e de código aberto no GitHub"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Бесплатно и с открытым кодом"
+            "value" : "Только для Mac: бесплатно и с открытым кодом на GitHub"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "免费且开源"
+            "value" : "仅限 Mac：在 GitHub 上免费且开源"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "免費且開源"
+            "value" : "僅限 Mac：在 GitHub 上免費且開源"
           }
         }
       }
     },
-    "settings.itsytv.learn_more" : {
+    "settings.itsytv.one_purchase" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mehr erfahren"
+            "value" : "Ein Kauf für Mac, iPhone und iPad"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Learn more"
+            "value" : "One purchase for Mac, iPhone and iPad"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Más información"
+            "value" : "Una compra para Mac, iPhone y iPad"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En savoir plus"
+            "value" : "Un seul achat pour Mac, iPhone et iPad"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scopri di più"
+            "value" : "Un solo acquisto per Mac, iPhone e iPad"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "詳しく見る"
+            "value" : "1回の購入でMac、iPhone、iPadに対応"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "자세히 알아보기"
+            "value" : "한 번 구매로 Mac, iPhone, iPad에서 사용"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dowiedz się więcej"
+            "value" : "Jeden zakup na Maca, iPhone'a i iPada"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saiba mais"
+            "value" : "Uma compra para Mac, iPhone e iPad"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подробнее"
+            "value" : "Одна покупка для Mac, iPhone и iPad"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "了解更多"
+            "value" : "一次购买，适用于 Mac、iPhone 和 iPad"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "瞭解更多"
+            "value" : "一次購買，適用於 Mac、iPhone 和 iPad"
           }
         }
       }

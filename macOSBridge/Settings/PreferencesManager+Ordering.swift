@@ -111,10 +111,23 @@ extension PreferencesManager {
             defaults.set(newValue, forKey: homeKey(Keys.menuLayout))
             // The roomOrder mirror must stay rooms-only – webhook API and
             // cloud sync consume it.
-            roomOrder = newValue.filter {
-                !$0.hasPrefix("section:") && !$0.hasPrefix(Self.dividerPrefix) && !$0.hasPrefix(AutoGroups.tokenPrefix)
-            }
+            roomOrder = newValue.filter(Self.isRoomToken)
         }
+    }
+
+    private static func isRoomToken(_ token: String) -> Bool {
+        !token.hasPrefix("section:") && !token.hasPrefix(dividerPrefix) && !token.hasPrefix(AutoGroups.tokenPrefix)
+    }
+
+    /// Sync brings another Mac's room order, while the menu goes by the layout:
+    /// puts the layout's rooms in that order and leaves the rest in place.
+    func applyRoomOrderToMenuLayout() {
+        let layout = menuLayout
+        let rooms = layout.filter(Self.isRoomToken)
+        guard !rooms.isEmpty else { return }
+        let order = roomOrder
+        var sorted = (order.filter(rooms.contains) + rooms.filter { !order.contains($0) }).makeIterator()
+        menuLayout = layout.map { Self.isRoomToken($0) ? sorted.next() ?? $0 : $0 }
     }
 
     /// Resolve the saved layout against the rooms that actually exist: stale

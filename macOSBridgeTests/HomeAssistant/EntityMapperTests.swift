@@ -46,6 +46,29 @@ final class EntityMapperTests: XCTestCase {
         )
     }
 
+    // MARK: - Child devices
+
+    private func roomName(childArea: String?) -> String? {
+        var child: [String: Any] = ["id": "outlet1", "name": "Outlet 1", "parent_device_id": "strip"]
+        child["area_id"] = childArea
+        mapper.loadData(
+            states: [createEntityState(entityId: "switch.outlet_1", state: "on", attributes: ["friendly_name": "Outlet 1"])],
+            entities: [HAEntityRegistryEntry(json: ["entity_id": "switch.outlet_1", "platform": "test", "device_id": "outlet1"])!],
+            devices: [HADevice(json: ["id": "strip", "name": "Power strip", "area_id": "office"])!, HADevice(json: child)!],
+            areas: [HAArea(json: ["area_id": "office", "name": "Office"])!, HAArea(json: ["area_id": "kitchen", "name": "Kitchen"])!]
+        )
+        let data = mapper.generateMenuData()
+        return data.accessories.first?.roomIdentifier.flatMap { data.roomLookup()[$0] }
+    }
+
+    func testChildDeviceWithoutAreaIsInItsParentsRoom() {
+        XCTAssertEqual(roomName(childArea: nil), "Office")
+    }
+
+    func testChildDeviceWithAreaKeepsItsOwnRoom() {
+        XCTAssertEqual(roomName(childArea: "kitchen"), "Kitchen")
+    }
+
     // MARK: - Light mapping tests
 
     func testLightMapsToLightbulbServiceType() {

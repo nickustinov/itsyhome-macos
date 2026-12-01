@@ -120,6 +120,8 @@ struct HADevice {
     let id: String
     let name: String?
     let areaId: String?
+    /// Set on the child devices Home Assistant has since 2026.9.
+    let parentDeviceId: String?
     let manufacturer: String?
     let model: String?
     let identifiers: [[String]]
@@ -132,8 +134,9 @@ struct HADevice {
         guard let id = json["id"] as? String else { return nil }
 
         self.id = id
-        self.name = json["name"] as? String ?? json["name_by_user"] as? String
+        self.name = json["name_by_user"] as? String ?? json["name"] as? String
         self.areaId = json["area_id"] as? String
+        self.parentDeviceId = json["parent_device_id"] as? String
         self.manufacturer = json["manufacturer"] as? String
         self.model = json["model"] as? String
         self.identifiers = json["identifiers"] as? [[String]] ?? []

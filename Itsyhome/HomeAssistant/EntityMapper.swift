@@ -653,28 +653,19 @@ final class EntityMapper {
             }
         }
 
-        // Fall back to device area
-        if let deviceId = deviceId, let device = devices[deviceId], let deviceArea = device.areaId {
-            return deviceArea
-        }
-
-        return nil
+        return deviceAreaId(deviceId)
     }
 
     /// Resolve area for a single entity (used in mapEntityToService for per-service room assignment).
     /// Entity area override takes priority over device area.
     private func resolveAreaId(for state: HAEntityState, deviceId: String?) -> String? {
-        // Entity-level area override takes priority
-        if let entityArea = entityRegistry[state.entityId]?.areaId {
-            return entityArea
-        }
+        entityRegistry[state.entityId]?.areaId ?? deviceAreaId(deviceId)
+    }
 
-        // Fall back to device area
-        if let deviceId = deviceId, let device = devices[deviceId], let deviceArea = device.areaId {
-            return deviceArea
-        }
-
-        return nil
+    /// A child device with no area of its own is in its parent's.
+    private func deviceAreaId(_ deviceId: String?) -> String? {
+        guard let device = deviceId.flatMap({ devices[$0] }) else { return nil }
+        return device.areaId ?? device.parentDeviceId.flatMap { devices[$0]?.areaId }
     }
 
     /// Generate deterministic UUID from string (for stable IDs across sessions)

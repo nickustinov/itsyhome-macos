@@ -77,14 +77,19 @@ enum DeviceResolver {
             return sceneResult
         }
 
+        // HomeKit groups need the prefix and come second, so turning them on
+        // never changes what an existing webhook or link means.
+        let ownGroups = groups.filter { !$0.isHomeKit }
+        let homeKitGroups = groups.filter(\.isHomeKit)
+
         // 3. Check for Room/group.Name format (room-scoped groups)
-        if let roomGroupResult = resolveRoomScopedGroup(trimmed, in: data, groups: groups) {
-            return roomGroupResult
+        if let roomGroupResult = resolveRoomScopedGroup(trimmed, in: data, groups: ownGroups) {
+            return found(roomGroupResult) ?? resolveRoomScopedGroup(trimmed, in: data, groups: homeKitGroups) ?? roomGroupResult
         }
 
         // 4. Check for group prefix or group name match (global groups)
-        if let groupResult = resolveGroup(trimmed, groups: groups, data: data) {
-            return groupResult
+        if let groupResult = resolveGroup(trimmed, groups: ownGroups, data: data) {
+            return found(groupResult) ?? resolveGroup(trimmed, groups: homeKitGroups, data: data) ?? groupResult
         }
 
         // 5. Room/Device format: "Office/Spotlights"
@@ -98,6 +103,11 @@ enum DeviceResolver {
         }
 
         return .notFound(query)
+    }
+
+    private static func found(_ result: ResolveResult) -> ResolveResult? {
+        if case .notFound = result { return nil }
+        return result
     }
 
     // MARK: - Resolution strategies

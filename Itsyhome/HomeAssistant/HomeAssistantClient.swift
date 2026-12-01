@@ -776,17 +776,7 @@ final class HomeAssistantClient: NSObject {
     // MARK: - REST API
 
     private var restBaseURL: URL {
-        var url = serverURL
-        if url.scheme == "ws" {
-            url = URL(string: url.absoluteString.replacingOccurrences(of: "ws://", with: "http://"))!
-        } else if url.scheme == "wss" {
-            url = URL(string: url.absoluteString.replacingOccurrences(of: "wss://", with: "https://"))!
-        }
-        // Remove websocket path
-        if url.path.contains("api/websocket") {
-            url = url.deletingLastPathComponent().deletingLastPathComponent()
-        }
-        return url
+        HAURLValidator.webURL(for: serverURL)
     }
 
     /// Get camera snapshot URL

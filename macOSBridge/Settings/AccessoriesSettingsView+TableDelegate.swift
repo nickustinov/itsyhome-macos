@@ -73,7 +73,8 @@ extension AccessoriesSettingsView: NSTableViewDelegate, NSTableViewDataSource {
             showDragHandle: true,
             isFavourite: true,
             showStarButton: true,
-            itemId: item.id,
+            // A group's shortcut is the same here and in its own row
+            itemId: FavouriteGroups.groupId(fromFavourite: item.id) ?? item.id,
             serviceType: serviceType,
             indentLevel: 1,
             isIconEditable: true
@@ -181,6 +182,10 @@ extension AccessoriesSettingsView: NSTableViewDelegate, NSTableViewDataSource {
     /// Row for a device inside an expanded group: draggable to reorder the
     /// group's deviceIds (the order its submenu and pinned menu use).
     private func createGroupDeviceRow(service: ServiceData, groupId: String) -> NSView {
+        // A HomeKit group's devices have no row elsewhere
+        if HomeKitGroups.isHomeKitGroupId(groupId) {
+            return createAccessoryRow(service: service, roomHidden: false, indentLevel: 2)
+        }
         let config = AccessoryRowConfig(
             name: service.name,
             icon: IconResolver.icon(for: service),
@@ -326,9 +331,11 @@ extension AccessoriesSettingsView: NSTableViewDelegate, NSTableViewDataSource {
             showChevron: !group.deviceIds.isEmpty,
             isCollapsed: !expandedSections.contains(group.id),
             isFavourite: isFav,
+            isItemHidden: preferences.hiddenHomeKitGroupIds.contains(group.id),
             isPinned: isPinned,
             showEditButton: true,
             showStarButton: true,
+            showEyeButton: group.isHomeKit,
             showPinButton: true,
             itemId: group.id,
             indentLevel: indentLevel,
@@ -350,6 +357,10 @@ extension AccessoriesSettingsView: NSTableViewDelegate, NSTableViewDataSource {
         }
         rowView.onStarToggled = { [weak self] in
             preferences.toggleFavouriteGroup(groupId: group.id)
+            self?.rebuild()
+        }
+        rowView.onEyeToggled = { [weak self] in
+            preferences.toggleHomeKitGroupHidden(id: group.id)
             self?.rebuild()
         }
         rowView.onPinToggled = { [weak self] in
@@ -551,7 +562,7 @@ extension AccessoriesSettingsView: NSTableViewDelegate, NSTableViewDataSource {
         let serviceId = String(parts[1])
 
         let preferences = PreferencesManager.shared
-        guard var group = preferences.deviceGroups.first(where: { $0.id == groupId }),
+        guard var group = (globalGroups + groupsByRoom.values.flatMap { $0 }).first(where: { $0.id == groupId }),
               let originalIndex = group.deviceIds.firstIndex(of: serviceId) else {
             return false
         }
@@ -566,7 +577,16 @@ extension AccessoriesSettingsView: NSTableViewDelegate, NSTableViewDataSource {
 
         let id = group.deviceIds.remove(at: originalIndex)
         group.deviceIds.insert(id, at: targetIndex)
-        preferences.updateDeviceGroup(group)
+        if group.isHomeKit {
+            let options = HomeKitGroups.Options(
+                showGroupSwitch: group.showGroupSwitch,
+                showAsSubmenu: group.showAsSubmenu,
+                memberOrder: group.deviceIds
+            )
+            preferences.setHomeKitGroupOptions(options, for: group.id)
+        } else {
+            preferences.updateDeviceGroup(group)
+        }
 
         rebuildGroupData()
         rebuildRoomData()

@@ -32,7 +32,7 @@ enum PinnedItemType {
 class PinnedStatusItem: NSObject, NSMenuDelegate {
 
     let itemId: String
-    let itemName: String
+    private(set) var itemName: String
     var itemType: PinnedItemType
 
     weak var delegate: PinnedStatusItemDelegate?
@@ -61,6 +61,12 @@ class PinnedStatusItem: NSObject, NSMenuDelegate {
 
     deinit {
         NSStatusBar.system.removeStatusItem(statusItem)
+    }
+
+    func rename(to name: String) {
+        guard name != itemName else { return }
+        itemName = name
+        setupButton()
     }
 
     // MARK: - Setup

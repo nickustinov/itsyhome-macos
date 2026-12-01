@@ -40,7 +40,7 @@ extension PinnedStatusItem {
             if ProStatusCache.shared.isPro {
                 let preferences = PreferencesManager.shared
                 let savedOrder = preferences.groupOrder(forRoom: room.uniqueIdentifier)
-                roomGroups = preferences.deviceGroups
+                roomGroups = preferences.allGroups(in: menuData)
                     .filter { $0.roomId == room.uniqueIdentifier }
                     .sorted { g1, g2 in
                         let i1 = savedOrder.firstIndex(of: g1.id) ?? Int.max
@@ -51,6 +51,7 @@ extension PinnedStatusItem {
             builder.addServicesGroupedByType(
                 to: menu,
                 accessories: servicesAsAccessories(services),
+                roomName: room.name,
                 roomId: room.uniqueIdentifier,
                 groups: roomGroups
             )

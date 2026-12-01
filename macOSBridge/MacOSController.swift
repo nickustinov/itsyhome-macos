@@ -64,6 +64,8 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
     private lazy var homeKitResumeRefresh = DebouncedAction(delay: 3) { [weak self] in
         self?.refreshHomeKitAfterResume()
     }
+    /// True through dark wakes too – only a full wake posts `didWake`.
+    private var isSystemAsleep = false
     private var isConnectingToHA = false
     private var lastEntityCategoryFilter: String = UserDefaults.standard.string(forKey: "entityCategoryFilter") ?? "hideAll"
 
@@ -199,6 +201,12 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
 
         NSWorkspace.shared.notificationCenter.addObserver(
             self,
+            selector: #selector(handleSystemSleep),
+            name: NSWorkspace.willSleepNotification,
+            object: nil
+        )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
             selector: #selector(handleSystemWake),
             name: NSWorkspace.didWakeNotification,
             object: nil
@@ -291,8 +299,18 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
         setupMenu()  // Refresh menu for the new platform
     }
 
+    @objc private func handleSystemSleep() {
+        setSystemAsleep(true)
+    }
+
+    private func setSystemAsleep(_ asleep: Bool) {
+        isSystemAsleep = asleep
+        iOSBridge?.setSystemAsleep?(asleep)
+    }
+
     @objc private func handleSystemWake() {
         localNetworkPermissionAlertGate.reset()
+        setSystemAsleep(false)
         handleResume()
         // Re-evaluate SSID after wake (WiFi may reconnect)
         if ProStatusCache.shared.isPro && PreferencesManager.shared.networkAutoSwitchEnabled {
@@ -312,6 +330,7 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
     }
 
     @objc private func handleScreenResume() {
+        setSystemAsleep(false)
         handleResume()
     }
 
@@ -333,6 +352,8 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
     }
 
     private func refreshHomeKitAfterResume() {
+        // The network can return in a dark wake; the full wake refreshes (#187).
+        guard !isSystemAsleep else { return }
         // Rebuilding under an open menu reshuffles it – wait until it closes.
         guard !menuIsOpen else {
             homeKitResumeRefresh.trigger()
@@ -710,6 +731,7 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
             StartupLogger.log("Decoded: \(menuData.homes.count) homes, \(menuData.rooms.count) rooms, \(menuData.accessories.count) accessories, \(menuData.scenes.count) scenes")
             DispatchQueue.main.async {
                 self.rebuildMenu(with: menuData)
+                SettingsWindowController.shared.updateAccessories(with: menuData)
             }
         } catch let decodingError as DecodingError {
             switch decodingError {
@@ -873,6 +895,11 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
 
     // MARK: - Menu Building
 
+    /// currentMenuData with the user's own names, for anything on screen.
+    var shownMenuData: MenuData? {
+        currentMenuData?.renaming(PreferencesManager.shared.customNames)
+    }
+
     func rebuildMenu(with data: MenuData) {
         StartupLogger.log("rebuildMenu start — \(data.rooms.count) rooms, \(data.accessories.count) accessories, \(data.scenes.count) scenes")
         currentMenuData = data
@@ -881,9 +908,11 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
         PreferencesManager.shared.currentHomeId = data.selectedHomeId
         PreferencesManager.shared.currentHomeName = data.homes.first(where: { $0.uniqueIdentifier == data.selectedHomeId })?.name
         CloudSyncManager.shared.updateMenuData(data)
+        PreferencesManager.shared.moveFavouriteGroupShortcuts()
         HotkeyManager.shared.registerShortcuts()
 
         menuBuilder.bridge = activeBridge
+        let shownData = data.renaming(PreferencesManager.shared.customNames)
 
         // Load persisted history BEFORE building the menu so each sensor row can
         // build its history submenu from loaded data. Otherwise rarely-changing
@@ -891,11 +920,11 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
         // repopulate via their stream. See SensorStateMenuItem.refreshHistory.
         HistoryStore.shared.configure(
             homeId: data.selectedHomeId ?? "default",
-            registry: SensorHistoryRegistry.build(from: data)
+            registry: SensorHistoryRegistry.build(from: shownData)
         )
 
         StartupLogger.log("Building menu items...")
-        menuBuilder.buildMenu(into: mainMenu, with: data)
+        menuBuilder.buildMenu(into: mainMenu, with: shownData)
         StartupLogger.log("Menu items built — \(mainMenu.items.count) items")
 
         actionEngine.bridge = activeBridge
@@ -927,8 +956,8 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
             NSLog("[CameraDebug] MacOSController: posting HACameraDataUpdated with %d cameras", data.cameras.count)
 
             // Encode as JSON — CameraData is compiled into separate modules so direct type casting won't work
-            if let camerasJSON = try? JSONEncoder().encode(data.cameras),
-               let menuDataJSON = try? JSONEncoder().encode(data) {
+            if let camerasJSON = try? JSONEncoder().encode(shownData.cameras),
+               let menuDataJSON = try? JSONEncoder().encode(shownData) {
                 NotificationCenter.default.post(
                     name: NSNotification.Name("HACameraDataUpdated"),
                     object: nil,
@@ -946,7 +975,11 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
         addFooterItems()
 
         rebuildUpdatableItemIndex()
-        refreshCharacteristics()
+        // HomeKit can report its homes again in a dark wake, and nobody sees
+        // the menu then; the full wake refreshes it (#187).
+        if !isSystemAsleep {
+            refreshCharacteristics()
+        }
         StartupLogger.log("rebuildMenu complete")
     }
 
@@ -969,6 +1002,16 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
         mainMenu.addItem(settingsItem)
 
         mainMenu.addItem(NSMenuItem.separator())
+
+        if PlatformManager.shared.selectedPlatform == .homeAssistant,
+           HAAuthManager.shared.effectiveServerURL != nil {
+            let openIcon = PhosphorIcon.regular("arrow-square-out")
+            mainMenu.addItem(menuBuilder.createActionItem(title: String(localized: "menu.open_home_assistant", defaultValue: "Open Home Assistant", bundle: .macOSBridge), icon: openIcon) {
+                // Read on click: network auto-switch can change the server.
+                guard let serverURL = HAAuthManager.shared.effectiveServerURL else { return }
+                NSWorkspace.shared.open(HAURLValidator.webURL(for: serverURL))
+            })
+        }
 
         let refreshIcon = PhosphorIcon.regular("arrows-clockwise")
         let refreshItem = menuBuilder.createActionItem(title: String(localized: "menu.refresh", defaultValue: "Refresh", bundle: .macOSBridge), icon: refreshIcon) { [weak self] in
@@ -1013,6 +1056,7 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
 
     @objc private func openSettings(_ sender: Any?) {
         cameraPanelManager.dismissCameraPanel()
+        SettingsWindowController.shared.homeKitBridge = iOSBridge
         if let data = currentMenuData {
             SettingsWindowController.shared.configure(with: data)
         }
@@ -1085,7 +1129,7 @@ extension MacOSController: PinnedStatusItemDelegate {
     }
 
     func pinnedStatusItemNeedsMenuData(_ item: PinnedStatusItem) -> MenuData? {
-        return currentMenuData
+        return shownMenuData
     }
 
     func pinnedStatusItem(_ item: PinnedStatusItem, readCharacteristic characteristicId: UUID) {

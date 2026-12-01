@@ -55,6 +55,20 @@ enum HAURLValidator {
         return .success(url)
     }
 
+    /// The server's web address: http(s) instead of ws(s), without the
+    /// WebSocket path.
+    static func webURL(for serverURL: URL) -> URL {
+        var components = URLComponents(url: serverURL, resolvingAgainstBaseURL: false)
+        switch serverURL.scheme?.lowercased() {
+        case "ws": components?.scheme = "http"
+        case "wss": components?.scheme = "https"
+        default: break
+        }
+        let url = components?.url ?? serverURL
+        guard url.path.contains("api/websocket") else { return url }
+        return url.deletingLastPathComponent().deletingLastPathComponent()
+    }
+
     /// Whether a bare hostname (no scheme) looks like a local network address.
     ///
     /// Matches: `localhost`, `.local` mDNS names, private IPv4 ranges

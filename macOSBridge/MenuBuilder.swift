@@ -41,9 +41,15 @@ class MenuBuilder {
         let allServices = data.accessories.flatMap { $0.services }
         let serviceLookup = Dictionary(allServices.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { _, last in last })
 
+        let groupLookup = Dictionary(preferences.groupsIncludingHidden(in: data).map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+
         var items: [NSMenuItem] = []
         for id in preferences.orderedFavouriteIds {
-            if let scene = sceneLookup[id] {
+            if let groupId = FavouriteGroups.groupId(fromFavourite: id) {
+                if let group = groupLookup[groupId] {
+                    items.append(makeGroupItem(group, menuData: data))
+                }
+            } else if let scene = sceneLookup[id] {
                 let item = SceneMenuItem(sceneData: scene, bridge: bridge)
                 items.append(item)
                 sceneMenuItems.append(item)
@@ -57,9 +63,9 @@ class MenuBuilder {
     // MARK: - Groups
 
     /// Global groups (no room assignment) in the user's order.
-    private func orderedGlobalGroups() -> [DeviceGroup] {
+    private func orderedGlobalGroups(in data: MenuData) -> [DeviceGroup] {
         let preferences = PreferencesManager.shared
-        let globalGroups = preferences.deviceGroups.filter { $0.roomId == nil }
+        let globalGroups = preferences.allGroups(in: data).filter { $0.roomId == nil }
         let savedOrder = preferences.globalGroupOrder
         return globalGroups.sorted { g1, g2 in
             let i1 = savedOrder.firstIndex(of: g1.id) ?? Int.max
@@ -69,31 +75,44 @@ class MenuBuilder {
     }
 
     private func addGroupItem(to menu: NSMenu, group: DeviceGroup, menuData: MenuData) {
-        if group.showAsSubmenu {
-            let icon = IconResolver.icon(for: group)
-            let submenuItem = createSubmenuItem(title: group.name, icon: icon)
-            let submenu = StayOpenMenu()
+        menu.addItem(makeGroupItem(group, menuData: menuData))
+    }
 
-            if group.showGroupSwitch {
-                let groupToggle = GroupMenuItem(group: group, menuData: menuData, bridge: bridge)
-                submenu.addItem(groupToggle)
-                submenu.addItem(NSMenuItem.separator())
-            }
-
-            // Render in deviceIds order (reorderable in Settings → Home),
-            // not grouped by type – the pinned menu uses the same order.
-            for service in group.resolveServices(in: menuData) {
-                if let item = createMenuItemForService(service) {
-                    submenu.addItem(item)
-                }
-            }
-
-            submenuItem.submenu = submenu
-            menu.addItem(submenuItem)
-        } else {
-            let item = GroupMenuItem(group: group, menuData: menuData, bridge: bridge)
-            menu.addItem(item)
+    private func makeGroupItem(_ group: DeviceGroup, menuData: MenuData) -> NSMenuItem {
+        guard group.showAsSubmenu else {
+            return GroupMenuItem(group: group, menuData: menuData, bridge: bridge)
         }
+        let icon = IconResolver.icon(for: group)
+        let submenuItem = createSubmenuItem(title: group.name, icon: icon)
+        let submenu = StayOpenMenu()
+
+        if group.showGroupSwitch {
+            let groupToggle = GroupMenuItem(group: group, menuData: menuData, bridge: bridge)
+            submenu.addItem(groupToggle)
+            submenu.addItem(NSMenuItem.separator())
+        }
+
+        // Render in deviceIds order (reorderable in Settings → Home),
+        // not grouped by type – the pinned menu uses the same order.
+        for service in shownMembers(of: group, in: menuData) {
+            if let item = createMenuItemForService(service) {
+                submenu.addItem(item)
+            }
+        }
+
+        submenuItem.submenu = submenu
+        return submenuItem
+    }
+
+    /// A HomeKit group's devices have no rows elsewhere, so here they look as
+    /// they would in their room: without its name, and without hidden ones.
+    private func shownMembers(of group: DeviceGroup, in menuData: MenuData) -> [ServiceData] {
+        let members = group.resolveServices(in: menuData)
+        guard group.isHomeKit else { return members }
+        let roomName = group.roomId.flatMap { menuData.roomLookup()[$0] }
+        return members
+            .filter { !PreferencesManager.shared.isHidden(serviceId: $0.uniqueIdentifier) }
+            .map { service in roomName.map(service.strippingRoomName) ?? service }
     }
 
     // MARK: - Scenes
@@ -150,7 +169,7 @@ class MenuBuilder {
 
         // Build groups by room lookup, ordered within each room
         var groupsByRoom: [String: [DeviceGroup]] = [:]
-        for group in preferences.deviceGroups {
+        for group in preferences.allGroups(in: data) {
             if let roomId = group.roomId {
                 groupsByRoom[roomId, default: []].append(group)
             }
@@ -190,7 +209,7 @@ class MenuBuilder {
                 emittedAny = true
 
             case PreferencesManager.groupsSectionToken:
-                let globalGroups = orderedGlobalGroups()
+                let globalGroups = orderedGlobalGroups(in: data)
                 guard !globalGroups.isEmpty else { continue }
                 flushPendingDivider()
                 for group in globalGroups {
@@ -275,6 +294,7 @@ class MenuBuilder {
         var temperatureSensors: [ServiceData] = []
         var humiditySensors: [ServiceData] = []
         var allServices: [ServiceData] = []
+        let foldedIds = HomeKitGroups.foldedServiceIds(in: groups)
 
         // When the aggregate summary is on, standalone temperature/humidity
         // sensors are pulled out of the per-type rows and rolled into a single
@@ -293,7 +313,9 @@ class MenuBuilder {
                 } else if summaryEnabled && service.serviceType == ServiceTypes.humiditySensor {
                     humiditySensors.append(service)
                 } else if !excludedTypes.contains(service.serviceType) {
-                    servicesByType[service.serviceType, default: []].append(service)
+                    if !foldedIds.contains(service.uniqueIdentifier) {
+                        servicesByType[service.serviceType, default: []].append(service)
+                    }
                     allServices.append(service)
                     // Also collect temperature/humidity embedded in thermostats,
                     // ACs, etc. for the summary (their own rows show it too).
@@ -313,7 +335,8 @@ class MenuBuilder {
         // are service ids, group ids or divider tokens.
         let savedOrder: [String] = roomId.map { PreferencesManager.shared.accessoryOrder(forRoom: $0) } ?? []
         if !savedOrder.isEmpty {
-            let serviceLookup = Dictionary(allServices.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { a, _ in a })
+            let rowServices = allServices.filter { !foldedIds.contains($0.uniqueIdentifier) }
+            let serviceLookup = Dictionary(rowServices.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { a, _ in a })
             let groupLookup = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             var seen: Set<String> = []
             var lastWasDivider = true  // suppress leading divider
@@ -365,7 +388,7 @@ class MenuBuilder {
                     lastWasDivider = false
                 }
             }
-            for service in allServices where !seen.contains(service.uniqueIdentifier) {
+            for service in rowServices where !seen.contains(service.uniqueIdentifier) {
                 separatorBeforeAppendedItems()
                 var displayService = service
                 if let roomName = roomName {
@@ -402,13 +425,12 @@ class MenuBuilder {
         }
 
         // Default layout: groups on top, then services grouped by type.
+        var isFirstGroup = true
         if !groups.isEmpty, let menuData = currentMenuData {
             for group in groups {
                 addGroupItem(to: menu, group: group, menuData: menuData)
             }
-            if !allServices.isEmpty {
-                menu.addItem(NSMenuItem.separator())
-            }
+            isFirstGroup = false
         }
 
         let typeOrder: [String] = [
@@ -453,14 +475,7 @@ class MenuBuilder {
         // Read-only sensors share a single section: each non-sensor type keeps
         // its own divider, but all sensor types (and the temperature/humidity
         // summary) are grouped together under one divider from the rest.
-        let sensorTypes: Set<String> = [
-            ServiceTypes.contactSensor, ServiceTypes.motionSensor,
-            ServiceTypes.occupancySensor, ServiceTypes.leakSensor,
-            ServiceTypes.smokeSensor, ServiceTypes.carbonMonoxideSensor,
-            ServiceTypes.carbonDioxideSensor, ServiceTypes.airQualitySensor,
-            ServiceTypes.temperatureSensor, ServiceTypes.humiditySensor,
-            ServiceTypes.sensor, ServiceTypes.binarySensor
-        ]
+        let sensorTypes = ServiceTypes.readOnlySensors
 
         func addServiceItems(_ services: [ServiceData]) {
             for service in services.sorted(by: { $0.name < $1.name }) {
@@ -471,7 +486,6 @@ class MenuBuilder {
             }
         }
 
-        var isFirstGroup = true
         for serviceType in sortedTypes where !sensorTypes.contains(serviceType) {
             guard let services = servicesByType[serviceType] else { continue }
             if !isFirstGroup {

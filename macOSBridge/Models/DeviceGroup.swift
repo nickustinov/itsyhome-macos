@@ -15,6 +15,7 @@ struct DeviceGroup: Codable, Identifiable {
     var roomId: String?  // Room this group belongs to, nil = global group
     var showGroupSwitch: Bool  // Show the group toggle row
     var showAsSubmenu: Bool  // Render as expandable submenu with individual devices
+    var isHomeKit = false  // Kept in Apple Home (see HomeKitGroups), never stored
 
     enum CodingKeys: String, CodingKey {
         case id, name, icon, deviceIds, roomId, showGroupSwitch, showAsSubmenu

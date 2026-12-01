@@ -176,6 +176,11 @@ class SettingsView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         homeKitBridgeSection?.configure(with: data)
     }
 
+    func updateAccessories(with data: MenuData) {
+        menuData = data
+        accessoriesSection?.configure(with: data)
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         guard window != nil, sidebarTableView.selectedRow < 0 else { return }

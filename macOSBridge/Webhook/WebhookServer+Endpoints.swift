@@ -247,7 +247,7 @@ extension WebhookServer {
             reachable: reachableCount,
             unreachable: data.accessories.count - reachableCount,
             scenes: data.scenes.count,
-            groups: PreferencesManager.shared.deviceGroups.count
+            groups: PreferencesManager.shared.allGroups(in: data).count
         )
         sendResponse(connection: connection, status: 200, body: encode(response))
     }
@@ -330,7 +330,7 @@ extension WebhookServer {
             sendResponse(connection: connection, status: 200, body: encode(items))
 
         case "groups":
-            let allGroups = PreferencesManager.shared.deviceGroups
+            let allGroups = PreferencesManager.shared.allGroups(in: data)
             let roomLookup = data.roomLookup()
             let roomIdLookup = Dictionary(data.rooms.map { ($0.name.lowercased(), $0.uniqueIdentifier) }, uniquingKeysWith: { first, _ in first })
 
@@ -395,12 +395,11 @@ extension WebhookServer {
         let sceneLookup = Dictionary(data.scenes.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { a, _ in a })
         let allServices = data.accessories.flatMap { $0.services }
         let serviceLookup = Dictionary(allServices.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { a, _ in a })
-        let deviceGroups = preferences.deviceGroups
+        let deviceGroups = preferences.allGroups(in: data)
 
         var items: [FavouriteListItem] = []
         for favId in ordered {
-            if favId.hasPrefix("groupFav:") {
-                let groupId = String(favId.dropFirst("groupFav:".count))
+            if let groupId = FavouriteGroups.groupId(fromFavourite: favId) {
                 guard let group = deviceGroups.first(where: { $0.id == groupId }) else { continue }
                 items.append(FavouriteListItem(
                     kind: "group",
@@ -471,7 +470,7 @@ extension WebhookServer {
         }
 
         // Use DeviceResolver for Room/Device, group, scene, UUID formats
-        let resolved = DeviceResolver.resolve(target, in: data, groups: PreferencesManager.shared.deviceGroups)
+        let resolved = DeviceResolver.resolve(target, in: data, groups: PreferencesManager.shared.allGroups(in: data))
 
         switch resolved {
         case .services(let services):

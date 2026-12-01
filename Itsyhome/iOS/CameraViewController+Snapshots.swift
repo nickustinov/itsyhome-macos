@@ -35,13 +35,13 @@ extension CameraViewController {
         stopSnapshotTimer()
         // Snapshots only refresh visible tiles. backToGrid runs while the panel
         // hides (closing from the detail view), and restarting the timer there
-        // kept every camera capturing every 30s with the panel closed (#177).
+        // kept every camera capturing with the panel closed (#177).
         guard panelVisible else { return }
         if isHomeAssistant {
             startHASnapshotTimer()
             return
         }
-        snapshotTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+        snapshotTimer = Timer.scheduledTimer(withTimeInterval: TimeInterval(CameraSnapshotInterval.stored()), repeats: true) { [weak self] _ in
             self?.takeAllSnapshots()
         }
     }

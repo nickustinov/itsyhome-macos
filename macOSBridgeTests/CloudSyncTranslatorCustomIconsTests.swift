@@ -26,8 +26,8 @@ final class CloudSyncTranslatorCustomIconsTests: CloudSyncTranslatorTestCase {
         translator.updateMenuData(data)
 
         let localIcons = try JSONEncoder().encode([serviceId.uuidString: "star"])
-        let cloud = translator.translateCustomIconsToCloud(localIcons)!
-        let restored = translator.translateCustomIconsFromCloud(cloud)!
+        let cloud = translator.translateItemValuesToCloud(localIcons)!
+        let restored = translator.translateItemValuesFromCloud(cloud)!
         let decoded = try JSONDecoder().decode([String: String].self, from: restored)
 
         XCTAssertEqual(decoded[serviceId.uuidString], "star")
@@ -54,8 +54,8 @@ final class CloudSyncTranslatorCustomIconsTests: CloudSyncTranslatorTestCase {
         XCTAssertEqual(translator.serviceIdToStable[serviceId.uuidString], "scene::Lamp::Light")
 
         let localIcons = try JSONEncoder().encode([serviceId.uuidString: "star"])
-        let cloud = translator.translateCustomIconsToCloud(localIcons)!
-        let restored = translator.translateCustomIconsFromCloud(cloud)!
+        let cloud = translator.translateItemValuesToCloud(localIcons)!
+        let restored = translator.translateItemValuesFromCloud(cloud)!
         let decoded = try JSONDecoder().decode([String: String].self, from: restored)
 
         XCTAssertEqual(decoded[serviceId.uuidString], "star",
@@ -78,8 +78,8 @@ final class CloudSyncTranslatorCustomIconsTests: CloudSyncTranslatorTestCase {
         XCTAssertEqual(translator.serviceIdToStable[serviceId.uuidString], "room::Lamp::Light")
 
         let localIcons = try JSONEncoder().encode([serviceId.uuidString: "sun"])
-        let cloud = translator.translateCustomIconsToCloud(localIcons)!
-        let restored = translator.translateCustomIconsFromCloud(cloud)!
+        let cloud = translator.translateItemValuesToCloud(localIcons)!
+        let restored = translator.translateItemValuesFromCloud(cloud)!
         let decoded = try JSONDecoder().decode([String: String].self, from: restored)
 
         XCTAssertEqual(decoded[serviceId.uuidString], "sun")
@@ -93,8 +93,8 @@ final class CloudSyncTranslatorCustomIconsTests: CloudSyncTranslatorTestCase {
         translator.updateMenuData(data)
 
         let localIcons = try JSONEncoder().encode([sceneId.uuidString: "moon"])
-        let cloud = translator.translateCustomIconsToCloud(localIcons)!
-        let restored = translator.translateCustomIconsFromCloud(cloud)!
+        let cloud = translator.translateItemValuesToCloud(localIcons)!
+        let restored = translator.translateItemValuesFromCloud(cloud)!
         let decoded = try JSONDecoder().decode([String: String].self, from: restored)
 
         XCTAssertEqual(decoded[sceneId.uuidString], "moon")
@@ -106,8 +106,8 @@ final class CloudSyncTranslatorCustomIconsTests: CloudSyncTranslatorTestCase {
         translator.updateMenuData(data)
 
         let localIcons = try JSONEncoder().encode([roomId.uuidString: "bed"])
-        let cloud = translator.translateCustomIconsToCloud(localIcons)!
-        let restored = translator.translateCustomIconsFromCloud(cloud)!
+        let cloud = translator.translateItemValuesToCloud(localIcons)!
+        let restored = translator.translateItemValuesFromCloud(cloud)!
         let decoded = try JSONDecoder().decode([String: String].self, from: restored)
 
         XCTAssertEqual(decoded[roomId.uuidString], "bed")

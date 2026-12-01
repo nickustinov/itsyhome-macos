@@ -34,6 +34,8 @@ class HomeKitManager: NSObject, Mac2iOS, HMHomeManagerDelegate {
     /// Tracks accessories marked unreachable so we can restore them on value updates
     var unreachableAccessoryIds: Set<UUID> = []
 
+    private var sleepReadGate = SleepReadGate()
+
     var selectedHome: HMHome? { currentHome }
 
     var cameraAccessories: [HMAccessory] {
@@ -173,6 +175,26 @@ extension HomeKitManager: HMHomeDelegate {
     func home(_ home: HMHome, didRemove actionSet: HMActionSet) {
         fetchDataAndReloadMenu()
     }
+
+    func home(_ home: HMHome, didAdd group: HMServiceGroup) {
+        fetchDataAndReloadMenu()
+    }
+
+    func home(_ home: HMHome, didRemove group: HMServiceGroup) {
+        fetchDataAndReloadMenu()
+    }
+
+    func home(_ home: HMHome, didUpdateNameFor group: HMServiceGroup) {
+        fetchDataAndReloadMenu()
+    }
+
+    func home(_ home: HMHome, didAdd service: HMService, to group: HMServiceGroup) {
+        fetchDataAndReloadMenu()
+    }
+
+    func home(_ home: HMHome, didRemove service: HMService, from group: HMServiceGroup) {
+        fetchDataAndReloadMenu()
+    }
 }
 
 // MARK: - HMAccessoryDelegate
@@ -192,21 +214,40 @@ extension HomeKitManager: HMAccessoryDelegate {
         // since we may have missed updates while it was unreachable. Limit
         // to the set that actually drives ServiceData to avoid read storms
         // on recovery — flappy bridges otherwise hammer all metadata chars.
-        if accessory.isReachable {
-            let observed = HomeKitManager.observedCharacteristicTypes
-            for service in accessory.services {
-                for characteristic in service.characteristics {
-                    guard observed.contains(characteristic.characteristicType) else { continue }
-                    characteristic.readValue { error in
-                        if error == nil, let value = characteristic.value {
-                            self.macOSDelegate?.updateCharacteristic(
-                                identifier: characteristic.uniqueIdentifier,
-                                value: value
-                            )
-                        }
+        if accessory.isReachable, sleepReadGate.allowsRead(of: id) {
+            readObservedCharacteristics(of: accessory)
+        }
+    }
+
+    private func readObservedCharacteristics(of accessory: HMAccessory) {
+        let observed = HomeKitManager.observedCharacteristicTypes
+        for service in accessory.services {
+            for characteristic in service.characteristics {
+                guard observed.contains(characteristic.characteristicType) else { continue }
+                characteristic.readValue { error in
+                    if error == nil, let value = characteristic.value {
+                        self.macOSDelegate?.updateCharacteristic(
+                            identifier: characteristic.uniqueIdentifier,
+                            value: value
+                        )
                     }
                 }
             }
+        }
+    }
+
+    // MARK: - Mac2iOS sleep
+
+    func setSystemAsleep(_ asleep: Bool) {
+        guard !asleep else {
+            sleepReadGate.systemWillSleep()
+            return
+        }
+        let heldIds = sleepReadGate.systemDidWake()
+        // One that is still unreachable is read when it comes back.
+        for accessory in currentHome?.accessories ?? []
+        where accessory.isReachable && heldIds.contains(accessory.uniqueIdentifier) {
+            readObservedCharacteristics(of: accessory)
         }
     }
 

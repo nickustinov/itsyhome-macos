@@ -107,7 +107,7 @@ class ActionEngine {
             return .error(.bridgeUnavailable)
         }
 
-        let resolved = DeviceResolver.resolve(target, in: data, groups: PreferencesManager.shared.deviceGroups)
+        let resolved = DeviceResolver.resolve(target, in: data, groups: PreferencesManager.shared.allGroups(in: data))
 
         switch resolved {
         case .services(let services):

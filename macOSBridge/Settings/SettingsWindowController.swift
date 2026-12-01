@@ -14,6 +14,9 @@ class SettingsWindowController: NSWindowController {
     private let settingsView = SettingsView()
     private var menuData: MenuData?
 
+    /// For changing Apple Home's groups.
+    weak var homeKitBridge: Mac2iOS?
+
     private init() {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 750, height: 600),
@@ -42,6 +45,14 @@ class SettingsWindowController: NSWindowController {
     func configure(with data: MenuData) {
         self.menuData = data
         settingsView.configure(with: data)
+    }
+
+    /// Home settings follow the home while the window is open. The other
+    /// sections wait for the next open, so nothing being typed is lost.
+    func updateAccessories(with data: MenuData) {
+        guard window?.isVisible == true else { return }
+        menuData = data
+        settingsView.updateAccessories(with: data)
     }
 
     override func showWindow(_ sender: Any?) {

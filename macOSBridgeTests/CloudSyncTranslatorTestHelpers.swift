@@ -12,11 +12,11 @@ import XCTest
 
 enum TestDataFactory {
 
-    static func makeService(id: UUID = UUID(), name: String, accessoryName: String, roomId: UUID?) -> ServiceData {
+    static func makeService(id: UUID = UUID(), name: String, accessoryName: String, roomId: UUID?, serviceType: String = ServiceTypes.lightbulb) -> ServiceData {
         ServiceData(
             uniqueIdentifier: id,
             name: name,
-            serviceType: "lightbulb",
+            serviceType: serviceType,
             accessoryName: accessoryName,
             roomIdentifier: roomId
         )
@@ -62,8 +62,8 @@ class CloudSyncTranslatorTestCase: XCTestCase {
     }
 
     // Convenience accessors
-    func makeService(id: UUID = UUID(), name: String, accessoryName: String, roomId: UUID?) -> ServiceData {
-        TestDataFactory.makeService(id: id, name: name, accessoryName: accessoryName, roomId: roomId)
+    func makeService(id: UUID = UUID(), name: String, accessoryName: String, roomId: UUID?, serviceType: String = ServiceTypes.lightbulb) -> ServiceData {
+        TestDataFactory.makeService(id: id, name: name, accessoryName: accessoryName, roomId: roomId, serviceType: serviceType)
     }
 
     func makeAccessory(id: UUID = UUID(), name: String, roomId: UUID?, services: [ServiceData]) -> AccessoryData {
