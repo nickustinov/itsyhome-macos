@@ -64,7 +64,17 @@ final class CameraPanelManager {
     private var escKeyMonitor: Any?
     private var cameraPanelPollTimer: DispatchSourceTimer?
     private var cameraWindowObserver: NSObjectProtocol?
-    private(set) var isPinned = false
+    /// The camera view's own pin (or an auto-open): floats above other
+    /// windows and ignores outside clicks until the grid is back.
+    private var isStreamPinned = false
+    /// The grid is on screen pinned out of the menu bar (CameraGridPin):
+    /// movable, floating, kept open, and opened where it was left. Auto-open
+    /// pop-ups never set it, so a pinned grid doesn't pull them to its place.
+    private(set) var isPoppedOut = false
+    /// Either pin keeps the window open and above other windows.
+    var isPinned: Bool { isStreamPinned || isPoppedOut }
+    /// Tells the camera view when the pointer is over the panel.
+    private let pointerWatcher = CameraPanelPointerWatcher()
     private var isAutoOpenMode = false
     private var activeCameraId: UUID?
     private var moveObserver: NSObjectProtocol?
@@ -103,6 +113,50 @@ final class CameraPanelManager {
         return rect.isEmpty ? nil : rect
     }
 
+    /// Where the pinned grid was left, across launches.
+    private static let poppedOutFrameKey = "cameraGridPinnedFrame"
+    private var savedPoppedOutFrame: NSRect? {
+        get {
+            guard let string = UserDefaults.standard.string(forKey: Self.poppedOutFrameKey) else { return nil }
+            let rect = NSRectFromString(string)
+            return rect.isEmpty ? nil : rect
+        }
+        set {
+            if let rect = newValue {
+                UserDefaults.standard.set(NSStringFromRect(rect), forKey: Self.poppedOutFrameKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: Self.poppedOutFrameKey)
+            }
+        }
+    }
+
+    /// The pinned grid's frame: where it was left, on a screen that's still
+    /// there (else the top right of the menu bar icon's screen).
+    private func poppedOutGridFrame(for window: NSWindow) -> NSRect {
+        let fallback = cameraStatusItem?.button?.window?.screen ?? NSScreen.main
+        return CameraPanelPlacement.poppedOutGridFrame(
+            saved: savedPoppedOutFrame ?? window.frame,
+            screens: NSScreen.screens.map(\.visibleFrame),
+            fallback: fallback?.visibleFrame ?? window.frame
+        )
+    }
+
+    /// Remembers where the user put the window. The pinned grid keeps its
+    /// own frame, and a camera opened from it carries the grid's corner
+    /// along. Otherwise the open camera keeps its frame.
+    private func rememberWindowPlace() {
+        guard let window = cameraPanelWindow else { return }
+        guard isPoppedOut else {
+            saveCurrentFrame()
+            return
+        }
+        if !isStreamModeActive {
+            savedPoppedOutFrame = window.frame
+        } else if let grid = savedPoppedOutFrame {
+            savedPoppedOutFrame = CameraPanelPlacement.gridFrame(following: window.frame, gridSize: grid.size)
+        }
+    }
+
     // MARK: - Public API
 
     func setupCameraStatusItem(hasCameras: Bool) {
@@ -135,7 +189,8 @@ final class CameraPanelManager {
     func dismissCameraPanel() {
         cancelAutoCloseTimer()
         activeCameraId = nil
-        isPinned = false
+        isStreamPinned = false
+        isPoppedOut = false
         isAutoOpenMode = false
         pendingAutoOpenReveal = false
         removeDismissMonitors()
@@ -157,10 +212,30 @@ final class CameraPanelManager {
     }
 
     func setCameraPinned(_ pinned: Bool) {
-        isPinned = pinned
+        isStreamPinned = pinned
         guard let window = cameraPanelWindow else { return }
+        applyPinState(to: window)
+    }
 
+    /// Pins the grid where it is – it stays open above other windows and
+    /// can be dragged anywhere – or lets it go back under the menu bar icon
+    /// (the camera view then sends the grid's own size, which puts it there).
+    func setGridPinned(_ pinned: Bool) {
+        CameraGridPin.setPinned(pinned)
+        guard let window = cameraPanelWindow, window.isVisible else { return }
+        isPoppedOut = pinned
+        window.isMovable = pinned
+        window.isMovableByWindowBackground = pinned
         if pinned {
+            savedPoppedOutFrame = window.frame
+        }
+        applyPinState(to: window)
+    }
+
+    /// Pinned (camera or grid): floats and ignores outside clicks. Otherwise
+    /// a dropdown that closes on an outside click or Esc.
+    private func applyPinState(to window: NSWindow) {
+        if isPinned {
             removeDismissMonitors()
             window.level = .floating
         } else {
@@ -176,6 +251,10 @@ final class CameraPanelManager {
     }
 
     func showForAutoOpen(cameraId: UUID? = nil) {
+        // A pinned grid already shows every camera: leave it where it is
+        // and as it is (the camera view ignores the auto-open too)
+        if isPoppedOut, cameraPanelWindow?.isVisible == true { return }
+
         if let cameraId = cameraId {
             activeCameraId = cameraId
         }
@@ -231,7 +310,12 @@ final class CameraPanelManager {
                 savedGridSize = nil
             }
             lastDefaultGridWidth = width
-            if let saved = savedGridSize {
+            if isPoppedOut, let window = cameraPanelWindow {
+                // The pinned grid keeps the size the user gave it
+                let frame = poppedOutGridFrame(for: window)
+                width = frame.width
+                height = frame.height
+            } else if let saved = savedGridSize {
                 width = saved.width
                 height = saved.height
             }
@@ -262,21 +346,17 @@ final class CameraPanelManager {
         } else {
             activeCameraId = nil
             isAutoOpenMode = false
-            if isPinned {
-                isPinned = false
-                window.level = .popUpMenu
-            }
-            // Freely resizable by its corners, but anchored (not movable) –
-            // the grid content reflows to whatever size the user drags.
+            isStreamPinned = false
+            // Freely resizable by its corners – the grid content reflows to
+            // whatever size the user drags. Anchored under the menu bar icon
+            // unless pinned, which lets it be dragged anywhere.
             window.styleMask.insert(.resizable)
-            window.isMovable = false
-            window.isMovableByWindowBackground = false
+            window.isMovable = isPoppedOut
+            window.isMovableByWindowBackground = isPoppedOut
             window.resizeIncrements = NSSize(width: 1, height: 1)
             window.minSize = NSSize(width: CameraPanelBounds.minWidth, height: CameraPanelBounds.minHeight)
             window.maxSize = NSSize(width: CameraPanelBounds.maxWidth, height: CameraPanelBounds.maxHeight)
-            if window.isVisible {
-                setupDismissMonitors()
-            }
+            applyPinState(to: window)
         }
 
         if pendingAutoOpenReveal && isStreamMode {
@@ -297,7 +377,14 @@ final class CameraPanelManager {
         }
 
         guard window.isVisible else { return }
-        if isStreamMode, let cameraId = activeCameraId, let saved = savedFrame(for: cameraId) {
+        if isPoppedOut {
+            let grid = poppedOutGridFrame(for: window)
+            let frame = isStreamMode
+                ? CameraPanelPlacement.streamFrame(size: NSSize(width: width, height: height), anchoredTo: grid,
+                                                   screens: NSScreen.screens.map(\.visibleFrame))
+                : grid
+            window.setFrame(frame, display: true, animate: animated)
+        } else if isStreamMode, let cameraId = activeCameraId, let saved = savedFrame(for: cameraId) {
             window.setFrame(saved, display: true, animate: animated)
         } else {
             positionCameraPanelWithSize(window, width: width, height: height, animate: animated)
@@ -332,7 +419,16 @@ final class CameraPanelManager {
     private func showCameraPanel() {
         guard let panel = cameraPanelWindow,
               cameraStatusItem?.button?.window != nil else { return }
-        positionCameraPanelWithSize(panel, width: cameraPanelSize.width, height: cameraPanelSize.height)
+        // Set before the camera view hears the panel is showing – it asks
+        // whether the grid is pinned out
+        isPoppedOut = CameraGridPin.isPinned()
+        if isPoppedOut {
+            panel.setFrame(poppedOutGridFrame(for: panel), display: true)
+            panel.isMovable = true
+            panel.isMovableByWindowBackground = true
+        } else {
+            positionCameraPanelWithSize(panel, width: cameraPanelSize.width, height: cameraPanelSize.height)
+        }
         delegate?.cameraPanelManagerSetCameraWindowHidden(self, hidden: false)
         panel.alphaValue = 1.0
         // Activate the app so the first click in the panel reaches the camera tile.
@@ -341,7 +437,7 @@ final class CameraPanelManager {
         // "activate app" gesture and only the second click registers.
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
-        setupDismissMonitors()
+        applyPinState(to: panel)
         // Re-apply highlight after mouse event completes (system resets it on mouseUp)
         DispatchQueue.main.async {
             self.cameraStatusItem?.button?.highlight(true)
@@ -419,6 +515,15 @@ final class CameraPanelManager {
         cameraWindow.contentView?.layer?.cornerRadius = 10
         cameraWindow.contentView?.layer?.masksToBounds = true
 
+        // An AppKit tracking area, because it reports while another app is
+        // active too – a pinned grid sits beside other apps' windows
+        cameraWindow.contentView?.addTrackingArea(NSTrackingArea(
+            rect: .zero,
+            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: pointerWatcher,
+            userInfo: nil
+        ))
+
         // Save frame when user moves or resizes the window, cancel auto-close on interaction
         moveObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didMoveNotification,
@@ -426,7 +531,7 @@ final class CameraPanelManager {
             queue: .main
         ) { [weak self] _ in
             self?.cancelAutoCloseTimer()
-            self?.saveCurrentFrame()
+            self?.rememberWindowPlace()
         }
         resizeObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didEndLiveResizeNotification,
@@ -436,13 +541,18 @@ final class CameraPanelManager {
             guard let self = self else { return }
             self.cancelAutoCloseTimer()
             if self.isStreamModeActive {
-                self.saveCurrentFrame()
+                self.rememberWindowPlace()
             } else if let window = self.cameraPanelWindow {
-                // A corner drag in grid mode becomes the new grid size
-                self.savedGridSize = window.frame.size
+                // A corner drag in grid mode becomes the new grid size – the
+                // pinned grid's own, or the dropdown's
+                if self.isPoppedOut {
+                    self.savedPoppedOutFrame = window.frame
+                } else {
+                    self.savedGridSize = window.frame.size
+                    self.recenterUnderStatusItem(window)
+                }
                 self.cameraPanelSize = window.frame.size
                 self.lastGridSize = window.frame.size
-                self.recenterUnderStatusItem(window)
             }
             // Apply a resize that arrived mid-drag (e.g. a doorbell stream)
             if let pending = self.pendingResize {
@@ -462,7 +572,7 @@ final class CameraPanelManager {
             object: cameraWindow,
             queue: .main
         ) { [weak self] _ in
-            guard let self = self, !self.isStreamModeActive,
+            guard let self = self, !self.isStreamModeActive, !self.isPoppedOut,
                   let window = self.cameraPanelWindow, window.inLiveResize else { return }
             self.recenterUnderStatusItem(window)
         }
@@ -643,5 +753,26 @@ final class CameraPanelManager {
             NSEvent.removeMonitor(monitor)
             escKeyMonitor = nil
         }
+    }
+}
+
+/// Owner of the panel's tracking area: posts whether the pointer is over
+/// the panel (`CameraGridPin.pointerInsideKey`).
+private final class CameraPanelPointerWatcher: NSResponder {
+
+    override func mouseEntered(with event: NSEvent) {
+        post(inside: true)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        post(inside: false)
+    }
+
+    private func post(inside: Bool) {
+        NotificationCenter.default.post(
+            name: .cameraPanelPointerDidChange,
+            object: nil,
+            userInfo: [CameraGridPin.pointerInsideKey: inside]
+        )
     }
 }

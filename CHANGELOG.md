@@ -2,6 +2,7 @@
 
 ## 3.5.0
 
+- Pin the cameras out of the menu bar – point at the camera panel and click the pin in its corner. It stays open above other windows, and you can drag it anywhere, a second screen included, and resize it. It opens there next time. Every camera keeps streaming, and a camera you click opens in the same place. A doorbell or motion leaves it as it is, since every camera is already on screen. Unpin to put it back under the menu bar icon
 - Camera names – put them in any corner of the tile, or hide them, in Settings → Cameras. For cameras that draw their own timestamp where the name was. Home Assistant included
 - App icon for dark mode – with the Mac's icon style set to Dark, the house sits on a dark background. The clear and tinted styles follow too
 

@@ -30,6 +30,7 @@ extension CameraViewController {
 
         streamContainerView.isHidden = false
         collectionView.isHidden = true
+        showsCameraPin()
         stopSnapshotTimer()
 
         macOSController?.notifyStreamStarted(cameraIdentifier: accessory.uniqueIdentifier)
@@ -46,6 +47,13 @@ extension CameraViewController {
             streamSpinner.startAnimating()
             streamEngine.startStream(for: accessory)
         }
+    }
+
+    /// A camera opened from the pinned grid is in that pinned window, so it
+    /// gets no pin of its own. The grid's pin hides with the grid.
+    func showsCameraPin() {
+        pinButton.isHidden = isGridPoppedOut
+        updateGridPinButton()
     }
 
     /// Reparents the camera's render view into the zoom container and applies
@@ -141,6 +149,7 @@ extension CameraViewController {
 
         cleanupActiveStream()
         collectionView.isHidden = cameraCount == 0
+        updateGridPinButton()
         collectionView.collectionViewLayout.invalidateLayout()
         collectionView.reloadData()
         collectionView.setContentOffset(.zero, animated: false)

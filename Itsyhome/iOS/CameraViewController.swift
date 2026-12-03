@@ -25,6 +25,7 @@ class CameraViewController: UIViewController {
     var streamSpinner: UIActivityIndicatorView!
     var backButton: UIButton!
     var pinButton: UIButton!
+    var gridPinButton: UIButton!
     var streamOverlayStack: UIStackView!
 
     // Audio controls
@@ -160,6 +161,10 @@ class CameraViewController: UIViewController {
     var cameraAspectRatios: [UUID: CGFloat] = [:]
     var streamConfirmedRatios: Set<UUID> = []
     var isPinned = false
+    /// The grid pinned out of the menu bar (CameraGridPin), as the grid's
+    /// pin button shows it.
+    var isGridPinned = CameraGridPin.isPinned()
+    var pointerInsidePanel = false
     var isDoorbellMode = false
     var hasLoadedInitialData = false
 
@@ -198,6 +203,11 @@ class CameraViewController: UIViewController {
         (UIApplication.shared.delegate as? AppDelegate)?.macOSController
     }
 
+    /// The panel on screen is the grid pinned out of the menu bar.
+    var isGridPoppedOut: Bool {
+        macOSController?.isCameraGridPoppedOut ?? false
+    }
+
     var homeKitManager: HomeKitManager? {
         (UIApplication.shared.delegate as? AppDelegate)?.homeKitManager
     }
@@ -211,8 +221,10 @@ class CameraViewController: UIViewController {
         loadPersistedAspectRatios()
         setupCollectionView()
         setupEmptyState()
+        setupGridPinButton()
         setupStreamView()
         loadCameras()
+        updateGridPinButton()
 
         NotificationCenter.default.addObserver(
             self,
@@ -254,6 +266,12 @@ class CameraViewController: UIViewController {
             self,
             selector: #selector(handleAutoOpenCamera(_:)),
             name: .autoOpenCamera,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(pointerDidChange(_:)),
+            name: .cameraPanelPointerDidChange,
             object: nil
         )
     }
@@ -308,6 +326,8 @@ class CameraViewController: UIViewController {
     @objc private func panelDidShow() {
         panelVisible = true
         streamEngine.cancelScheduledRelease()
+        isGridPinned = CameraGridPin.isPinned()
+        updateGridPinButton()
         // Check for pending auto-open (motion/doorbell from macOS controller, both platforms)
         if let cameraId = Self.pendingAutoOpenCameraId {
             Self.pendingAutoOpenCameraId = nil
@@ -335,6 +355,8 @@ class CameraViewController: UIViewController {
 
     @objc private func panelDidHide() {
         panelVisible = false
+        pointerInsidePanel = false
+        updateGridPinButton()
         stopSnapshotTimer()
         stopTimestampTimer()
         streamEngine.scheduleRelease()
@@ -350,7 +372,8 @@ class CameraViewController: UIViewController {
         // camera via autoOpenCamera once its Pro/cameras/doorbell gates pass.
         // Streaming here would start a session nobody sees – and keep it
         // running forever when those gates decline to show the panel (#177).
-        guard panelVisible else { return }
+        // A pinned grid already shows the doorbell: it stays as it is.
+        guard panelVisible, !isGridPoppedOut else { return }
         streamDoorbellCamera(id: cameraId)
     }
 
@@ -360,6 +383,9 @@ class CameraViewController: UIViewController {
 
     @objc private func handleAutoOpenCamera(_ notification: Notification) {
         guard let cameraId = notification.userInfo?["cameraIdentifier"] as? UUID else { return }
+        // A pinned grid already shows every camera: it stays as it is, and
+        // nothing is kept for the next time the panel opens
+        if isGridPoppedOut { return }
         // If already streaming, switch to the new camera directly
         if hasPendingOrActiveStream {
             streamDoorbellCamera(id: cameraId)
@@ -546,6 +572,24 @@ class CameraViewController: UIViewController {
         ])
     }
 
+    /// Pins the grid out of the menu bar. Shown only while the pointer is
+    /// over the grid, so it doesn't sit on the top right tile's live dot.
+    private func setupGridPinButton() {
+        gridPinButton = UIButton(type: .custom)
+        gridPinButton.backgroundColor = UIColor(white: 0, alpha: 0.5)
+        gridPinButton.layer.cornerRadius = 14
+        gridPinButton.contentEdgeInsets = UIEdgeInsets(top: 6, left: 8, bottom: 6, right: 8)
+        gridPinButton.translatesAutoresizingMaskIntoConstraints = false
+        gridPinButton.alpha = 0
+        gridPinButton.addTarget(self, action: #selector(toggleGridPin), for: .touchUpInside)
+        view.addSubview(gridPinButton)
+
+        NSLayoutConstraint.activate([
+            gridPinButton.topAnchor.constraint(equalTo: view.topAnchor, constant: 8),
+            gridPinButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8)
+        ])
+    }
+
     private func setupStreamView() {
         streamContainerView = UIView()
         streamContainerView.translatesAutoresizingMaskIntoConstraints = false
@@ -726,6 +770,35 @@ class CameraViewController: UIViewController {
         let iconName = isPinned ? "pin.fill" : "pin"
         pinButton.setImage(UIImage(systemName: iconName)?.withTintColor(.white, renderingMode: .alwaysOriginal), for: .normal)
         macOSController?.setCameraPanelPinned(isPinned)
+    }
+
+    @objc func toggleGridPin() {
+        isGridPinned.toggle()
+        updateGridPinButton()
+        macOSController?.setCameraGridPinned(isGridPinned)
+        // Back under the menu bar icon, the grid takes its dropdown size
+        if !isGridPinned {
+            updatePanelSize(width: gridPanelWidth, height: computeGridHeight(), animated: false)
+        }
+    }
+
+    @objc private func pointerDidChange(_ notification: Notification) {
+        pointerInsidePanel = notification.userInfo?[CameraGridPin.pointerInsideKey] as? Bool ?? false
+        updateGridPinButton()
+    }
+
+    /// The grid's pin: filled while pinned, and visible only while the
+    /// pointer is over the grid (not over a camera opened from it).
+    func updateGridPinButton() {
+        let iconName = isGridPinned ? "pin.fill" : "pin"
+        gridPinButton.setImage(UIImage(systemName: iconName)?.withTintColor(.white, renderingMode: .alwaysOriginal), for: .normal)
+        gridPinButton.toolTip = isGridPinned
+            ? String(localized: "camera.panel.unpin_grid", defaultValue: "Unpin – back under the menu bar icon", bundle: .macOSBridge)
+            : String(localized: "camera.panel.pin_grid", defaultValue: "Pin – keep the cameras open and drag them anywhere", bundle: .macOSBridge)
+        let visible = pointerInsidePanel && streamContainerView.isHidden
+        UIView.animate(withDuration: 0.15) {
+            self.gridPinButton.alpha = visible ? 1 : 0
+        }
     }
 }
 

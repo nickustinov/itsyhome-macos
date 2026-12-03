@@ -634,6 +634,11 @@ public protocol iOS2Mac: NSObjectProtocol {
     func configureCameraPanel()
     func resizeCameraPanel(width: CGFloat, height: CGFloat, aspectRatio: CGFloat, isStream: Bool, animated: Bool)
     func setCameraPanelPinned(_ pinned: Bool)
+    /// Pins the camera grid out of the menu bar, or puts it back.
+    func setCameraGridPinned(_ pinned: Bool)
+    /// Whether the panel on screen is the grid pinned out of the menu bar
+    /// (not an auto-open pop-up). Main thread only.
+    var isCameraGridPoppedOut: Bool { get }
     func showCameraPanelForDoorbell(cameraIdentifier: UUID)
     func showCameraPanelForMotion(cameraIdentifier: UUID)
     func notifyStreamStarted(cameraIdentifier: UUID)

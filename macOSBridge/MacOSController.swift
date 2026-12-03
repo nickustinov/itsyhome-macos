@@ -818,6 +818,16 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
         }
     }
 
+    @objc public func setCameraGridPinned(_ pinned: Bool) {
+        DispatchQueue.main.async { [weak self] in
+            self?.cameraPanelManager.setGridPinned(pinned)
+        }
+    }
+
+    @objc public var isCameraGridPoppedOut: Bool {
+        cameraPanelManager.isPoppedOut
+    }
+
     @objc public func notifyStreamStarted(cameraIdentifier: UUID) {
         DispatchQueue.main.async { [weak self] in
             self?.cameraPanelManager.setActiveCameraId(cameraIdentifier)
@@ -1055,7 +1065,10 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
     }
 
     @objc private func openSettings(_ sender: Any?) {
-        cameraPanelManager.dismissCameraPanel()
+        // The pinned grid is a window of its own – it stays
+        if !cameraPanelManager.isPoppedOut {
+            cameraPanelManager.dismissCameraPanel()
+        }
         SettingsWindowController.shared.homeKitBridge = iOSBridge
         if let data = currentMenuData {
             SettingsWindowController.shared.configure(with: data)

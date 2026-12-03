@@ -152,6 +152,7 @@ extension CameraViewController {
         streamContainerView.isHidden = false
         streamSpinner.startAnimating()
         collectionView.isHidden = true
+        showsCameraPin()
         stopSnapshotTimer()
 
         // Hide HK audio controls (HA audio handled differently)
