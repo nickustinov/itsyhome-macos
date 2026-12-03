@@ -21,7 +21,7 @@ extension CameraViewController: UICollectionViewDataSource {
         let uuid = cameraUUID(at: indexPath.item)
         let name = cameraName(at: indexPath.item)
 
-        cell.configure(name: name)
+        cell.configure(name: name, position: CameraNamePosition.stored())
 
         if isHomeAssistant {
             cell.updateTimestamp(since: snapshotTimestamps[uuid])

@@ -19,6 +19,7 @@ class CamerasSection: NSView {
     private let gridColumnsPopup = NSPopUpButton()
     private let liveSwitch = NSSwitch()
     private let snapshotIntervalPopup = NSPopUpButton()
+    private let namePositionPopup = NSPopUpButton()
     private let doorbellSwitch = NSSwitch()
     private let doorbellSoundSwitch = NSSwitch()
     private let autoCloseSwitch = NSSwitch()
@@ -194,6 +195,26 @@ class CamerasSection: NSView {
         )
         gridStack.addArrangedSubview(intervalRow)
         intervalRow.widthAnchor.constraint(equalTo: gridStack.widthAnchor).isActive = true
+
+        addSeparator(to: gridStack)
+
+        namePositionPopup.removeAllItems()
+        namePositionPopup.addItems(withTitles: CameraNamePosition.allCases.map(Self.title(for:)))
+        if let index = CameraNamePosition.allCases.firstIndex(of: PreferencesManager.shared.cameraNamePosition) {
+            namePositionPopup.selectItem(at: index)
+        }
+        namePositionPopup.controlSize = .small
+        namePositionPopup.target = self
+        namePositionPopup.action = #selector(namePositionChanged)
+        namePositionPopup.isEnabled = isPro && camerasOnForGrid
+
+        let namePositionRow = createSettingRow(
+            label: String(localized: "settings.cameras.name_position", defaultValue: "Camera names", bundle: .macOSBridge),
+            subtitle: String(localized: "settings.cameras.name_position_description", defaultValue: "Where each camera's name shows on its tile. Move or hide it if it covers the camera's own timestamp.", bundle: .macOSBridge),
+            control: namePositionPopup
+        )
+        gridStack.addArrangedSubview(namePositionRow)
+        namePositionRow.widthAnchor.constraint(equalTo: gridStack.widthAnchor).isActive = true
 
         gridBox.addSubview(gridStack)
         NSLayoutConstraint.activate([
@@ -663,6 +684,25 @@ class CamerasSection: NSView {
 
     @objc private func snapshotIntervalChanged(_ sender: NSPopUpButton) {
         PreferencesManager.shared.cameraSnapshotInterval = CameraSnapshotInterval.options[sender.indexOfSelectedItem]
+    }
+
+    @objc private func namePositionChanged(_ sender: NSPopUpButton) {
+        PreferencesManager.shared.cameraNamePosition = CameraNamePosition.allCases[sender.indexOfSelectedItem]
+    }
+
+    private static func title(for position: CameraNamePosition) -> String {
+        switch position {
+        case .topLeft:
+            return String(localized: "settings.cameras.name_position_top_left", defaultValue: "Top left", bundle: .macOSBridge)
+        case .topRight:
+            return String(localized: "settings.cameras.name_position_top_right", defaultValue: "Top right", bundle: .macOSBridge)
+        case .bottomLeft:
+            return String(localized: "settings.cameras.name_position_bottom_left", defaultValue: "Bottom left", bundle: .macOSBridge)
+        case .bottomRight:
+            return String(localized: "settings.cameras.name_position_bottom_right", defaultValue: "Bottom right", bundle: .macOSBridge)
+        case .hidden:
+            return String(localized: "settings.cameras.name_position_hidden", defaultValue: "Hidden", bundle: .macOSBridge)
+        }
     }
 
     @objc private func fullWidthToggleTapped(_ sender: NSButton) {

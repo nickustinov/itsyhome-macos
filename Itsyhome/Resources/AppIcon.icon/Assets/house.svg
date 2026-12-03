@@ -1,0 +1,4 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="house" x1="512" y1="160" x2="512" y2="832" gradientUnits="userSpaceOnUse"><stop stop-color="#f9fcff"/><stop offset="1" stop-color="#aacef7"/></linearGradient></defs>
+<path d="M473.82 175.68 A54 54 0 0 1 550.18 175.68 L821.7 447.2 A42 42 0 0 1 834 476.9 L834 804 A28 28 0 0 1 806 832 L621 832 A28 28 0 0 1 593 804 L593 632 A15 15 0 0 0 578 617 L446 617 A15 15 0 0 0 431 632 L431 804 A28 28 0 0 1 403 832 L218 832 A28 28 0 0 1 190 804 L190 476.9 A42 42 0 0 1 202.3 447.2 Z" fill="url(#house)"/>
+</svg>

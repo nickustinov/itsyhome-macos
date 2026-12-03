@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.5.0
+
+- Camera names – put them in any corner of the tile, or hide them, in Settings → Cameras. For cameras that draw their own timestamp where the name was. Home Assistant included
+- App icon for dark mode – with the Mac's icon style set to Dark, the house sits on a dark background. The clear and tinted styles follow too
+
 ## 3.4.0
 
 - Apple Home groups – groups made in the Home app now show in their room, with a switch and their devices inside, and follow every change made there. Rename them, add or remove devices, or delete them in Settings → Home, and create new ones with "Create in Apple Home" (home administrators only, changes apply for everyone in the home). Icon, order, pin, shortcut and the eye are Itsyhome's own. Webhooks and links find them with `group.`. A group with exactly the same devices as one of your Itsyhome groups is left out (#3, #15, thanks @robzr and @Slabonski)

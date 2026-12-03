@@ -121,6 +121,15 @@ extension PreferencesManager {
         }
     }
 
+    /// Where each camera's name shows on its tile, or hidden
+    var cameraNamePosition: CameraNamePosition {
+        get { CameraNamePosition.stored(in: defaults) }
+        set {
+            defaults.set(newValue.rawValue, forKey: CameraNamePosition.key)
+            postNotification()
+        }
+    }
+
     /// Set of camera IDs whose grid tile spans the full panel width (per-home)
     var fullWidthCameraIds: Set<String> {
         get {

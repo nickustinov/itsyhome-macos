@@ -18,6 +18,8 @@ class CameraSnapshotCell: UICollectionViewCell {
     private let timestampLabel = UILabel()
     private let liveDot = UIView()
     private var overlayStack: UIStackView!
+    private var namePosition = CameraNamePosition.topLeft
+    private var namePlacement: [NSLayoutConstraint] = []
     /// Engine-owned live render view, reparented into this cell while its
     /// camera streams. Never created here – see CameraStreamEngine.
     private weak var liveView: HMCameraView?
@@ -53,6 +55,8 @@ class CameraSnapshotCell: UICollectionViewCell {
         nameLabel.layer.shadowOffset = CGSize(width: 0, height: 1)
         nameLabel.layer.shadowOpacity = 0.8
         nameLabel.layer.shadowRadius = 2
+        // Truncate a long name rather than push the snapshot age off the tile
+        nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         contentView.addSubview(nameLabel)
 
         timestampLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -94,8 +98,8 @@ class CameraSnapshotCell: UICollectionViewCell {
             snapshotImageView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
             snapshotImageView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
 
-            nameLabel.topAnchor.constraint(equalTo: cameraView.topAnchor, constant: 4),
-            nameLabel.leadingAnchor.constraint(equalTo: cameraView.leadingAnchor, constant: 6),
+            nameLabel.leadingAnchor.constraint(greaterThanOrEqualTo: cameraView.leadingAnchor, constant: 6),
+            nameLabel.trailingAnchor.constraint(lessThanOrEqualTo: cameraView.trailingAnchor, constant: -6),
 
             timestampLabel.topAnchor.constraint(equalTo: cameraView.topAnchor, constant: 4),
             timestampLabel.trailingAnchor.constraint(equalTo: cameraView.trailingAnchor, constant: -6),
@@ -108,10 +112,49 @@ class CameraSnapshotCell: UICollectionViewCell {
             overlayStack.leadingAnchor.constraint(equalTo: cameraView.leadingAnchor, constant: 4),
             overlayStack.bottomAnchor.constraint(equalTo: cameraView.bottomAnchor, constant: -4)
         ])
+        placeName()
     }
 
-    func configure(name: String) {
+    func configure(name: String, position: CameraNamePosition) {
         nameLabel.text = name
+        namePosition = position
+        placeName()
+    }
+
+    /// Pins the name to its corner. At the top right it sits left of the
+    /// snapshot age or live dot, at the bottom left above the accessory
+    /// pills, and at the bottom right it keeps clear of a long pill row.
+    /// Runs again when the pills change.
+    private func placeName() {
+        NSLayoutConstraint.deactivate(namePlacement)
+        nameLabel.isHidden = !namePosition.showsName
+
+        let hasPills = !overlayStack.arrangedSubviews.isEmpty
+        let top = nameLabel.topAnchor.constraint(equalTo: cameraView.topAnchor, constant: 4)
+        let bottom = nameLabel.bottomAnchor.constraint(equalTo: cameraView.bottomAnchor, constant: -4)
+        let leading = nameLabel.leadingAnchor.constraint(equalTo: cameraView.leadingAnchor, constant: 6)
+        let trailing = nameLabel.trailingAnchor.constraint(equalTo: cameraView.trailingAnchor, constant: -6)
+
+        switch namePosition {
+        case .topLeft, .hidden:
+            namePlacement = [top, leading]
+        case .topRight:
+            trailing.priority = .defaultHigh
+            namePlacement = [
+                top, trailing,
+                nameLabel.trailingAnchor.constraint(lessThanOrEqualTo: timestampLabel.leadingAnchor, constant: -4),
+                nameLabel.trailingAnchor.constraint(lessThanOrEqualTo: liveDot.leadingAnchor, constant: -4)
+            ]
+        case .bottomLeft:
+            let aboveThePills = nameLabel.bottomAnchor.constraint(equalTo: overlayStack.topAnchor, constant: -4)
+            namePlacement = [hasPills ? aboveThePills : bottom, leading]
+        case .bottomRight:
+            namePlacement = [bottom, trailing]
+            if hasPills {
+                namePlacement.append(nameLabel.leadingAnchor.constraint(greaterThanOrEqualTo: overlayStack.trailingAnchor, constant: 6))
+            }
+        }
+        NSLayoutConstraint.activate(namePlacement)
     }
 
     func configureForHA(image: UIImage?) {
@@ -179,6 +222,7 @@ class CameraSnapshotCell: UICollectionViewCell {
             let pill = createGridPill(characteristic: item.characteristic, name: item.name, serviceType: item.serviceType, target: target, action: action)
             overlayStack.addArrangedSubview(pill)
         }
+        placeName()
     }
 
     func updatePillStates(items: [(characteristic: HMCharacteristic, name: String, serviceType: String)]) {
@@ -284,6 +328,7 @@ class CameraSnapshotCell: UICollectionViewCell {
             let pill = createHAGridPill(entityId: item.entityId, name: item.name, serviceType: item.serviceType, isOn: item.isOn, target: target, action: action)
             overlayStack.addArrangedSubview(pill)
         }
+        placeName()
     }
 
     func updateHAPillStates(items: [(entityId: String, name: String, serviceType: String, isOn: Bool)]) {
