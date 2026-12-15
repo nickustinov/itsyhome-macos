@@ -166,11 +166,52 @@ final class TemperatureFormatterTests: XCTestCase {
         XCTAssertEqual(TemperatureFormatter.formatSetpoint(-0.5), "-0.5°")
     }
 
-    func testFormatSetpointFahrenheitDelegatesToWholeDegreeCeil() {
+    // MARK: - Fahrenheit setpoints round to the nearest degree, as Apple's Home app does
+
+    func testFormatSetpointFahrenheitRoundsToNearestDegree() {
         PreferencesManager.shared.temperatureUnit = "fahrenheit"
 
-        // 21.5°C is 70.7°F; Fahrenheit setpoints keep format's ceil
-        XCTAssertEqual(TemperatureFormatter.formatSetpoint(21.5), TemperatureFormatter.format(21.5))
-        XCTAssertEqual(TemperatureFormatter.formatSetpoint(21.5), "71°")
+        XCTAssertEqual(TemperatureFormatter.formatSetpoint(21.5), "71°") // 70.7°F
+        XCTAssertEqual(TemperatureFormatter.formatSetpoint(19.5), "67°") // 67.1°F
+        XCTAssertEqual(TemperatureFormatter.formatSetpoint(20.0), "68°")
+    }
+
+    func testFahrenheitSetpointStepsBelow68AfterFloatEcho() {
+        PreferencesManager.shared.temperatureUnit = "fahrenheit"
+
+        // Setpoints are written as Float and HomeKit reports that Float back:
+        // 67°F is 19.4444°C, which echoes as 67.0000004°F. Ceil showed it as
+        // 68° and the next step started from 68 again, so a Nest stuck at 68°
+        var celsius = 20.0
+        XCTAssertEqual(TemperatureFormatter.formatSetpoint(celsius), "68°")
+
+        for expected in ["67°", "66°", "65°", "64°"] {
+            celsius = Double(Float(TemperatureFormatter.step(celsius, by: -1, step: 0.5)))
+            XCTAssertEqual(TemperatureFormatter.formatSetpoint(celsius), expected)
+        }
+    }
+
+    func testFahrenheitSetpointStepsUpPast72AfterFloatEcho() {
+        PreferencesManager.shared.temperatureUnit = "fahrenheit"
+
+        // 73°F echoes as 73.0000015°F; ceil showed 74° and skipped 73
+        var celsius = 22.0 // 71.6°F
+        XCTAssertEqual(TemperatureFormatter.formatSetpoint(celsius), "72°")
+
+        for expected in ["73°", "74°", "75°"] {
+            celsius = Double(Float(TemperatureFormatter.step(celsius, by: 1, step: 0.5)))
+            XCTAssertEqual(TemperatureFormatter.formatSetpoint(celsius), expected)
+        }
+    }
+
+    func testFahrenheitSetpointStepsOnHalfDegreeDeviceGrid() {
+        PreferencesManager.shared.temperatureUnit = "fahrenheit"
+
+        // A device that snaps writes to 0.5°C stores 66°F (18.89°C) as 19.0°C
+        // (66.2°F); the next step down must still leave 66°
+        let snapped = 19.0
+        XCTAssertEqual(TemperatureFormatter.formatSetpoint(snapped), "66°")
+        let down = TemperatureFormatter.step(snapped, by: -1, step: 0.5)
+        XCTAssertEqual(TemperatureFormatter.formatSetpoint((down * 2).rounded() / 2), "65°")
     }
 }

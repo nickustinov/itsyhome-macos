@@ -49,10 +49,12 @@ enum TemperatureFormatter {
 
     /// Format a setpoint value (in Celsius from HomeKit) for display,
     /// keeping half degrees visible in Celsius mode: a 21.5 setpoint must
-    /// read "21.5°", not "22°". Fahrenheit mode delegates to format's
-    /// whole-degree ceil, unchanged.
+    /// read "21.5°", not "22°". Fahrenheit mode shows the nearest whole
+    /// degree, as Apple's Home app does. Setpoints come back as Float or
+    /// snapped to the device's 0.5 °C grid (67 °F returns as 67.0000004 °F
+    /// or 67.1 °F), so a ceil would show the degree above.
     static func formatSetpoint(_ celsius: Double) -> String {
-        guard !usesFahrenheit else { return format(celsius) }
+        guard !usesFahrenheit else { return "\(Int(fahrenheitSetpoint(celsius)))°" }
         let nearestWhole = celsius.rounded()
         if abs(celsius - nearestWhole) < 0.05 {
             // Within 0.05 of a whole number counts as whole (e.g. "21°")
@@ -97,9 +99,13 @@ enum TemperatureFormatter {
             // Round the result onto the grid to kill float noise
             return (next / step).rounded() * step
         }
-        // Mirror format(decimals: 0)'s ceil so the result lands exactly one
-        // displayed degree away from what the label currently shows.
-        let displayed = ceil(celsiusToFahrenheit(celsius))
-        return fahrenheitToCelsius(displayed + direction)
+        // Start from what formatSetpoint shows, so the result lands exactly
+        // one displayed degree away from the label.
+        return fahrenheitToCelsius(fahrenheitSetpoint(celsius) + direction)
+    }
+
+    /// The whole Fahrenheit degree a Celsius setpoint shows as
+    private static func fahrenheitSetpoint(_ celsius: Double) -> Double {
+        celsiusToFahrenheit(celsius).rounded()
     }
 }
