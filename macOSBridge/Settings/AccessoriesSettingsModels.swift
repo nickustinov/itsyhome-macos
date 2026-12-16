@@ -71,14 +71,12 @@ enum RoomTableItem {
     /// via the room's accessoryOrder). Eye toggles hiddenAutoGroupIds.
     case autoGroup(group: DeviceGroup, token: String, roomId: String?)
 
-    var isHeader: Bool {
-        if case .header = self { return true }
-        return false
-    }
-
-    var isGroup: Bool {
-        if case .group = self { return true }
-        return false
+    /// A line rather than a row: the menu's dividers, the user's or automatic.
+    var isDivider: Bool {
+        switch self {
+        case .separator, .groupSeparator, .divider, .sectionDivider: return true
+        default: return false
+        }
     }
 
     /// Token identifying a draggable top-level row in

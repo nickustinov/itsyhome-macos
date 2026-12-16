@@ -24,15 +24,8 @@ extension AccessoriesSettingsView: NSTableViewDelegate, NSTableViewDataSource {
     }
 
     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
-        if tableView === roomsTableView, row < roomTableItems.count {
-            switch roomTableItems[row] {
-            case .separator, .groupSeparator, .divider, .sectionDivider:
-                return 12
-            default:
-                break
-            }
-        }
-        return AccessoryRowLayout.rowHeight
+        guard row < roomTableItems.count else { return AccessoryRowLayout.rowHeight }
+        return rowHeight(at: row)
     }
 
     func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
@@ -40,9 +33,12 @@ extension AccessoriesSettingsView: NSTableViewDelegate, NSTableViewDataSource {
     }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-        let rowView = NSTableRowView()
-        rowView.isGroupRowStyle = false
-        return rowView
+        let segment = cardSegments[row]
+        return CardTableRowView(
+            segment: segment,
+            topGap: topGap(for: segment, at: row),
+            hasHairline: !roomTableItems[row].isDivider && !(row > 0 && roomTableItems[row - 1].isDivider)
+        )
     }
 
     // MARK: - Row creation
@@ -116,14 +112,10 @@ extension AccessoriesSettingsView: NSTableViewDelegate, NSTableViewDataSource {
             return createRoomHeaderView(room: room, isHidden: isHidden, isCollapsed: isCollapsed, serviceCount: serviceCount)
         case .group(let group, let roomId):
             return createRoomGroupRowView(group: group, roomId: roomId, row: row)
-        case .groupSeparator:
-            return createSeparatorRow()
         case .accessory(let service, let roomHidden, _):
             return createAccessoryRow(service: service, roomHidden: roomHidden)
-        case .separator:
-            return createSeparatorRow()
-        case .divider:
-            return createSeparatorRow()
+        case .groupSeparator, .separator, .divider:
+            return MenuDividerView(isBetweenCards: false)
         case .favouritesHeader(let isCollapsed, let count):
             return createFavouritesHeaderStrip(isCollapsed: isCollapsed, count: count)
         case .favourite(let item):
@@ -145,7 +137,7 @@ extension AccessoriesSettingsView: NSTableViewDelegate, NSTableViewDataSource {
         case .groupDevice(let service, let groupId):
             return createGroupDeviceRow(service: service, groupId: groupId)
         case .sectionDivider:
-            return createSeparatorRow(indented: false)
+            return MenuDividerView(isBetweenCards: true)
         case .autoGroup(let group, let token, let roomId):
             return createAutoGroupRowView(group: group, token: token, roomId: roomId)
         }
@@ -195,25 +187,6 @@ extension AccessoriesSettingsView: NSTableViewDelegate, NSTableViewDataSource {
             indentLevel: 2
         )
         return AccessoryRowView(config: config)
-    }
-
-    private func createSeparatorRow(indented: Bool = true) -> NSView {
-        let container = NSView()
-        let separator = NSBox()
-        separator.boxType = .separator
-        separator.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(separator)
-
-        let indent = indented
-            ? AccessoryRowLayout.indentWidth + AccessoryRowLayout.leftPadding
-            : AccessoryRowLayout.leftPadding
-        NSLayoutConstraint.activate([
-            separator.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: indent),
-            separator.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -AccessoryRowLayout.rightPadding),
-            separator.centerYAnchor.constraint(equalTo: container.centerYAnchor)
-        ])
-
-        return container
     }
 
     private func createSceneRowView(scene: SceneData, sectionHidden: Bool) -> NSView {

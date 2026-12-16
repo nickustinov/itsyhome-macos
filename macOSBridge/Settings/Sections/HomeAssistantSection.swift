@@ -7,13 +7,13 @@
 
 import AppKit
 
-class HomeAssistantSection: SettingsCard, NSTextFieldDelegate {
+class HomeAssistantSection: SettingsPane, NSTextFieldDelegate {
 
     private let serverURLField = NSTextField()
     private let accessTokenField = NSSecureTextField()
-    private let entityCategoryPopUp = NSPopUpButton()
+    private let entityCategoryPopUp = SettingsPopUpButton()
     private let statusIndicator = NSImageView()
-    private let statusLabel = NSTextField(labelWithString: String(localized: "settings.home_assistant.not_connected", defaultValue: "Not connected", bundle: .macOSBridge))
+    private let statusLabel = SettingsRow.valueLabel()
     private let connectButton = NSButton()
     private let disconnectButton = NSButton()
 
@@ -62,163 +62,56 @@ class HomeAssistantSection: SettingsCard, NSTextFieldDelegate {
     }
 
     private func setupContent() {
-        // Connection status box
-        let statusBox = createCardBox()
-        let statusContent = createStatusSection()
-        addContentToBox(statusBox, content: statusContent, verticalInset: 12)
-        stackView.addArrangedSubview(statusBox)
-        statusBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
+        statusIndicator.image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)
+        statusIndicator.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .medium)
 
-        // Server configuration box
-        let configBox = createCardBox()
-        let configContent = createConfigSection()
-        addContentToBox(configBox, content: configContent, verticalInset: 12)
-        stackView.addArrangedSubview(configBox)
-        configBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
+        connectButton.bezelStyle = .rounded
+        connectButton.target = self
+        connectButton.action = #selector(connectTapped)
 
-        // Actions box
-        let actionsBox = createCardBox()
-        let actionsContent = createActionsSection()
-        addContentToBox(actionsBox, content: actionsContent, verticalInset: 12)
-        stackView.addArrangedSubview(actionsBox)
-        actionsBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
+        disconnectButton.title = String(localized: "settings.home_assistant.disconnect", defaultValue: "Disconnect", bundle: .macOSBridge)
+        disconnectButton.bezelStyle = .rounded
+        disconnectButton.target = self
+        disconnectButton.action = #selector(disconnectTapped)
 
-        // Entity category filter box
-        let filterBox = createCardBox()
-        entityCategoryPopUp.removeAllItems()
+        for field in [serverURLField, accessTokenField] {
+            field.target = self
+            field.action = #selector(textFieldChanged)
+        }
+
+        addCard([
+            SettingsRow(
+                icon: SettingsIconTile(section: .homeAssistant, size: 26),
+                title: SettingsSection.homeAssistant.title,
+                footer: SettingsRow.controls([statusIndicator, statusLabel])
+            ),
+            fieldRow(
+                String(localized: "settings.home_assistant.server_url", defaultValue: "Server URL", bundle: .macOSBridge),
+                field: serverURLField,
+                placeholder: "http://homeassistant.local:8123"
+            ),
+            fieldRow(
+                String(localized: "settings.home_assistant.access_token", defaultValue: "Access token", bundle: .macOSBridge),
+                subtitle: String(localized: "settings.home_assistant.token_help", defaultValue: "Get your token from Home Assistant > Profile > Security > Long-Lived Access Tokens", bundle: .macOSBridge),
+                field: accessTokenField,
+                placeholder: "Long-lived access token"
+            )
+        ])
+        addButtons([disconnectButton, connectButton])
+
         entityCategoryPopUp.addItems(withTitles: [
             String(localized: "settings.home_assistant.entity_filter_hide_all", defaultValue: "Hide config and diagnostic", bundle: .macOSBridge),
             String(localized: "settings.home_assistant.entity_filter_hide_config", defaultValue: "Hide config only", bundle: .macOSBridge),
             String(localized: "settings.home_assistant.entity_filter_hide_diagnostic", defaultValue: "Hide diagnostic only", bundle: .macOSBridge),
             String(localized: "settings.home_assistant.entity_filter_show_all", defaultValue: "Show all", bundle: .macOSBridge)
         ])
-        entityCategoryPopUp.controlSize = .small
-        entityCategoryPopUp.target = self
-        entityCategoryPopUp.action = #selector(entityCategoryFilterChanged)
-        let filterRow = createSettingRow(
-            label: String(localized: "settings.home_assistant.entity_categories", defaultValue: "Entity categories", bundle: .macOSBridge),
-            control: entityCategoryPopUp
-        )
-        addContentToBox(filterBox, content: filterRow, verticalInset: 12)
-        stackView.addArrangedSubview(filterBox)
-        filterBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-    }
-
-    private func createStatusSection() -> NSView {
-        let container = NSView()
-        container.translatesAutoresizingMaskIntoConstraints = false
-
-        let row = NSStackView()
-        row.orientation = .horizontal
-        row.spacing = 8
-        row.alignment = .centerY
-        row.translatesAutoresizingMaskIntoConstraints = false
-
-        statusIndicator.translatesAutoresizingMaskIntoConstraints = false
-        statusIndicator.image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: "Status")
-        statusIndicator.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10, weight: .medium)
-        statusIndicator.contentTintColor = .systemGray
-        row.addArrangedSubview(statusIndicator)
-
-        statusLabel.font = .systemFont(ofSize: 13)
-        statusLabel.textColor = .labelColor
-        row.addArrangedSubview(statusLabel)
-
-        container.addSubview(row)
-
-        NSLayoutConstraint.activate([
-            container.heightAnchor.constraint(equalToConstant: 36),
-            row.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            row.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            statusIndicator.widthAnchor.constraint(equalToConstant: 12),
-            statusIndicator.heightAnchor.constraint(equalToConstant: 12)
+        addCard([
+            popUpRow(
+                String(localized: "settings.home_assistant.entity_categories", defaultValue: "Entity categories", bundle: .macOSBridge),
+                control: entityCategoryPopUp,
+                action: #selector(entityCategoryFilterChanged)
+            )
         ])
-
-        return container
-    }
-
-    private func createConfigSection() -> NSView {
-        let container = NSStackView()
-        container.orientation = .vertical
-        container.spacing = 12
-        container.alignment = .leading
-        container.translatesAutoresizingMaskIntoConstraints = false
-
-        // Server URL row
-        let urlRow = createInputRow(
-            label: String(localized: "settings.home_assistant.server_url", defaultValue: "Server URL", bundle: .macOSBridge),
-            placeholder: "http://homeassistant.local:8123",
-            textField: serverURLField
-        )
-        container.addArrangedSubview(urlRow)
-        urlRow.widthAnchor.constraint(equalTo: container.widthAnchor).isActive = true
-
-        // Access token row
-        let tokenRow = createInputRow(
-            label: String(localized: "settings.home_assistant.access_token", defaultValue: "Access token", bundle: .macOSBridge),
-            placeholder: "Long-lived access token",
-            textField: accessTokenField
-        )
-        container.addArrangedSubview(tokenRow)
-        tokenRow.widthAnchor.constraint(equalTo: container.widthAnchor).isActive = true
-
-        // Help text
-        let helpLabel = createLabel(String(localized: "settings.home_assistant.token_help", defaultValue: "Get your token from Home Assistant > Profile > Security > Long-Lived Access Tokens", bundle: .macOSBridge), style: .caption)
-        helpLabel.textColor = .secondaryLabelColor
-        container.addArrangedSubview(helpLabel)
-
-        return container
-    }
-
-    private func createInputRow(label: String, placeholder: String, textField: NSTextField) -> NSView {
-        let container = NSView()
-        container.translatesAutoresizingMaskIntoConstraints = false
-
-        let labelField = createLabel(label, style: .body)
-        labelField.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(labelField)
-
-        textField.placeholderString = placeholder
-        textField.font = .systemFont(ofSize: 13)
-        textField.bezelStyle = .roundedBezel
-        textField.translatesAutoresizingMaskIntoConstraints = false
-        textField.target = self
-        textField.action = #selector(textFieldChanged)
-        container.addSubview(textField)
-
-        NSLayoutConstraint.activate([
-            container.heightAnchor.constraint(equalToConstant: 28),
-            labelField.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            labelField.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            labelField.widthAnchor.constraint(equalToConstant: 100),
-            textField.leadingAnchor.constraint(equalTo: labelField.trailingAnchor, constant: 12),
-            textField.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            textField.centerYAnchor.constraint(equalTo: container.centerYAnchor)
-        ])
-
-        return container
-    }
-
-    private func createActionsSection() -> NSView {
-        let container = NSStackView()
-        container.orientation = .horizontal
-        container.spacing = 12
-        container.alignment = .centerY
-        container.translatesAutoresizingMaskIntoConstraints = false
-
-        connectButton.title = String(localized: "common.connect", defaultValue: "Connect", bundle: .macOSBridge)
-        connectButton.bezelStyle = .rounded
-        connectButton.target = self
-        connectButton.action = #selector(connectTapped)
-        container.addArrangedSubview(connectButton)
-
-        disconnectButton.title = String(localized: "settings.home_assistant.disconnect", defaultValue: "Disconnect", bundle: .macOSBridge)
-        disconnectButton.bezelStyle = .rounded
-        disconnectButton.target = self
-        disconnectButton.action = #selector(disconnectTapped)
-        container.addArrangedSubview(disconnectButton)
-
-        return container
     }
 
     private func loadCredentials() {
@@ -333,29 +226,6 @@ class HomeAssistantSection: SettingsCard, NSTextFieldDelegate {
     @objc private func entityCategoryFilterChanged(_ sender: NSPopUpButton) {
         let values = ["hideAll", "hideConfig", "hideDiagnostic", "showAll"]
         PreferencesManager.shared.entityCategoryFilter = values[sender.indexOfSelectedItem]
-    }
-
-    private func createSettingRow(label: String, control: NSView) -> NSView {
-        let container = NSView()
-        container.translatesAutoresizingMaskIntoConstraints = false
-
-        let labelField = createLabel(label, style: .body)
-        labelField.translatesAutoresizingMaskIntoConstraints = false
-        control.translatesAutoresizingMaskIntoConstraints = false
-
-        container.addSubview(labelField)
-        container.addSubview(control)
-
-        NSLayoutConstraint.activate([
-            container.heightAnchor.constraint(equalToConstant: 36),
-            labelField.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            labelField.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            labelField.trailingAnchor.constraint(lessThanOrEqualTo: control.leadingAnchor, constant: -16),
-            control.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            control.centerYAnchor.constraint(equalTo: container.centerYAnchor)
-        ])
-
-        return container
     }
 
     private func showAlert(title: String, message: String) {

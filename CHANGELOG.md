@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.0.0
+
+- New settings window – it looks and works like System Settings: coloured icons in a grouped sidebar, the section's title and back/forward buttons in the toolbar, and the same cards, rows and pop-up buttons. In Settings → Home each section is one card, and the drag handle and "Add shortcut" show when you point at a row. Longer translations wrap instead of being cut off
+- Settings regrouped – setup comes first, then what you see, then integrations. Advanced is now called Menu, since its options change what the menu shows. In Cameras, your cameras come right after the main switch, and closing the camera popup by itself is one choice, from never to 5 minutes. Clearing the sensor history asks first
+- Fix Settings → Home taking seconds to open in larger homes – loading the list saved the order of scenes and groups even when nothing had changed, and every save rebuilt the whole menu. The order is now saved only when it changes, and several changes at once rebuild the menu once. Stars, eyes and pins respond faster too
+- Fix the selected section being unreadable in the settings sidebar while another window was in front
+- Fix "Get Pro" doing nothing when changing an icon, and "Upgrade" in the deeplinks message opening the wrong settings section
+
 ## 3.5.0
 
 - Pin the cameras out of the menu bar – point at the camera panel and click the pin in its corner. It stays open above other windows, and you can drag it anywhere, a second screen included, and resize it. It opens there next time. Every camera keeps streaming, and a camera you click opens in the same place. A doorbell or motion leaves it as it is, since every camera is already on screen. Unpin to put it back under the menu bar icon

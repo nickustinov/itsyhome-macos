@@ -7,7 +7,7 @@
 //  (#144). Devices are deduped by battery characteristic – every service of an
 //  accessory shares the accessory's battery sensor (sibling battery service on
 //  HomeKit, same-device battery sensor on HA). Can be turned off in
-//  Settings → Advanced.
+//  Settings → Home.
 //
 
 import AppKit

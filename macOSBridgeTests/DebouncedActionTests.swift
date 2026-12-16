@@ -23,6 +23,22 @@ final class DebouncedActionTests: XCTestCase {
         XCTAssertEqual(runs, 1)
     }
 
+    /// How the controller turns a burst of preference changes into one menu rebuild.
+    func testZeroDelayRunsABurstOnceOnTheNextTurn() {
+        var runs = 0
+        let ran = expectation(description: "Action ran")
+        let action = DebouncedAction(delay: 0) {
+            runs += 1
+            ran.fulfill()
+        }
+
+        for _ in 0..<16 { action.trigger() }
+        XCTAssertEqual(runs, 0, "Must not run inside the burst")
+
+        wait(for: [ran], timeout: 1)
+        XCTAssertEqual(runs, 1)
+    }
+
     func testBurstCoalescesIntoOneRunAfterLastTrigger() {
         var runs = 0
         var firstTriggerTime = Date.distantPast

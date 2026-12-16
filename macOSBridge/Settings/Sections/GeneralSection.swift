@@ -8,20 +8,15 @@
 import AppKit
 import Combine
 
-class GeneralSection: SettingsCard {
+class GeneralSection: SettingsPane {
 
     private let launchSwitch = NSSwitch()
     private let syncSwitch = NSSwitch()
-    private var syncStatusLabel: NSTextField!
-    private var syncProBadge: NSView!
-
-    // Platform picker
-    private var homeKitCard: PlatformCardButton!
-    private var homeAssistantCard: PlatformCardButton!
+    private var syncRow: SettingsRow!
+    private let syncProBadge = ProBadge()
 
     // Pro section
     private var cancellables = Set<AnyCancellable>()
-    private var proBox: NSView!
     private let proBadge = NSView()
     private let thankYouLabel = NSTextField()
     private var proSubtitleLabel: NSTextField!
@@ -46,83 +41,49 @@ class GeneralSection: SettingsCard {
     }
 
     private func setupContent() {
-        // Platform picker box
-        let platformBox = createCardBox()
-        let platformContent = createPlatformPickerSection()
-        addContentToBox(platformBox, content: platformContent, verticalInset: 4)
-        stackView.addArrangedSubview(platformBox)
-        platformBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
+        addCard([
+            SettingsRow(
+                title: String(localized: "settings.general.platform", defaultValue: "Smart home platform", bundle: .macOSBridge),
+                control: createPlatformPicker()
+            )
+        ])
 
-        // Launch at login box
-        let launchBox = createCardBox()
-        launchSwitch.controlSize = .mini
-        launchSwitch.target = self
-        launchSwitch.action = #selector(launchSwitchChanged)
-        let launchRow = createSettingRow(label: String(localized: "settings.general.launch_at_login", defaultValue: "Launch Itsyhome at login", bundle: .macOSBridge), control: launchSwitch)
-        addContentToBox(launchBox, content: launchRow, verticalInset: 4)
-        stackView.addArrangedSubview(launchBox)
-        launchBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
-        // iCloud sync box
-        let syncBox = createCardBox()
-        syncSwitch.controlSize = .mini
-        syncSwitch.target = self
-        syncSwitch.action = #selector(syncSwitchChanged)
-        let syncRow = createSyncSettingRow()
-        addContentToBox(syncBox, content: syncRow, verticalInset: 4)
-        stackView.addArrangedSubview(syncBox)
-        syncBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
+        syncRow = switchRow(
+            String(localized: "settings.general.icloud_sync", defaultValue: "iCloud sync", bundle: .macOSBridge),
+            badge: syncProBadge,
+            subtitle: syncDescription,
+            control: syncSwitch,
+            action: #selector(syncSwitchChanged)
+        )
+        addCard([
+            switchRow(
+                String(localized: "settings.general.launch_at_login", defaultValue: "Launch Itsyhome at login", bundle: .macOSBridge),
+                control: launchSwitch,
+                action: #selector(launchSwitchChanged)
+            ),
+            syncRow
+        ])
     }
 
-    private func createPlatformPickerSection() -> NSView {
-        let container = NSView()
-        container.translatesAutoresizingMaskIntoConstraints = false
-
+    private func createPlatformPicker() -> NSView {
         let pluginBundle = Bundle(for: GeneralSection.self)
-
-        // Label
-        let label = createLabel(String(localized: "settings.general.platform", defaultValue: "Smart home platform", bundle: .macOSBridge), style: .body)
-        label.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(label)
-
-        // Platform cards container
-        let cardsStack = NSStackView()
-        cardsStack.orientation = .horizontal
-        cardsStack.spacing = 12
-        cardsStack.alignment = .centerY
-        cardsStack.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(cardsStack)
-
         let currentPlatform = PlatformManager.shared.selectedPlatform
 
-        // HomeKit card
-        homeKitCard = PlatformCardButton(
+        let homeKitCard = PlatformCardButton(
             icon: pluginBundle.image(forResource: "homekit"),
             title: String(localized: "settings.general.homekit", defaultValue: "HomeKit", bundle: .macOSBridge),
             isSelected: currentPlatform == .homeKit
         )
         homeKitCard.onSelect = { [weak self] in self?.platformCardTapped(.homeKit) }
-        cardsStack.addArrangedSubview(homeKitCard)
 
-        // Home Assistant card
-        homeAssistantCard = PlatformCardButton(
+        let homeAssistantCard = PlatformCardButton(
             icon: pluginBundle.image(forResource: "ha"),
             title: String(localized: "settings.general.home_assistant", defaultValue: "Home Assistant", bundle: .macOSBridge),
             isSelected: currentPlatform == .homeAssistant
         )
         homeAssistantCard.onSelect = { [weak self] in self?.platformCardTapped(.homeAssistant) }
-        cardsStack.addArrangedSubview(homeAssistantCard)
 
-        NSLayoutConstraint.activate([
-            container.heightAnchor.constraint(equalToConstant: 80),
-            label.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            label.topAnchor.constraint(equalTo: container.topAnchor, constant: 8),
-            cardsStack.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            cardsStack.centerYAnchor.constraint(equalTo: container.centerYAnchor)
-        ])
-
-        return container
+        return SettingsRow.controls([homeKitCard, homeAssistantCard])
     }
 
     private func platformCardTapped(_ newPlatform: SelectedPlatform) {
@@ -162,73 +123,8 @@ class GeneralSection: SettingsCard {
         NSApp.terminate(nil)
     }
 
-    private func createSyncSettingRow() -> NSView {
-        let container = NSView()
-        container.translatesAutoresizingMaskIntoConstraints = false
-
-        let labelStack = NSStackView()
-        labelStack.orientation = .vertical
-        labelStack.spacing = 2
-        labelStack.alignment = .leading
-        labelStack.translatesAutoresizingMaskIntoConstraints = false
-
-        // Header row with label and Pro badge
-        let headerRow = NSStackView()
-        headerRow.orientation = .horizontal
-        headerRow.spacing = 6
-        headerRow.alignment = .centerY
-
-        let labelField = createLabel(String(localized: "settings.general.icloud_sync", defaultValue: "iCloud sync", bundle: .macOSBridge), style: .body)
-        headerRow.addArrangedSubview(labelField)
-
-        // Pro badge (only shown for non-Pro users)
-        syncProBadge = NSView()
-        syncProBadge.wantsLayer = true
-        syncProBadge.layer?.backgroundColor = NSColor.systemBlue.cgColor
-        syncProBadge.layer?.cornerRadius = 3
-        syncProBadge.translatesAutoresizingMaskIntoConstraints = false
-        syncProBadge.widthAnchor.constraint(equalToConstant: 26).isActive = true
-        syncProBadge.heightAnchor.constraint(equalToConstant: 14).isActive = true
-
-        let badgeLabel = NSTextField(labelWithString: "PRO")
-        badgeLabel.font = .systemFont(ofSize: 8, weight: .bold)
-        badgeLabel.textColor = .white
-        badgeLabel.translatesAutoresizingMaskIntoConstraints = false
-        syncProBadge.addSubview(badgeLabel)
-        NSLayoutConstraint.activate([
-            badgeLabel.centerXAnchor.constraint(equalTo: syncProBadge.centerXAnchor),
-            badgeLabel.centerYAnchor.constraint(equalTo: syncProBadge.centerYAnchor)
-        ])
-        headerRow.addArrangedSubview(syncProBadge)
-
-        labelStack.addArrangedSubview(headerRow)
-
-        // Status label
-        syncStatusLabel = createLabel(String(localized: "settings.general.sync_description", defaultValue: "Sync favourites across your devices.", bundle: .macOSBridge), style: .caption)
-        syncStatusLabel.lineBreakMode = .byWordWrapping
-        syncStatusLabel.maximumNumberOfLines = 2
-        labelStack.addArrangedSubview(syncStatusLabel)
-
-        syncSwitch.translatesAutoresizingMaskIntoConstraints = false
-
-        container.addSubview(labelStack)
-        container.addSubview(syncSwitch)
-
-        NSLayoutConstraint.activate([
-            container.heightAnchor.constraint(greaterThanOrEqualToConstant: 56),
-            labelStack.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            labelStack.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            labelStack.trailingAnchor.constraint(lessThanOrEqualTo: syncSwitch.leadingAnchor, constant: -16),
-            syncSwitch.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            syncSwitch.centerYAnchor.constraint(equalTo: container.centerYAnchor)
-        ])
-
-        return container
-    }
-
     private func setupProSection() {
-        proBox = ProTintBoxView()
-        proBox.translatesAutoresizingMaskIntoConstraints = false
+        let proBox = ProTintBoxView()
 
         // Main horizontal layout: icon | text content | buttons
         let mainRow = NSStackView()
@@ -344,8 +240,7 @@ class GeneralSection: SettingsCard {
             mainRow.bottomAnchor.constraint(equalTo: proBox.bottomAnchor, constant: -14)
         ])
 
-        stackView.addArrangedSubview(proBox)
-        proBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
+        addFullWidth(proBox)
     }
 
     private func createFeaturesGrid() -> NSView {
@@ -392,45 +287,6 @@ class GeneralSection: SettingsCard {
         return grid
     }
 
-    private func createSettingRow(label: String, subtitle: String? = nil, control: NSView) -> NSView {
-        let container = NSView()
-        container.translatesAutoresizingMaskIntoConstraints = false
-
-        let labelStack = NSStackView()
-        labelStack.orientation = .vertical
-        labelStack.spacing = 2
-        labelStack.alignment = .leading
-        labelStack.translatesAutoresizingMaskIntoConstraints = false
-
-        let labelField = createLabel(label, style: .body)
-        labelStack.addArrangedSubview(labelField)
-
-        if let subtitle = subtitle {
-            let subtitleField = createLabel(subtitle, style: .caption)
-            subtitleField.lineBreakMode = .byWordWrapping
-            subtitleField.maximumNumberOfLines = 2
-            labelStack.addArrangedSubview(subtitleField)
-        }
-
-        control.translatesAutoresizingMaskIntoConstraints = false
-
-        container.addSubview(labelStack)
-        container.addSubview(control)
-
-        let rowHeight: CGFloat = subtitle != nil ? 56 : 36
-
-        NSLayoutConstraint.activate([
-            container.heightAnchor.constraint(equalToConstant: rowHeight),
-            labelStack.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            labelStack.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            labelStack.trailingAnchor.constraint(lessThanOrEqualTo: control.leadingAnchor, constant: -16),
-            control.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            control.centerYAnchor.constraint(equalTo: container.centerYAnchor)
-        ])
-
-        return container
-    }
-
     private func loadPreferences() {
         launchSwitch.state = PreferencesManager.shared.launchAtLogin ? .on : .off
         syncSwitch.state = CloudSyncManager.shared.isSyncEnabled ? .on : .off
@@ -442,20 +298,22 @@ class GeneralSection: SettingsCard {
         let syncEnabled = CloudSyncManager.shared.isSyncEnabled
         syncSwitch.isEnabled = isPro
         syncProBadge.isHidden = isPro
-        if !isPro {
-            syncStatusLabel.stringValue = String(localized: "settings.general.sync_full_description", defaultValue: "Sync favourites, hidden items, groups, and shortcuts.", bundle: .macOSBridge)
-        } else if syncEnabled {
-            if let lastSync = CloudSyncManager.shared.lastSyncTimestamp {
-                let formatter = RelativeDateTimeFormatter()
-                formatter.unitsStyle = .abbreviated
-                let relative = formatter.localizedString(for: lastSync, relativeTo: Date())
-                syncStatusLabel.stringValue = "Last synced \(relative)."
-            } else {
-                syncStatusLabel.stringValue = String(localized: "settings.general.sync_enabled", defaultValue: "Sync enabled.", bundle: .macOSBridge)
-            }
+
+        let status: String
+        if !isPro || !syncEnabled {
+            status = syncDescription
+        } else if let lastSync = CloudSyncManager.shared.lastSyncTimestamp {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.unitsStyle = .abbreviated
+            status = "Last synced \(formatter.localizedString(for: lastSync, relativeTo: Date()))."
         } else {
-            syncStatusLabel.stringValue = String(localized: "settings.general.sync_full_description", defaultValue: "Sync favourites, hidden items, groups, and shortcuts.", bundle: .macOSBridge)
+            status = String(localized: "settings.general.sync_enabled", defaultValue: "Sync enabled.", bundle: .macOSBridge)
         }
+        syncRow.subtitleLabel?.stringValue = status
+    }
+
+    private var syncDescription: String {
+        String(localized: "settings.general.sync_full_description", defaultValue: "Sync favourites, hidden items, groups, and shortcuts.", bundle: .macOSBridge)
     }
 
     private func updateProVisibility() {
@@ -545,9 +403,6 @@ class PlatformCardButton: NSView {
         self.titleLabel = NSTextField(labelWithString: title)
         super.init(frame: .zero)
 
-        wantsLayer = true
-        layer?.cornerRadius = 6
-
         // Icon
         iconView.image = icon
         iconView.translatesAutoresizingMaskIntoConstraints = false
@@ -595,16 +450,21 @@ class PlatformCardButton: NSView {
         let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
 
         let bgColor: NSColor
-        if isSelected {
-            bgColor = isDark ? NSColor(white: 0.28, alpha: 1.0) : NSColor(white: 0.78, alpha: 1.0)
-        } else if isHovered {
+        if isHovered && !isSelected {
             bgColor = isDark ? NSColor(white: 0.22, alpha: 1.0) : NSColor(white: 0.85, alpha: 1.0)
         } else {
             bgColor = isDark ? NSColor(white: 0.18, alpha: 1.0) : NSColor(white: 0.90, alpha: 1.0)
         }
 
         bgColor.setFill()
-        NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill()
+        NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
+
+        if isSelected {
+            NSColor.controlAccentColor.setStroke()
+            let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 7, yRadius: 7)
+            ring.lineWidth = 2
+            ring.stroke()
+        }
     }
 
     override func mouseEntered(with event: NSEvent) {

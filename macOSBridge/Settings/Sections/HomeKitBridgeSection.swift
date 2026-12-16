@@ -11,25 +11,26 @@
 //
 import AppKit
 
-class HomeKitBridgeSection: SettingsCard {
+class HomeKitBridgeSection: SettingsPane, HomeDataPane {
 
     private let enableSwitch = NSSwitch()
-    private var statusLabel: NSTextField!
-    private var codeLabel: NSTextField!
+    private let statusLabel = SettingsRow.valueLabel()
+    private let codeLabel = SettingsRow.valueLabel(monospaced: true)
 
     private var devicesHeader: NSView!
-    private let devicesStack = NSStackView()
-    private var devicesBox: NSView!
+    private var devicesCard: SettingsCardView!
+    private var devicesButtons: NSView!
 
     // Inline add / edit form (replaces the device list while open)
-    private var formBox: NSView!
+    private var formHeader: SettingsSectionHeader!
+    private var formCard: NSView!
+    private var formButtons: NSView!
     private let nameField = NSTextField()
-    private let typePopUp = NSPopUpButton()
-    private let rolePopUp = NSPopUpButton()
+    private let typePopUp = SettingsPopUpButton()
+    private let rolePopUp = SettingsPopUpButton()
     private var roleRow: NSView!
-    private var criticalNote: NSTextField!
-    private var addErrorLabel: NSTextField!
-    private var formTitleLabel: NSTextField!
+    private var criticalRow: SettingsRow!
+    private var errorRow: SettingsRow!
     private var editingDeviceId: UUID?
 
     private let orderedTypes: [VirtualSensorType] =
@@ -57,57 +58,39 @@ class HomeKitBridgeSection: SettingsCard {
     // MARK: - Layout
 
     private func setupContent() {
-        if !ProStatusCache.shared.isPro {
-            stackView.addArrangedSubview(Self.createProBanner())
-            stackView.addArrangedSubview(createSpacer(height: 12))
-        }
+        addProBannerIfNeeded()
 
-        let desc = wrappingLabel(
-            String(localized: "settings.homekit_bridge.description", defaultValue: "Publish virtual sensors to Apple Home over HomeKit. Rooms are assigned in Apple Home after pairing.", bundle: .macOSBridge))
-        stackView.addArrangedSubview(desc)
-        desc.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-        stackView.addArrangedSubview(createSpacer(height: 4))
+        enableSwitch.isEnabled = ProStatusCache.shared.isPro
+        enableSwitch.state = PreferencesManager.shared.virtualBridgeEnabled ? .on : .off
+        addCard([
+            mainSwitchRow(
+                for: .homeKitBridge,
+                title: String(localized: "settings.homekit_bridge.enable_toggle", defaultValue: "Enable HomeKit bridge", bundle: .macOSBridge),
+                subtitle: String(localized: "settings.homekit_bridge.description", defaultValue: "Publish virtual sensors to Apple Home over HomeKit. Rooms are assigned in Apple Home after pairing.", bundle: .macOSBridge),
+                control: enableSwitch,
+                action: #selector(enableSwitchChanged)
+            )
+        ])
+        addCard([
+            SettingsRow(
+                title: String(localized: "settings.homekit_bridge.status_label", defaultValue: "Status", bundle: .macOSBridge),
+                control: statusLabel
+            ),
+            createSetupCodeRow()
+        ])
 
-        let enableBox = createCardBox()
-        addContentToBox(enableBox, content: createEnableRow())
-        stackView.addArrangedSubview(enableBox)
-        enableBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
-        stackView.addArrangedSubview(createSpacer(height: 8))
-
-        let statusBox = createCardBox()
-        addContentToBox(statusBox, content: createStatusContent())
-        stackView.addArrangedSubview(statusBox)
-        statusBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
-        stackView.addArrangedSubview(createSpacer(height: 12))
-
-        devicesHeader = createDevicesHeader()
-        stackView.addArrangedSubview(devicesHeader)
-        devicesHeader.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
-        devicesStack.orientation = .vertical
-        devicesStack.spacing = 6
-        devicesStack.alignment = .leading
-        devicesStack.translatesAutoresizingMaskIntoConstraints = false
-        devicesBox = createCardBox()
-        addContentToBox(devicesBox, content: devicesStack)
-        stackView.addArrangedSubview(devicesBox)
-        devicesBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
-        formBox = createCardBox()
-        setupAddForm()
-        stackView.addArrangedSubview(formBox)
-        formBox.isHidden = true
-        formBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
+        devicesHeader = addHeader(String(localized: "settings.homekit_bridge.devices_header", defaultValue: "Virtual devices", bundle: .macOSBridge))
+        devicesCard = addCard([])
+        devicesButtons = addButtons([
+            button(String(localized: "settings.homekit_bridge.add_device_button", defaultValue: "Add device", bundle: .macOSBridge), action: #selector(showAddForm))
+        ])
+        setupForm()
+        setFormVisible(false)
 
         // Automations drive the virtual sensors published by this bridge, so
         // they live at the bottom of the same pane rather than in their own tab.
-        stackView.addArrangedSubview(createSpacer(height: 16))
-        stackView.addArrangedSubview(automationsSection)
-        automationsSection.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
+        addFullWidth(automationsSection)
 
-        enableSwitch.state = PreferencesManager.shared.virtualBridgeEnabled ? .on : .off
         rebuildDevicesList()
         updateStatusDisplay()
     }
@@ -118,60 +101,10 @@ class HomeKitBridgeSection: SettingsCard {
         automationsSection.configure(with: data)
     }
 
-    private func createEnableRow() -> NSView {
-        let container = NSView()
-        container.translatesAutoresizingMaskIntoConstraints = false
-
-        let label = createLabel(String(localized: "settings.homekit_bridge.enable_toggle", defaultValue: "Enable HomeKit bridge", bundle: .macOSBridge), style: .body)
-        label.translatesAutoresizingMaskIntoConstraints = false
-
-        enableSwitch.controlSize = .mini
-        enableSwitch.target = self
-        enableSwitch.action = #selector(enableSwitchChanged)
-        enableSwitch.isEnabled = ProStatusCache.shared.isPro
-        enableSwitch.translatesAutoresizingMaskIntoConstraints = false
-
-        container.addSubview(label)
-        container.addSubview(enableSwitch)
-
-        NSLayoutConstraint.activate([
-            container.heightAnchor.constraint(equalToConstant: 36),
-            label.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            label.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: enableSwitch.leadingAnchor, constant: -16),
-            enableSwitch.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            enableSwitch.centerYAnchor.constraint(equalTo: container.centerYAnchor)
-        ])
-        return container
-    }
-
-    private func createStatusContent() -> NSView {
-        let stack = NSStackView()
-        stack.orientation = .vertical
-        stack.spacing = 6
-        stack.alignment = .leading
-
-        let statusRow = NSStackView()
-        statusRow.orientation = .horizontal
-        statusRow.spacing = 6
-        statusRow.alignment = .centerY
-        let statusTitle = createLabel(String(localized: "settings.homekit_bridge.status_label", defaultValue: "Status:", bundle: .macOSBridge), style: .body)
-        statusTitle.translatesAutoresizingMaskIntoConstraints = false
-        statusTitle.widthAnchor.constraint(equalToConstant: 80).isActive = true
-        statusLabel = createLabel(String(localized: "settings.homekit_bridge.status.stopped", defaultValue: "Stopped", bundle: .macOSBridge), style: .body)
-        statusRow.addArrangedSubview(statusTitle)
-        statusRow.addArrangedSubview(statusLabel)
-        stack.addArrangedSubview(statusRow)
-
-        // Setup code, an info affordance for the (one-time) pairing steps, and reset.
-        let codeRow = NSStackView()
-        codeRow.orientation = .horizontal
-        codeRow.spacing = 8
-        codeRow.alignment = .centerY
-        let codeTitle = createLabel(String(localized: "settings.homekit_bridge.setup_code_label", defaultValue: "Setup code:", bundle: .macOSBridge), style: .body)
-        codeTitle.translatesAutoresizingMaskIntoConstraints = false
-        codeTitle.widthAnchor.constraint(equalToConstant: 80).isActive = true
-        codeLabel = createLabel(PreferencesManager.shared.virtualBridgeSetupCode, style: .code)
+    /// Setup code, an info affordance for the (one-time) pairing steps, and reset.
+    private func createSetupCodeRow() -> SettingsRow {
+        codeLabel.stringValue = PreferencesManager.shared.virtualBridgeSetupCode
+        codeLabel.isSelectable = true
 
         let infoButton = NSButton(title: "", target: self, action: #selector(showInstructions(_:)))
         infoButton.image = NSImage(systemSymbolName: "info.circle", accessibilityDescription: String(localized: "settings.homekit_bridge.info.accessibility", defaultValue: "How to pair", bundle: .macOSBridge))
@@ -180,174 +113,97 @@ class HomeKitBridgeSection: SettingsCard {
         infoButton.contentTintColor = .secondaryLabelColor
         infoButton.toolTip = String(localized: "settings.homekit_bridge.info.tooltip", defaultValue: "How to add this bridge to Apple Home", bundle: .macOSBridge)
 
-        let resetButton = NSButton(title: String(localized: "settings.homekit_bridge.reset_pairing_button", defaultValue: "Reset pairing", bundle: .macOSBridge), target: self, action: #selector(resetPairingAction))
-        resetButton.bezelStyle = .rounded
-        resetButton.controlSize = .small
+        let resetButton = button(String(localized: "settings.homekit_bridge.reset_pairing_button", defaultValue: "Reset pairing", bundle: .macOSBridge), action: #selector(resetPairingAction))
 
-        codeRow.addArrangedSubview(codeTitle)
-        codeRow.addArrangedSubview(codeLabel)
-        codeRow.addArrangedSubview(infoButton)
-        codeRow.addArrangedSubview(NSView())  // spacer pushes reset to the right
-        codeRow.addArrangedSubview(resetButton)
-        stack.addArrangedSubview(codeRow)
-        codeRow.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-
-        return stack
-    }
-
-    private func createDevicesHeader() -> NSView {
-        let row = NSStackView()
-        row.orientation = .horizontal
-        row.spacing = 8
-        row.alignment = .centerY
-        row.translatesAutoresizingMaskIntoConstraints = false
-
-        let title = createLabel(String(localized: "settings.homekit_bridge.devices_header", defaultValue: "Virtual devices", bundle: .macOSBridge), style: .sectionHeader)
-        row.addArrangedSubview(title)
-        row.addArrangedSubview(NSView())  // spacer
-
-        let addButton = NSButton(title: String(localized: "settings.homekit_bridge.add_device_button", defaultValue: "Add device", bundle: .macOSBridge), target: self, action: #selector(showAddForm))
-        addButton.bezelStyle = .rounded
-        addButton.controlSize = .small
-        row.addArrangedSubview(addButton)
-
-        row.heightAnchor.constraint(equalToConstant: 32).isActive = true
-        return row
+        return SettingsRow(
+            title: String(localized: "settings.homekit_bridge.setup_code_label", defaultValue: "Setup code", bundle: .macOSBridge),
+            control: SettingsRow.controls([codeLabel, infoButton, resetButton])
+        )
     }
 
     // MARK: - Add / edit form
 
-    private func setupAddForm() {
-        let panel = NSStackView()
-        panel.orientation = .vertical
-        panel.spacing = 8
-        panel.alignment = .leading
-        panel.translatesAutoresizingMaskIntoConstraints = false
+    private func setupForm() {
+        formHeader = addHeader(String(localized: "settings.homekit_bridge.form.new_title", defaultValue: "New device", bundle: .macOSBridge))
 
-        formTitleLabel = createLabel(String(localized: "settings.homekit_bridge.form.new_title", defaultValue: "New device", bundle: .macOSBridge), style: .sectionHeader)
-        panel.addArrangedSubview(formTitleLabel)
+        typePopUp.addItems(withTitles: orderedTypes.map(displayName))
+        rolePopUp.addItems(withTitles: orderedRoles.map(displayName))
+        roleRow = popUpRow(String(localized: "settings.homekit_bridge.form.role_label", defaultValue: "Role", bundle: .macOSBridge), control: rolePopUp)
+        criticalRow = noteRow("")
+        criticalRow.titleLabel.textColor = .systemOrange
+        errorRow = noteRow("")
+        errorRow.titleLabel.textColor = .systemRed
 
-        nameField.placeholderString = String(localized: "settings.homekit_bridge.form.name_placeholder", defaultValue: "Name (e.g. Front Door)", bundle: .macOSBridge)
-        nameField.controlSize = .regular
-        panel.addArrangedSubview(labeledRow(String(localized: "settings.homekit_bridge.form.name_label", defaultValue: "Name", bundle: .macOSBridge), nameField))
+        formCard = addCard([
+            fieldRow(
+                String(localized: "settings.homekit_bridge.form.name_label", defaultValue: "Name", bundle: .macOSBridge),
+                subtitle: String(localized: "settings.homekit_bridge.form.room_note", defaultValue: "The room is chosen in the Apple Home app after pairing.", bundle: .macOSBridge),
+                field: nameField,
+                placeholder: String(localized: "settings.homekit_bridge.form.name_placeholder", defaultValue: "Name (e.g. Front Door)", bundle: .macOSBridge)
+            ),
+            popUpRow(
+                String(localized: "settings.homekit_bridge.form.type_label", defaultValue: "Type", bundle: .macOSBridge),
+                control: typePopUp,
+                action: #selector(typeChanged)
+            ),
+            roleRow,
+            criticalRow,
+            errorRow
+        ])
 
-        for type in orderedTypes { typePopUp.addItem(withTitle: displayName(type)) }
-        typePopUp.controlSize = .regular
-        typePopUp.target = self
-        typePopUp.action = #selector(typeChanged)
-        panel.addArrangedSubview(labeledRow(String(localized: "settings.homekit_bridge.form.type_label", defaultValue: "Type", bundle: .macOSBridge), typePopUp))
-
-        for role in orderedRoles { rolePopUp.addItem(withTitle: displayName(role)) }
-        rolePopUp.controlSize = .regular
-        roleRow = labeledRow(String(localized: "settings.homekit_bridge.form.role_label", defaultValue: "Role", bundle: .macOSBridge), rolePopUp)
-        panel.addArrangedSubview(roleRow)
-
-        criticalNote = wrappingLabel("")
-        criticalNote.textColor = .systemOrange
-        panel.addArrangedSubview(criticalNote)
-
-        let note = wrappingLabel(String(localized: "settings.homekit_bridge.form.room_note", defaultValue: "The room is chosen in the Apple Home app after pairing.", bundle: .macOSBridge))
-        note.textColor = .tertiaryLabelColor
-        panel.addArrangedSubview(note)
-
-        addErrorLabel = createLabel("", style: .caption)
-        addErrorLabel.textColor = .systemRed
-        panel.addArrangedSubview(addErrorLabel)
-
-        let buttons = NSStackView()
-        buttons.orientation = .horizontal
-        buttons.spacing = 8
-        buttons.alignment = .centerY
-        buttons.translatesAutoresizingMaskIntoConstraints = false
-        buttons.addArrangedSubview(NSView())  // spacer
-        let cancel = NSButton(title: String(localized: "settings.homekit_bridge.form.cancel_button", defaultValue: "Cancel", bundle: .macOSBridge), target: self, action: #selector(cancelAdd))
-        cancel.bezelStyle = .rounded
-        cancel.controlSize = .small
+        let cancel = button(String(localized: "settings.homekit_bridge.form.cancel_button", defaultValue: "Cancel", bundle: .macOSBridge), action: #selector(cancelAdd))
         cancel.keyEquivalent = "\u{1b}"  // Esc
-        buttons.addArrangedSubview(cancel)
-        let save = NSButton(title: String(localized: "settings.homekit_bridge.form.save_button", defaultValue: "Save", bundle: .macOSBridge), target: self, action: #selector(saveDevice))
-        save.bezelStyle = .rounded
-        save.controlSize = .small
+        let save = button(String(localized: "settings.homekit_bridge.form.save_button", defaultValue: "Save", bundle: .macOSBridge), action: #selector(saveDevice))
         save.keyEquivalent = "\r"
-        buttons.addArrangedSubview(save)
-        panel.addArrangedSubview(buttons)
-        buttons.widthAnchor.constraint(equalTo: panel.widthAnchor).isActive = true
-
-        addContentToBox(formBox, content: panel)
+        formButtons = addButtons([cancel, save])
     }
 
     /// Swap the device list for the add/edit form (and back).
     private func setFormVisible(_ visible: Bool) {
-        devicesHeader.isHidden = visible
-        devicesBox.isHidden = visible
-        formBox.isHidden = !visible
+        for view in [devicesHeader, devicesCard, devicesButtons] as [NSView] {
+            view.isHidden = visible
+        }
+        for view in [formHeader, formCard, formButtons] as [NSView] {
+            view.isHidden = !visible
+        }
+    }
+
+    private func showFormError(_ message: String?) {
+        errorRow.titleLabel.stringValue = message ?? ""
+        errorRow.isHidden = message == nil
     }
 
     // MARK: - Device list
 
     private func rebuildDevicesList() {
-        for view in devicesStack.arrangedSubviews {
-            devicesStack.removeArrangedSubview(view)
-            view.removeFromSuperview()
-        }
         let devices = VirtualDeviceStore.shared.devices
-        if devices.isEmpty {
-            devicesStack.addArrangedSubview(createLabel(String(localized: "settings.homekit_bridge.devices_empty", defaultValue: "No virtual devices yet.", bundle: .macOSBridge), style: .caption))
-            return
-        }
-        for device in devices {
-            let row = createDeviceRow(device)
-            devicesStack.addArrangedSubview(row)
-            row.widthAnchor.constraint(equalTo: devicesStack.widthAnchor).isActive = true
-        }
+        devicesCard.setRows(devices.isEmpty
+            ? [noteRow(String(localized: "settings.homekit_bridge.devices_empty", defaultValue: "No virtual devices yet.", bundle: .macOSBridge))]
+            : devices.map(createDeviceRow))
     }
 
     private func createDeviceRow(_ device: VirtualDevice) -> NSView {
-        let row = NSStackView()
-        row.orientation = .horizontal
-        row.spacing = 8
-        row.alignment = .centerY
-        row.translatesAutoresizingMaskIntoConstraints = false
-
-        let name = createLabel(device.name, style: .body)
-        row.addArrangedSubview(name)
-
-        let detail = createLabel(displayName(device.type), style: .caption)
-        detail.textColor = .secondaryLabelColor
-        row.addArrangedSubview(detail)
-
-        row.addArrangedSubview(NSView())  // spacer
-
         // State toggle BUTTON - clicking flips the reading (not a power switch).
-        let stateButton = NSButton(title: device.type.stateWord(on: device.state),
-                                   target: self, action: #selector(deviceToggled(_:)))
-        stateButton.bezelStyle = .rounded
-        stateButton.controlSize = .small
+        let stateButton = button(device.type.stateWord(on: device.state), action: #selector(deviceToggled(_:)))
         stateButton.toolTip = String(localized: "settings.homekit_bridge.toggle_state.tooltip", defaultValue: "Toggle state", bundle: .macOSBridge)
         stateButton.identifier = NSUserInterfaceItemIdentifier(device.id.uuidString)
         stateButton.contentTintColor = device.state ? .controlAccentColor : .secondaryLabelColor
         stateButton.translatesAutoresizingMaskIntoConstraints = false
         stateButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 72).isActive = true
-        row.addArrangedSubview(stateButton)
 
-        row.addArrangedSubview(iconButton("pencil", action: #selector(editDeviceAction(_:)), id: device.id))
-        row.addArrangedSubview(iconButton("xmark.circle.fill", action: #selector(removeDeviceAction(_:)), id: device.id))
-
-        row.heightAnchor.constraint(equalToConstant: 28).isActive = true
-        return row
-    }
-
-    private func iconButton(_ symbol: String, action: Selector, id: UUID) -> NSButton {
-        let button = NSButton(title: "", target: self, action: action)
-        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-        button.imagePosition = .imageOnly
-        button.isBordered = false
-        button.contentTintColor = .secondaryLabelColor
-        button.translatesAutoresizingMaskIntoConstraints = false
-        button.widthAnchor.constraint(equalToConstant: 20).isActive = true
-        button.heightAnchor.constraint(equalToConstant: 20).isActive = true
-        button.identifier = NSUserInterfaceItemIdentifier(id.uuidString)
-        return button
+        let edit = iconButton(
+            "pencil-simple",
+            label: String(localized: "settings.homekit_bridge.form.edit_title", defaultValue: "Edit device", bundle: .macOSBridge),
+            action: #selector(editDeviceAction(_:)),
+            id: device.id
+        )
+        let remove = iconButton(
+            "x-circle",
+            label: String(localized: "common.delete", defaultValue: "Delete", bundle: .macOSBridge),
+            action: #selector(removeDeviceAction(_:)),
+            id: device.id
+        )
+        return SettingsRow(title: device.name, subtitle: displayName(device.type), control: SettingsRow.controls([stateButton, edit, remove]))
     }
 
     // MARK: - Actions
@@ -373,11 +229,11 @@ class HomeKitBridgeSection: SettingsCard {
 
     @objc private func showAddForm() {
         editingDeviceId = nil
-        formTitleLabel.stringValue = String(localized: "settings.homekit_bridge.form.new_title", defaultValue: "New device", bundle: .macOSBridge)
+        formHeader.title = String(localized: "settings.homekit_bridge.form.new_title", defaultValue: "New device", bundle: .macOSBridge)
         nameField.stringValue = ""
         typePopUp.selectItem(at: 0)
         rolePopUp.selectItem(at: 0)
-        addErrorLabel.stringValue = ""
+        showFormError(nil)
         typeChanged()
         setFormVisible(true)
         window?.makeFirstResponder(nameField)
@@ -385,7 +241,7 @@ class HomeKitBridgeSection: SettingsCard {
 
     private func showEditForm(_ device: VirtualDevice) {
         editingDeviceId = device.id
-        formTitleLabel.stringValue = String(localized: "settings.homekit_bridge.form.edit_title", defaultValue: "Edit device", bundle: .macOSBridge)
+        formHeader.title = String(localized: "settings.homekit_bridge.form.edit_title", defaultValue: "Edit device", bundle: .macOSBridge)
         nameField.stringValue = device.name
         if let idx = orderedTypes.firstIndex(of: device.type) { typePopUp.selectItem(at: idx) }
         if let role = device.role, let idx = orderedRoles.firstIndex(of: role) {
@@ -393,7 +249,7 @@ class HomeKitBridgeSection: SettingsCard {
         } else {
             rolePopUp.selectItem(at: 0)
         }
-        addErrorLabel.stringValue = ""
+        showFormError(nil)
         typeChanged()
         setFormVisible(true)
         window?.makeFirstResponder(nameField)
@@ -408,15 +264,15 @@ class HomeKitBridgeSection: SettingsCard {
     @objc private func typeChanged() {
         let type = orderedTypes[typePopUp.indexOfSelectedItem]
         roleRow.isHidden = (type != .contact)
-        criticalNote.isHidden = !type.isCriticalAlertType
-        criticalNote.stringValue = type.isCriticalAlertType
+        criticalRow.isHidden = !type.isCriticalAlertType
+        criticalRow.titleLabel.stringValue = type.isCriticalAlertType
             ? String(localized: "settings.homekit_bridge.form.critical_note", defaultValue: "Apple Home can raise critical alerts for \(displayName(type)) sensors.", bundle: .macOSBridge)
             : ""
     }
 
     @objc private func saveDevice() {
         let name = nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { addErrorLabel.stringValue = String(localized: "settings.homekit_bridge.form.error.name_required", defaultValue: "Name is required.", bundle: .macOSBridge); return }
+        guard !name.isEmpty else { showFormError(String(localized: "settings.homekit_bridge.form.error.name_required", defaultValue: "Name is required.", bundle: .macOSBridge)); return }
         let type = orderedTypes[typePopUp.indexOfSelectedItem]
         let role = orderedRoles[rolePopUp.indexOfSelectedItem]
 
@@ -424,7 +280,7 @@ class HomeKitBridgeSection: SettingsCard {
             let clash = VirtualDeviceStore.shared.devices.contains {
                 $0.id != editId && $0.name.lowercased() == name.lowercased()
             }
-            if clash { addErrorLabel.stringValue = String(localized: "error.virtual_device.duplicate_name", defaultValue: "A device named \"\(name)\" already exists.", bundle: .macOSBridge); return }
+            if clash { showFormError(String(localized: "error.virtual_device.duplicate_name", defaultValue: "A device named \"\(name)\" already exists.", bundle: .macOSBridge)); return }
             device.name = name
             device.type = type
             device.role = type == .contact ? role : nil
@@ -441,7 +297,7 @@ class HomeKitBridgeSection: SettingsCard {
                 setFormVisible(false)
                 rebuildDevicesList()
             } catch {
-                addErrorLabel.stringValue = error.localizedDescription
+                showFormError(error.localizedDescription)
             }
         }
     }

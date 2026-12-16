@@ -7,7 +7,7 @@
 
 import AppKit
 
-class ItsytvSection: SettingsCard {
+class ItsytvSection: SettingsPane {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -19,11 +19,8 @@ class ItsytvSection: SettingsCard {
     }
 
     private func setupContent() {
-        stackView.spacing = 16
-
         // Main card with image on left, text on right
         let cardBox = CardBoxView()
-        cardBox.translatesAutoresizingMaskIntoConstraints = false
 
         // Horizontal layout: image | text
         let hStack = NSStackView()
@@ -111,43 +108,24 @@ class ItsytvSection: SettingsCard {
         buttonSpacer.heightAnchor.constraint(equalToConstant: 4).isActive = true
         textStack.addArrangedSubview(buttonSpacer)
 
-        let buttonRow = NSStackView()
-        buttonRow.orientation = .horizontal
-        buttonRow.spacing = 12
-
         let appStoreButton = NSButton(title: String(localized: "settings.itsytv.app_store", defaultValue: "View on the App Store", bundle: .macOSBridge), target: self, action: #selector(openAppStore))
         appStoreButton.bezelStyle = .rounded
         appStoreButton.controlSize = .regular
         appStoreButton.bezelColor = .controlAccentColor
-        buttonRow.addArrangedSubview(appStoreButton)
+        textStack.addArrangedSubview(appStoreButton)
+        textStack.addArrangedSubview(createLabel(String(localized: "settings.itsytv.one_purchase", defaultValue: "One purchase for Mac, iPhone and iPad", bundle: .macOSBridge), style: .caption))
 
-        let purchaseLabel = createLabel(String(localized: "settings.itsytv.one_purchase", defaultValue: "One purchase for Mac, iPhone and iPad", bundle: .macOSBridge), style: .caption)
-        buttonRow.addArrangedSubview(purchaseLabel)
+        textStack.addArrangedSubview(LinkButton(
+            title: String(localized: "settings.itsytv.free_mac", defaultValue: "Mac only: free and open source on GitHub", bundle: .macOSBridge),
+            url: URL(string: "https://github.com/nickustinov/itsytv-macos")!,
+            fontSize: 11
+        ))
 
-        textStack.addArrangedSubview(buttonRow)
-
-        let freeButton = NSButton(title: "", target: self, action: #selector(openGitHub))
-        freeButton.isBordered = false
-        freeButton.attributedTitle = NSAttributedString(
-            string: String(localized: "settings.itsytv.free_mac", defaultValue: "Mac only: free and open source on GitHub", bundle: .macOSBridge),
-            attributes: [.foregroundColor: NSColor.linkColor, .font: NSFont.systemFont(ofSize: 11)]
-        )
-        textStack.addArrangedSubview(freeButton)
-
-        stackView.addArrangedSubview(cardBox)
-        cardBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
+        addFullWidth(cardBox)
     }
 
     @objc private func openAppStore() {
-        open("https://apps.apple.com/app/itsytv/id6759216148")
-    }
-
-    @objc private func openGitHub() {
-        open("https://github.com/nickustinov/itsytv-macos")
-    }
-
-    private func open(_ address: String) {
-        if let url = URL(string: address) {
+        if let url = URL(string: "https://apps.apple.com/app/itsytv/id6759216148") {
             NSWorkspace.shared.open(url)
         }
     }

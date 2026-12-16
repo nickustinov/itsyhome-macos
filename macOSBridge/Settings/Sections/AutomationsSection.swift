@@ -12,26 +12,26 @@
 //
 import AppKit
 
-class AutomationsSection: SettingsCard {
+class AutomationsSection: SettingsPane, HomeDataPane {
 
-    private var automationsHeader: NSView!
-    private let automationsStack = NSStackView()
-    private var automationsBox: NSView!
+    private var automationsCard: SettingsCardView!
+    private var listViews: [NSView] = []
 
     // Inline builder
-    private var formBox: NSView!
-    private var formTitleLabel: NSTextField!
+    private var formViews: [NSView] = []
+    private var formHeader: SettingsSectionHeader!
     private let nameField = NSTextField()
-    private let triggerPopUp = NSPopUpButton()
-    private let statePopUp = NSPopUpButton()
+    private let triggerPopUp = SettingsPopUpButton()
+    private let statePopUp = SettingsPopUpButton()
     private let durationField = NSTextField()
-    private let durationUnitPopUp = NSPopUpButton()
-    private let devicePopUp = NSPopUpButton()
-    private var actionNote: NSTextField!
+    private let durationUnitPopUp = SettingsPopUpButton()
+    private let devicePopUp = SettingsPopUpButton()
+    private var deviceRow: SettingsRow!
     private let rePulseSwitch = NSSwitch()
     private let rePulseField = NSTextField()
-    private let rePulseUnitPopUp = NSPopUpButton()
-    private var errorLabel: NSTextField!
+    private let rePulseUnitPopUp = SettingsPopUpButton()
+    private var errorCard: NSView!
+    private var errorRow: SettingsRow!
     private var editingAutomationId: UUID?
 
     private var menuData: MenuData?
@@ -71,163 +71,112 @@ class AutomationsSection: SettingsCard {
     // No Pro banner here: this section is embedded in HomeKitBridgeSection,
     // which already shows one.
     private func setupContent() {
-        automationsHeader = createAutomationsHeader()
-        stackView.addArrangedSubview(automationsHeader)
-        automationsHeader.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
+        listViews.append(addHeader(
+            String(localized: "settings.automations.title", defaultValue: "Automations", bundle: .macOSBridge),
+            note: String(localized: "settings.automations.description", defaultValue: "Automations watch a HomeKit accessory and, when it holds a state for a duration, set a virtual sensor (re-pulsing it) - so Apple Home can automate on conditions HomeKit can't compute itself, like \"open for 15 minutes\".", bundle: .macOSBridge)
+        ))
+        automationsCard = addCard([])
+        listViews.append(automationsCard)
+        listViews.append(addButtons([
+            button(String(localized: "settings.automations.add_button", defaultValue: "Add automation", bundle: .macOSBridge), action: #selector(showAddForm))
+        ]))
 
-        let desc = wrappingLabel(
-            String(localized: "settings.automations.description", defaultValue: "Automations watch a HomeKit accessory and, when it holds a state for a duration, set a virtual sensor (re-pulsing it) - so Apple Home can automate on conditions HomeKit can't compute itself, like \"open for 15 minutes\".", bundle: .macOSBridge))
-        stackView.addArrangedSubview(desc)
-        desc.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-        stackView.addArrangedSubview(createSpacer(height: 4))
-
-        automationsStack.orientation = .vertical
-        automationsStack.spacing = 6
-        automationsStack.alignment = .leading
-        automationsStack.translatesAutoresizingMaskIntoConstraints = false
-        automationsBox = createCardBox()
-        addContentToBox(automationsBox, content: automationsStack)
-        stackView.addArrangedSubview(automationsBox)
-        automationsBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
-        formBox = createCardBox()
         setupForm()
-        stackView.addArrangedSubview(formBox)
-        formBox.isHidden = true
-        formBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
+        setFormVisible(false)
         rebuildAutomationsList()
-    }
-
-    private func createAutomationsHeader() -> NSView {
-        let row = NSStackView()
-        row.orientation = .horizontal; row.spacing = 8; row.alignment = .centerY
-        row.translatesAutoresizingMaskIntoConstraints = false
-        row.addArrangedSubview(createLabel(String(localized: "settings.automations.title", defaultValue: "Automations", bundle: .macOSBridge), style: .sectionHeader))
-        row.addArrangedSubview(NSView())
-        let add = NSButton(title: String(localized: "settings.automations.add_button", defaultValue: "Add automation", bundle: .macOSBridge), target: self, action: #selector(showAddForm))
-        add.bezelStyle = .rounded; add.controlSize = .small
-        row.addArrangedSubview(add)
-        row.heightAnchor.constraint(equalToConstant: 32).isActive = true
-        return row
     }
 
     // MARK: - Builder form
 
     private func setupForm() {
-        let panel = NSStackView()
-        panel.orientation = .vertical; panel.spacing = 8; panel.alignment = .leading
-        panel.translatesAutoresizingMaskIntoConstraints = false
-
-        formTitleLabel = createLabel(String(localized: "settings.automations.form.new_title", defaultValue: "New automation", bundle: .macOSBridge), style: .sectionHeader)
-        panel.addArrangedSubview(formTitleLabel)
-
-        nameField.placeholderString = String(localized: "settings.automations.form.name_placeholder", defaultValue: "Name (e.g. Front Door left open)", bundle: .macOSBridge)
-        nameField.controlSize = .regular
-        panel.addArrangedSubview(labeledRow(String(localized: "settings.automations.form.name_label", defaultValue: "Name", bundle: .macOSBridge), nameField))
+        formHeader = addHeader(String(localized: "settings.automations.form.new_title", defaultValue: "New automation", bundle: .macOSBridge))
+        formViews.append(formHeader)
+        formViews.append(addCard([
+            fieldRow(
+                String(localized: "settings.automations.form.name_label", defaultValue: "Name", bundle: .macOSBridge),
+                field: nameField,
+                placeholder: String(localized: "settings.automations.form.name_placeholder", defaultValue: "Name (e.g. Front Door left open)", bundle: .macOSBridge)
+            )
+        ]))
 
         // WHEN
-        panel.addArrangedSubview(createLabel(String(localized: "settings.automations.form.when_label", defaultValue: "WHEN", bundle: .macOSBridge), style: .caption))
-        triggerPopUp.controlSize = .regular
-        triggerPopUp.target = self
-        triggerPopUp.action = #selector(triggerChanged)
-        panel.addArrangedSubview(labeledRow(String(localized: "settings.automations.form.accessory_label", defaultValue: "Accessory", bundle: .macOSBridge), triggerPopUp))
-        statePopUp.controlSize = .regular
-        panel.addArrangedSubview(labeledRow(String(localized: "settings.automations.form.is_label", defaultValue: "Is", bundle: .macOSBridge), statePopUp))
+        formViews.append(addHeader(String(localized: "settings.automations.form.when_label", defaultValue: "WHEN", bundle: .macOSBridge)))
+        formViews.append(addCard([
+            popUpRow(
+                String(localized: "settings.automations.form.accessory_label", defaultValue: "Accessory", bundle: .macOSBridge),
+                control: triggerPopUp,
+                action: #selector(triggerChanged)
+            ),
+            popUpRow(String(localized: "settings.automations.form.is_label", defaultValue: "Is", bundle: .macOSBridge), control: statePopUp)
+        ]))
 
         // FOR
-        panel.addArrangedSubview(createLabel(String(localized: "settings.automations.form.for_label", defaultValue: "FOR", bundle: .macOSBridge), style: .caption))
         durationField.placeholderString = "0"
-        durationField.controlSize = .regular
-        durationField.translatesAutoresizingMaskIntoConstraints = false
-        durationField.widthAnchor.constraint(equalToConstant: 60).isActive = true
-        durationUnitPopUp.addItems(withTitles: [
-            String(localized: "settings.automations.unit.seconds", defaultValue: "Seconds", bundle: .macOSBridge),
-            String(localized: "settings.automations.unit.minutes", defaultValue: "Minutes", bundle: .macOSBridge)
-        ])
-        durationUnitPopUp.selectItem(at: 1)
-        durationUnitPopUp.controlSize = .regular
-        panel.addArrangedSubview(fieldUnitRow(String(localized: "settings.automations.form.duration_label", defaultValue: "Duration", bundle: .macOSBridge), durationField, durationUnitPopUp))
-        let durNote = wrappingLabel(String(localized: "settings.automations.form.duration_note", defaultValue: "0 = fire immediately. Time-of-day and presence conditions stay in Apple Home.", bundle: .macOSBridge))
-        durNote.textColor = .tertiaryLabelColor
-        panel.addArrangedSubview(durNote)
+        setupDuration(field: durationField, unit: durationUnitPopUp)
+        formViews.append(addHeader(String(localized: "settings.automations.form.for_label", defaultValue: "FOR", bundle: .macOSBridge)))
+        formViews.append(addCard([
+            SettingsRow(
+                title: String(localized: "settings.automations.form.duration_label", defaultValue: "Duration", bundle: .macOSBridge),
+                subtitle: String(localized: "settings.automations.form.duration_note", defaultValue: "0 = fire immediately. Time-of-day and presence conditions stay in Apple Home.", bundle: .macOSBridge),
+                control: SettingsRow.controls([durationField, durationUnitPopUp])
+            )
+        ]))
 
-        // THEN
-        panel.addArrangedSubview(createLabel(String(localized: "settings.automations.form.then_label", defaultValue: "THEN set a virtual sensor", bundle: .macOSBridge), style: .caption))
-        devicePopUp.controlSize = .regular
-        devicePopUp.target = self
-        devicePopUp.action = #selector(deviceChanged)
-        panel.addArrangedSubview(labeledRow(String(localized: "settings.automations.form.sensor_label", defaultValue: "Sensor", bundle: .macOSBridge), devicePopUp))
-        actionNote = wrappingLabel("")
-        actionNote.textColor = .secondaryLabelColor
-        panel.addArrangedSubview(actionNote)
-
-        // Re-pulse
+        // THEN, with the re-pulse interval
+        deviceRow = popUpRow(
+            String(localized: "settings.automations.form.sensor_label", defaultValue: "Sensor", bundle: .macOSBridge),
+            subtitle: "",
+            control: devicePopUp,
+            action: #selector(deviceChanged)
+        )
         rePulseSwitch.controlSize = .mini
-        rePulseSwitch.state = .on
-        rePulseField.stringValue = "5"
-        rePulseField.controlSize = .regular
-        rePulseField.translatesAutoresizingMaskIntoConstraints = false
-        rePulseField.widthAnchor.constraint(equalToConstant: 60).isActive = true
-        rePulseUnitPopUp.addItems(withTitles: [
-            String(localized: "settings.automations.unit.seconds", defaultValue: "Seconds", bundle: .macOSBridge),
-            String(localized: "settings.automations.unit.minutes", defaultValue: "Minutes", bundle: .macOSBridge)
-        ])
-        rePulseUnitPopUp.selectItem(at: 1)
-        rePulseUnitPopUp.controlSize = .regular
-        let pulseRow = NSStackView()
-        pulseRow.orientation = .horizontal; pulseRow.spacing = 8; pulseRow.alignment = .centerY
-        pulseRow.translatesAutoresizingMaskIntoConstraints = false
-        let pulseLabel = createLabel(String(localized: "settings.automations.form.repulse_label", defaultValue: "Re-pulse", bundle: .macOSBridge), style: .body)
-        pulseLabel.translatesAutoresizingMaskIntoConstraints = false
-        pulseLabel.widthAnchor.constraint(equalToConstant: 110).isActive = true
-        pulseRow.addArrangedSubview(pulseLabel)
-        pulseRow.addArrangedSubview(rePulseSwitch)
-        pulseRow.addArrangedSubview(createLabel(String(localized: "settings.automations.form.repulse_every", defaultValue: "every", bundle: .macOSBridge), style: .caption))
-        pulseRow.addArrangedSubview(rePulseField)
-        pulseRow.addArrangedSubview(rePulseUnitPopUp)
-        panel.addArrangedSubview(pulseRow)
-        let pulseNote = wrappingLabel(String(localized: "settings.automations.form.repulse_note", defaultValue: "Apple Home automations fire on a change, not a held state. Re-pulse re-fires the sensor on this interval while it's active, so a time- or presence-gated automation can still catch it.", bundle: .macOSBridge))
-        pulseNote.textColor = .tertiaryLabelColor
-        panel.addArrangedSubview(pulseNote)
+        setupDuration(field: rePulseField, unit: rePulseUnitPopUp)
+        formViews.append(addHeader(String(localized: "settings.automations.form.then_label", defaultValue: "THEN set a virtual sensor", bundle: .macOSBridge)))
+        formViews.append(addCard([
+            deviceRow,
+            SettingsRow(
+                title: String(localized: "settings.automations.form.repulse_label", defaultValue: "Re-pulse", bundle: .macOSBridge),
+                subtitle: String(localized: "settings.automations.form.repulse_note", defaultValue: "Apple Home automations fire on a change, not a held state. Re-pulse re-fires the sensor on this interval while it's active, so a time- or presence-gated automation can still catch it.", bundle: .macOSBridge),
+                control: rePulseSwitch
+            ),
+            SettingsRow(
+                title: String(localized: "settings.automations.form.repulse_every", defaultValue: "every", bundle: .macOSBridge),
+                control: SettingsRow.controls([rePulseField, rePulseUnitPopUp])
+            )
+        ]))
 
-        errorLabel = createLabel("", style: .caption)
-        errorLabel.textColor = .systemRed
-        panel.addArrangedSubview(errorLabel)
+        errorRow = noteRow("")
+        errorRow.titleLabel.textColor = .systemRed
+        errorCard = addCard([errorRow])
 
-        let buttons = NSStackView()
-        buttons.orientation = .horizontal; buttons.spacing = 8; buttons.alignment = .centerY
-        buttons.translatesAutoresizingMaskIntoConstraints = false
-        buttons.addArrangedSubview(NSView())
-        let cancel = NSButton(title: String(localized: "settings.automations.form.cancel_button", defaultValue: "Cancel", bundle: .macOSBridge), target: self, action: #selector(cancelForm))
-        cancel.bezelStyle = .rounded; cancel.controlSize = .small; cancel.keyEquivalent = "\u{1b}"
-        buttons.addArrangedSubview(cancel)
-        let save = NSButton(title: String(localized: "settings.automations.form.save_button", defaultValue: "Save", bundle: .macOSBridge), target: self, action: #selector(saveAutomation))
-        save.bezelStyle = .rounded; save.controlSize = .small; save.keyEquivalent = "\r"
-        buttons.addArrangedSubview(save)
-        panel.addArrangedSubview(buttons)
-        buttons.widthAnchor.constraint(equalTo: panel.widthAnchor).isActive = true
-
-        addContentToBox(formBox, content: panel)
+        let cancel = button(String(localized: "settings.automations.form.cancel_button", defaultValue: "Cancel", bundle: .macOSBridge), action: #selector(cancelForm))
+        cancel.keyEquivalent = "\u{1b}"
+        let save = button(String(localized: "settings.automations.form.save_button", defaultValue: "Save", bundle: .macOSBridge), action: #selector(saveAutomation))
+        save.keyEquivalent = "\r"
+        formViews.append(addButtons([cancel, save]))
     }
 
-    private func fieldUnitRow(_ label: String, _ field: NSTextField, _ unit: NSPopUpButton) -> NSView {
-        let row = NSStackView()
-        row.orientation = .horizontal; row.spacing = 8; row.alignment = .centerY
-        row.translatesAutoresizingMaskIntoConstraints = false
-        let l = createLabel(label, style: .body)
-        l.translatesAutoresizingMaskIntoConstraints = false
-        l.widthAnchor.constraint(equalToConstant: 110).isActive = true
-        row.addArrangedSubview(l)
-        row.addArrangedSubview(field)
-        row.addArrangedSubview(unit)
-        return row
+    /// A number with its unit; minutes are the usual choice.
+    private func setupDuration(field: NSTextField, unit: SettingsPopUpButton) {
+        field.alignment = .right
+        field.bezelStyle = .roundedBezel
+        field.widthAnchor.constraint(equalToConstant: 60).isActive = true
+        unit.addItems(withTitles: [
+            String(localized: "settings.automations.unit.seconds", defaultValue: "Seconds", bundle: .macOSBridge),
+            String(localized: "settings.automations.unit.minutes", defaultValue: "Minutes", bundle: .macOSBridge)
+        ])
+        unit.selectItem(at: 1)
     }
 
     private func setFormVisible(_ visible: Bool) {
-        automationsHeader.isHidden = visible
-        automationsBox.isHidden = visible
-        formBox.isHidden = !visible
+        listViews.forEach { $0.isHidden = visible }
+        formViews.forEach { $0.isHidden = !visible }
+        showFormError(nil)
+    }
+
+    private func showFormError(_ message: String?) {
+        errorRow.titleLabel.stringValue = message ?? ""
+        errorCard.isHidden = message == nil
     }
 
     // MARK: - Options
@@ -303,47 +252,25 @@ class AutomationsSection: SettingsCard {
 
     @objc private func deviceChanged() {
         let idx = devicePopUp.indexOfSelectedItem
-        guard idx >= 0, idx < deviceOptions.count else { actionNote.stringValue = ""; return }
+        guard idx >= 0, idx < deviceOptions.count else { deviceRow.subtitleLabel?.stringValue = ""; return }
         let d = deviceOptions[idx]
-        actionNote.stringValue = String(localized: "settings.automations.form.action_note", defaultValue: "Sets \(d.name) to \(d.type.stateWord(on: true)) while the trigger holds, then back to \(d.type.stateWord(on: false)) when it clears.", bundle: .macOSBridge)
+        deviceRow.subtitleLabel?.stringValue = String(localized: "settings.automations.form.action_note", defaultValue: "Sets \(d.name) to \(d.type.stateWord(on: true)) while the trigger holds, then back to \(d.type.stateWord(on: false)) when it clears.", bundle: .macOSBridge)
     }
 
     // MARK: - Automations list
 
     private func rebuildAutomationsList() {
         automationStatusLabels.removeAll()
-        for v in automationsStack.arrangedSubviews { automationsStack.removeArrangedSubview(v); v.removeFromSuperview() }
         let automations = AutomationStore.shared.automations
-        if automations.isEmpty {
-            automationsStack.addArrangedSubview(createLabel(String(localized: "settings.automations.empty", defaultValue: "No automations yet.", bundle: .macOSBridge), style: .caption))
-            return
-        }
-        for automation in automations {
-            let row = createAutomationRow(automation)
-            automationsStack.addArrangedSubview(row)
-            row.widthAnchor.constraint(equalTo: automationsStack.widthAnchor).isActive = true
-        }
+        automationsCard.setRows(automations.isEmpty
+            ? [noteRow(String(localized: "settings.automations.empty", defaultValue: "No automations yet.", bundle: .macOSBridge))]
+            : automations.map(createAutomationRow))
         updateStatuses()
     }
 
     private func createAutomationRow(_ automation: Automation) -> NSView {
-        let row = NSStackView()
-        row.orientation = .horizontal; row.spacing = 8; row.alignment = .centerY
-        row.translatesAutoresizingMaskIntoConstraints = false
-
-        let textCol = NSStackView()
-        textCol.orientation = .vertical; textCol.spacing = 1; textCol.alignment = .leading
-        textCol.addArrangedSubview(createLabel(automation.name, style: .body))
-        let summary = createLabel(automationSummary(automation), style: .caption)
-        summary.textColor = automationTargetMissing(automation) ? .systemRed : .secondaryLabelColor
-        textCol.addArrangedSubview(summary)
-        row.addArrangedSubview(textCol)
-
-        row.addArrangedSubview(NSView())
-
         let status = createLabel("", style: .caption)
         automationStatusLabels[automation.id] = status
-        row.addArrangedSubview(status)
 
         let toggle = NSSwitch()
         toggle.controlSize = .mini
@@ -351,12 +278,28 @@ class AutomationsSection: SettingsCard {
         toggle.target = self
         toggle.action = #selector(automationEnabledChanged(_:))
         toggle.identifier = NSUserInterfaceItemIdentifier(automation.id.uuidString)
-        row.addArrangedSubview(toggle)
 
-        row.addArrangedSubview(iconButton("pencil", action: #selector(editAutomation(_:)), id: automation.id))
-        row.addArrangedSubview(iconButton("xmark.circle.fill", action: #selector(removeAutomation(_:)), id: automation.id))
+        let edit = iconButton(
+            "pencil-simple",
+            label: String(localized: "settings.automations.form.edit_title", defaultValue: "Edit automation", bundle: .macOSBridge),
+            action: #selector(editAutomation(_:)),
+            id: automation.id
+        )
+        let remove = iconButton(
+            "x-circle",
+            label: String(localized: "common.delete", defaultValue: "Delete", bundle: .macOSBridge),
+            action: #selector(removeAutomation(_:)),
+            id: automation.id
+        )
 
-        row.heightAnchor.constraint(greaterThanOrEqualToConstant: 32).isActive = true
+        let row = SettingsRow(
+            title: automation.name,
+            subtitle: automationSummary(automation),
+            control: SettingsRow.controls([status, toggle, edit, remove])
+        )
+        if automationTargetMissing(automation) {
+            row.subtitleLabel?.textColor = .systemRed
+        }
         return row
     }
 
@@ -374,19 +317,6 @@ class AutomationsSection: SettingsCard {
         let target = VirtualDeviceStore.shared.device(id: a.deviceId)?.name
             ?? String(localized: "settings.automations.summary.missing_sensor", defaultValue: "(missing sensor)", bundle: .macOSBridge)
         return String(localized: "settings.automations.summary.format", defaultValue: "\(t.accessoryName) \(stateWord)\(dur) -> \(target)", bundle: .macOSBridge)
-    }
-
-    private func iconButton(_ symbol: String, action: Selector, id: UUID) -> NSButton {
-        let b = NSButton(title: "", target: self, action: action)
-        b.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-        b.imagePosition = .imageOnly
-        b.isBordered = false
-        b.contentTintColor = .secondaryLabelColor
-        b.translatesAutoresizingMaskIntoConstraints = false
-        b.widthAnchor.constraint(equalToConstant: 20).isActive = true
-        b.heightAnchor.constraint(equalToConstant: 20).isActive = true
-        b.identifier = NSUserInterfaceItemIdentifier(id.uuidString)
-        return b
     }
 
     // MARK: - Live status
@@ -424,7 +354,7 @@ class AutomationsSection: SettingsCard {
 
     @objc private func showAddForm() {
         editingAutomationId = nil
-        formTitleLabel.stringValue = String(localized: "settings.automations.form.new_title", defaultValue: "New automation", bundle: .macOSBridge)
+        formHeader.title = String(localized: "settings.automations.form.new_title", defaultValue: "New automation", bundle: .macOSBridge)
         nameField.stringValue = ""
         rebuildTriggerOptions()
         rebuildDeviceOptions()
@@ -433,13 +363,12 @@ class AutomationsSection: SettingsCard {
         rePulseSwitch.state = .on
         rePulseField.stringValue = "5"
         rePulseUnitPopUp.selectItem(at: 1)
-        errorLabel.stringValue = ""
         setFormVisible(true)
     }
 
     private func showEditForm(_ automation: Automation) {
         editingAutomationId = automation.id
-        formTitleLabel.stringValue = String(localized: "settings.automations.form.edit_title", defaultValue: "Edit automation", bundle: .macOSBridge)
+        formHeader.title = String(localized: "settings.automations.form.edit_title", defaultValue: "Edit automation", bundle: .macOSBridge)
         nameField.stringValue = automation.name
         rebuildTriggerOptions()
         rebuildDeviceOptions()
@@ -462,7 +391,6 @@ class AutomationsSection: SettingsCard {
             if i % 60 == 0 { rePulseField.stringValue = "\(i / 60)"; rePulseUnitPopUp.selectItem(at: 1) }
             else { rePulseField.stringValue = "\(i)"; rePulseUnitPopUp.selectItem(at: 0) }
         }
-        errorLabel.stringValue = ""
         setFormVisible(true)
     }
 
@@ -486,7 +414,7 @@ class AutomationsSection: SettingsCard {
             durationSeconds: durationSeconds, actionDeviceId: deviceId,
             rePulseEnabled: rePulseSwitch.state == .on, rePulseInterval: pulseInterval)
 
-        if let err = draft.validationError() { errorLabel.stringValue = err; return }
+        if let err = draft.validationError() { showFormError(err); return }
         AutomationStore.shared.upsert(draft.build())
         AutomationEngine.shared.reload()
         editingAutomationId = nil

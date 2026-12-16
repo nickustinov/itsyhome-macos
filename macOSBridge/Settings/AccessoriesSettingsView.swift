@@ -9,9 +9,8 @@ import AppKit
 
 // MARK: - Main view
 
-class AccessoriesSettingsView: NSView {
+class AccessoriesSettingsView: SettingsPane, HomeDataPane {
 
-    private let stackView = NSStackView()
     private var homeData: MenuData?
     /// With the user's own names.
     var menuData: MenuData? {
@@ -30,7 +29,10 @@ class AccessoriesSettingsView: NSView {
     // MARK: - Data
 
     var favouriteItems: [FavouriteItem] = []
-    var roomTableItems: [RoomTableItem] = []
+    var roomTableItems: [RoomTableItem] = [] {
+        didSet { cardSegments = CardSegment.segments(for: roomTableItems) }
+    }
+    private(set) var cardSegments: [CardSegment?] = []
     var sceneItems: [SceneData] = []
     var orderedRooms: [RoomData] = []
     var expandedSections: Set<String> = []
@@ -52,29 +54,6 @@ class AccessoriesSettingsView: NSView {
                      ServiceTypes.temperatureSensor, ServiceTypes.humiditySensor,
                      ServiceTypes.sensor, ServiceTypes.binarySensor]
 
-    // MARK: - Initialization
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-
-        stackView.orientation = .vertical
-        stackView.spacing = 0
-        stackView.alignment = .leading
-        stackView.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(stackView)
-
-        NSLayoutConstraint.activate([
-            stackView.topAnchor.constraint(equalTo: topAnchor),
-            stackView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            stackView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            stackView.bottomAnchor.constraint(equalTo: bottomAnchor)
-        ])
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
     // MARK: - Public API
 
     func configure(with data: MenuData) {
@@ -86,14 +65,18 @@ class AccessoriesSettingsView: NSView {
             isUISetup = true
         }
 
-        updateAllSections()
+        // Off screen there's nothing to update: the pane loads when it opens.
+        if window != nil {
+            rebuild()
+        }
     }
 
     func rebuild() {
-        updateAllSections()
+        rebuildAllData()
+        updateRoomsSection()
     }
 
-    /// Back from another pane, which may have changed what shows here.
+    /// Opening, or back from another pane, which may have changed what shows here.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         if window != nil, isUISetup {
@@ -104,22 +87,13 @@ class AccessoriesSettingsView: NSView {
     // MARK: - UI Setup (called once)
 
     private func setupUI() {
-        // Description
-        let descLabel = NSTextField(wrappingLabelWithString: String(localized: "settings.accessories.description", defaultValue: "Manage your Home menu from here. Star accessories to add them to Favourites, use the eye icon to hide sections or devices, and pin items to the menu bar. Right-click a device to rename it.", bundle: .macOSBridge))
-        descLabel.font = .systemFont(ofSize: 13)
-        descLabel.textColor = .secondaryLabelColor
-        descLabel.translatesAutoresizingMaskIntoConstraints = false
-        stackView.addArrangedSubview(descLabel)
-        descLabel.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-        addSpacer(height: 16)
-
-        // Create group button
-        let createButton = NSButton(title: String(localized: "settings.accessories.create_group", defaultValue: "Create group", bundle: .macOSBridge), target: self, action: #selector(createGroupTapped))
-        createButton.bezelStyle = .rounded
-        createButton.controlSize = .regular
-        createButton.translatesAutoresizingMaskIntoConstraints = false
-        stackView.addArrangedSubview(createButton)
-        addSpacer(height: 16)
+        let introRow = SettingsRow(
+            title: String(localized: "settings.accessories.description", defaultValue: "Manage your Home menu from here. Star accessories to add them to Favourites, use the eye icon to hide sections or devices, and pin items to the menu bar. Right-click a device to rename it.", bundle: .macOSBridge),
+            footer: button(String(localized: "settings.accessories.create_group", defaultValue: "Create group", bundle: .macOSBridge), action: #selector(createGroupTapped))
+        )
+        introRow.titleLabel.font = .systemFont(ofSize: 11)
+        introRow.titleLabel.textColor = .secondaryLabelColor
+        addCard([introRow])
 
         // One table hosts every section (favourites, groups, scenes, rooms,
         // batteries, other) so they can all be reordered together.
@@ -127,7 +101,7 @@ class AccessoriesSettingsView: NSView {
         roomsTableView = RoomsTableView()
         roomsTableView.roomTableItems = { [weak self] in self?.roomTableItems ?? [] }
         roomsTableView.contextMenuForRow = { [weak self] row in self?.roomsContextMenu(forRow: row) }
-        configureTableView(roomsTableView, dragType: .roomItem, intercellSpacing: 4)
+        configureTableView(roomsTableView)
         roomsTableView.registerForDraggedTypes([.roomItem, .roomAccessoryItem, .sceneItem, .favouriteItem, .globalGroupItem, .groupDeviceItem])
         roomsTableView.translatesAutoresizingMaskIntoConstraints = false
         roomsSection.addSubview(roomsTableView)
@@ -137,19 +111,17 @@ class AccessoriesSettingsView: NSView {
             roomsTableView.trailingAnchor.constraint(equalTo: roomsSection.trailingAnchor),
             roomsTableView.bottomAnchor.constraint(equalTo: roomsSection.bottomAnchor)
         ])
-        addSection(roomsSection)
-        addSpacer(height: 12)
+        addFullWidth(roomsSection)
     }
 
-    private func configureTableView(_ tableView: NSTableView, dragType: NSPasteboard.PasteboardType, intercellSpacing: CGFloat = 0) {
+    private func configureTableView(_ tableView: NSTableView) {
         tableView.headerView = nil
         tableView.rowHeight = AccessoryRowLayout.rowHeight
-        tableView.intercellSpacing = NSSize(width: 0, height: intercellSpacing)
+        tableView.intercellSpacing = .zero
         tableView.backgroundColor = .clear
         tableView.selectionHighlightStyle = .none
         tableView.style = .plain
         tableView.gridStyleMask = []
-        tableView.registerForDraggedTypes([dragType])
         tableView.draggingDestinationFeedbackStyle = .gap
         tableView.allowsMultipleSelection = false
         tableView.usesAutomaticRowHeights = false
@@ -164,25 +136,7 @@ class AccessoriesSettingsView: NSView {
         tableView.dataSource = self
     }
 
-    private func addSection(_ view: NSView) {
-        view.translatesAutoresizingMaskIntoConstraints = false
-        stackView.addArrangedSubview(view)
-        view.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-    }
-
-    private func addSpacer(height: CGFloat) {
-        let spacer = NSView()
-        spacer.translatesAutoresizingMaskIntoConstraints = false
-        stackView.addArrangedSubview(spacer)
-        spacer.heightAnchor.constraint(equalToConstant: height).isActive = true
-    }
-
     // MARK: - Section Updates
-
-    private func updateAllSections() {
-        rebuildAllData()
-        updateRoomsSection()
-    }
 
     func updateRoomsSection() {
         rebuildRoomData()
@@ -191,8 +145,7 @@ class AccessoriesSettingsView: NSView {
         roomsSection.isHidden = isEmpty
 
         if !isEmpty {
-            let height = calculateRoomsTableHeight()
-            roomsSection.setHeight(height)
+            roomsSection.setHeight(roomTableItems.indices.map(rowHeight(at:)).reduce(0, +))
             roomsTableView.reloadData()
         }
     }

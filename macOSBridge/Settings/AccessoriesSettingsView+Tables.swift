@@ -39,8 +39,8 @@ extension AccessoriesSettingsView: IconPickerPopoverDelegate {
         alert.addButton(withTitle: String(localized: "common.not_now", defaultValue: "Not now", bundle: .macOSBridge))
 
         if alert.runModal() == .alertFirstButtonReturn {
-            // Navigate to General section to show Pro purchase options
-            NotificationCenter.default.post(name: SettingsView.navigateToSectionNotification, object: "General")
+            // General has the Pro purchase options
+            SettingsWindowController.shared.open(.general)
         }
     }
 
@@ -182,7 +182,6 @@ extension AccessoriesSettingsView {
             isPinned: isPinned,
             showEyeButton: true,
             showPinButton: true,
-            rowTag: roomIndex,
             isSectionHeader: true,
             isIconEditable: true
         )

@@ -11,19 +11,14 @@ import AppKit
 
 struct AccessoryRowLayout {
     static let rowHeight: CGFloat = 36
-    static let cardHeight: CGFloat = 32
     static let buttonSize: CGFloat = 20
+    static let buttonSpacing: CGFloat = 10
     static let iconSize: CGFloat = 16
     static let chevronSize: CGFloat = 14
     static let spacing: CGFloat = 6
     static let labelHeight: CGFloat = 17
-    static let leftPadding: CGFloat = 8
-    static let rightPadding: CGFloat = 12
-    static let cardPadding: CGFloat = 2
-    static let cardCornerRadius: CGFloat = 8
-    static let dragHandleWidth: CGFloat = 10
     static let indentWidth: CGFloat = 20
-    static let pipeSpacing: CGFloat = 8
+    static let shortcutSize = NSSize(width: 100, height: 20)
 
     /// Load image from macOSBridge bundle
     static func image(named name: String) -> NSImage? {
@@ -35,25 +30,22 @@ struct AccessoryRowLayout {
 // MARK: - Drag handle view
 
 class DragHandleView: NSView {
+
+    static let size = NSSize(width: 6, height: 10)
+
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
 
         let dotSize: CGFloat = 2
-        let hSpacing: CGFloat = 2
-        let vSpacing: CGFloat = 2
-        let totalWidth = dotSize * 2 + hSpacing
-        let totalHeight = dotSize * 3 + vSpacing * 2
-
-        let startX = (bounds.width - totalWidth) / 2
-        let startY = (bounds.height - totalHeight) / 2
+        let step: CGFloat = 4
+        let startX = (bounds.width - Self.size.width) / 2
+        let startY = (bounds.height - Self.size.height) / 2
 
         NSColor.tertiaryLabelColor.setFill()
 
         for col in 0..<2 {
             for row in 0..<3 {
-                let x = startX + CGFloat(col) * (dotSize + hSpacing)
-                let y = startY + CGFloat(row) * (dotSize + vSpacing)
-                let dotRect = NSRect(x: x, y: y, width: dotSize, height: dotSize)
+                let dotRect = NSRect(x: startX + CGFloat(col) * step, y: startY + CGFloat(row) * step, width: dotSize, height: dotSize)
                 NSBezierPath(ovalIn: dotRect).fill()
             }
         }
@@ -69,7 +61,6 @@ struct AccessoryRowConfig {
 
     // Left side options
     let showDragHandle: Bool
-    let reserveDragHandleSpace: Bool  // Reserve space for alignment without showing handle
     let showChevron: Bool
     let isCollapsed: Bool
 
@@ -87,10 +78,9 @@ struct AccessoryRowConfig {
 
     // Other
     let itemId: String?  // For shortcut binding
-    let rowTag: Int  // For identifying in callbacks
     let serviceType: String?
     let indentLevel: Int  // 0 = no indent, 1 = nested under section
-    let isSectionHeader: Bool  // Uses medium weight font
+    let isSectionHeader: Bool  // Uses semibold font
     let isIconEditable: Bool  // Shows clickable icon for custom icon picker
 
     init(
@@ -98,7 +88,6 @@ struct AccessoryRowConfig {
         icon: NSImage? = nil,
         count: Int? = nil,
         showDragHandle: Bool = false,
-        reserveDragHandleSpace: Bool = false,
         showChevron: Bool = false,
         isCollapsed: Bool = false,
         isFavourite: Bool = false,
@@ -110,7 +99,6 @@ struct AccessoryRowConfig {
         showEyeButton: Bool = false,
         showPinButton: Bool = false,
         itemId: String? = nil,
-        rowTag: Int = 0,
         serviceType: String? = nil,
         indentLevel: Int = 0,
         isSectionHeader: Bool = false,
@@ -120,7 +108,6 @@ struct AccessoryRowConfig {
         self.icon = icon
         self.count = count
         self.showDragHandle = showDragHandle
-        self.reserveDragHandleSpace = reserveDragHandleSpace
         self.showChevron = showChevron
         self.isCollapsed = isCollapsed
         self.isFavourite = isFavourite
@@ -132,7 +119,6 @@ struct AccessoryRowConfig {
         self.showEyeButton = showEyeButton
         self.showPinButton = showPinButton
         self.itemId = itemId
-        self.rowTag = rowTag
         self.serviceType = serviceType
         self.indentLevel = indentLevel
         self.isSectionHeader = isSectionHeader
@@ -142,14 +128,15 @@ struct AccessoryRowConfig {
 
 // MARK: - Accessory row view
 
-class AccessoryRowView: NSView {
+/// Content of a row in the Home list; the card behind it is drawn by
+/// CardTableRowView. The drag handle and "Add shortcut" show under the pointer.
+class AccessoryRowView: HoverRowView {
 
-    private let cardBackground = NSView()
     private var dragHandle: DragHandleView?
     private var chevronButton: NSButton?
     private var typeIcon: NSImageView?
     private var iconButton: NSButton?
-    private let nameLabel = NSTextField()
+    private let nameLabel: NSTextField
     private var countLabel: NSTextField?
 
     // Right-side controls
@@ -157,22 +144,13 @@ class AccessoryRowView: NSView {
     private var starButton: NSButton?
     private var eyeButton: NSButton?
     private var pinButton: NSButton?
-    private var shortcutButton: ShortcutButton?
-
-    // Pipe separators
-    private var pipes: [NSTextField] = []
+    private(set) var shortcutButton: ShortcutButton?
 
     private var isFavourite: Bool
     private var isItemHidden: Bool
     private var isPinned: Bool
     private var isCollapsed: Bool
-    private let showDragHandle: Bool
-    private let reserveDragHandleSpace: Bool
-    private let showChevron: Bool
-    private let hasIcon: Bool
-    private let isIconEditable: Bool
     private let indentLevel: Int
-    let rowTag: Int
 
     var onEditTapped: (() -> Void)?
     var onStarToggled: (() -> Void)?
@@ -191,18 +169,14 @@ class AccessoryRowView: NSView {
         self.isItemHidden = config.isItemHidden
         self.isPinned = config.isPinned
         self.isCollapsed = config.isCollapsed
-        self.showDragHandle = config.showDragHandle
-        self.reserveDragHandleSpace = config.reserveDragHandleSpace
-        self.showChevron = config.showChevron
-        self.hasIcon = config.icon != nil
-        self.isIconEditable = config.isIconEditable
         self.indentLevel = config.indentLevel
-        self.rowTag = config.rowTag
+        self.nameLabel = NSTextField(labelWithString: config.name)
 
         super.init(frame: NSRect(x: 0, y: 0, width: 360, height: AccessoryRowLayout.rowHeight))
 
         setupViews(config: config)
         updateState(config: config)
+        hoverChanged()
     }
 
     required init?(coder: NSCoder) {
@@ -210,45 +184,22 @@ class AccessoryRowView: NSView {
     }
 
     private func setupViews(config: AccessoryRowConfig) {
-        // Card background
-        cardBackground.wantsLayer = true
-        cardBackground.layer?.backgroundColor = NSColor.quaternarySystemFill.cgColor
-        cardBackground.layer?.cornerRadius = AccessoryRowLayout.cardCornerRadius
-        addSubview(cardBackground)
-
-        // Drag handle
         if config.showDragHandle {
-            dragHandle = DragHandleView()
-            addSubview(dragHandle!)
+            let handle = DragHandleView()
+            dragHandle = handle
+            addSubview(handle)
         }
 
         // Chevron (for collapsible sections)
         if config.showChevron {
-            let btn = NSButton()
-            btn.bezelStyle = .inline
-            btn.isBordered = false
-            btn.imagePosition = .imageOnly
-            btn.imageScaling = .scaleProportionallyUpOrDown
-            btn.target = self
-            btn.action = #selector(chevronTapped)
-            chevronButton = btn
-            addSubview(btn)
+            chevronButton = addIconButton(action: #selector(chevronTapped))
         }
 
         // Type icon (button if editable, image view otherwise)
         if let icon = config.icon {
             if config.isIconEditable {
-                let btn = NSButton()
-                btn.bezelStyle = .inline
-                btn.isBordered = false
-                btn.imagePosition = .imageOnly
-                btn.imageScaling = .scaleProportionallyUpOrDown
-                btn.image = icon
-                btn.contentTintColor = .secondaryLabelColor
-                btn.target = self
-                btn.action = #selector(iconTapped)
-                iconButton = btn
-                addSubview(btn)
+                iconButton = addIconButton(action: #selector(iconTapped))
+                iconButton?.image = icon
             } else {
                 let iv = NSImageView()
                 iv.imageScaling = .scaleProportionallyUpOrDown
@@ -260,13 +211,8 @@ class AccessoryRowView: NSView {
         }
 
         // Name label
-        nameLabel.stringValue = config.name
-        nameLabel.font = config.isSectionHeader ? .systemFont(ofSize: 13, weight: .medium) : .systemFont(ofSize: 13)
-        nameLabel.textColor = .labelColor
+        nameLabel.font = .systemFont(ofSize: 13, weight: config.isSectionHeader ? .semibold : .regular)
         nameLabel.lineBreakMode = .byTruncatingTail
-        nameLabel.isBezeled = false
-        nameLabel.isEditable = false
-        nameLabel.drawsBackground = false
         addSubview(nameLabel)
 
         // Count label (for groups/rooms)
@@ -278,76 +224,22 @@ class AccessoryRowView: NSView {
             addSubview(label)
         }
 
-        // Right side controls with pipes
-        var needsPipe = false
-
-        // Edit button (first on the right, so appears leftmost)
+        // Right side controls
         if config.showEditButton {
-            let btn = NSButton()
-            btn.bezelStyle = .inline
-            btn.isBordered = false
-            btn.imagePosition = .imageOnly
-            btn.imageScaling = .scaleProportionallyUpOrDown
-            btn.image = AccessoryRowLayout.image(named: "pencil")
-            btn.contentTintColor = .secondaryLabelColor
-            btn.target = self
-            btn.action = #selector(editTapped)
-            editButton = btn
-            addSubview(btn)
-            needsPipe = true
+            editButton = addIconButton(action: #selector(editTapped))
+            editButton?.image = AccessoryRowLayout.image(named: "pencil")
         }
-
-        // Star button
         if config.showStarButton {
-            if needsPipe {
-                pipes.append(createPipe())
-            }
-            let btn = NSButton()
-            btn.bezelStyle = .inline
-            btn.isBordered = false
-            btn.imagePosition = .imageOnly
-            btn.imageScaling = .scaleProportionallyUpOrDown
-            btn.target = self
-            btn.action = #selector(starTapped)
-            starButton = btn
-            addSubview(btn)
-            needsPipe = true
+            starButton = addIconButton(action: #selector(starTapped))
         }
-
-        // Eye button
         if config.showEyeButton {
-            if needsPipe {
-                pipes.append(createPipe())
-            }
-            let btn = NSButton()
-            btn.bezelStyle = .inline
-            btn.isBordered = false
-            btn.imagePosition = .imageOnly
-            btn.imageScaling = .scaleProportionallyUpOrDown
-            btn.target = self
-            btn.action = #selector(eyeTapped)
-            eyeButton = btn
-            addSubview(btn)
-            needsPipe = true
+            eyeButton = addIconButton(action: #selector(eyeTapped))
         }
-
-        // Pin button
         if config.showPinButton {
-            if needsPipe {
-                pipes.append(createPipe())
-            }
-            let btn = NSButton()
-            btn.bezelStyle = .inline
-            btn.isBordered = false
-            btn.imagePosition = .imageOnly
-            btn.imageScaling = .scaleProportionallyUpOrDown
-            btn.target = self
-            btn.action = #selector(pinTapped)
-            pinButton = btn
-            addSubview(btn)
+            pinButton = addIconButton(action: #selector(pinTapped))
         }
 
-        // Shortcut button (only for favourites with itemId)
+        // Shortcut button (only for draggable rows with itemId)
         if config.showDragHandle, let itemId = config.itemId {
             let btn = ShortcutButton(frame: .zero)
             btn.shortcut = PreferencesManager.shared.shortcut(for: itemId)
@@ -359,53 +251,42 @@ class AccessoryRowView: NSView {
         }
     }
 
-    private func createPipe() -> NSTextField {
-        let pipe = NSTextField(labelWithString: "|")
-        pipe.font = .systemFont(ofSize: 11)
-        pipe.textColor = .separatorColor
-        addSubview(pipe)
-        return pipe
+    private func addIconButton(action: Selector) -> NSButton {
+        let button = NSButton()
+        button.bezelStyle = .inline
+        button.isBordered = false
+        button.imagePosition = .imageOnly
+        button.imageScaling = .scaleProportionallyUpOrDown
+        button.contentTintColor = .secondaryLabelColor
+        button.target = self
+        button.action = action
+        addSubview(button)
+        return button
     }
 
     private func updateState(config: AccessoryRowConfig) {
-        // Chevron
-        if let chevron = chevronButton {
-            chevron.image = isCollapsed ? PhosphorIcon.chevronRight : PhosphorIcon.chevronDown
-            chevron.contentTintColor = .secondaryLabelColor
-        }
-
-        // Star (custom icons, filled/empty)
-        if let star = starButton {
-            let iconName = isFavourite ? "star-fill" : "star"
-            star.image = AccessoryRowLayout.image(named: iconName)
-            star.contentTintColor = .secondaryLabelColor
-        }
-
-        // Eye (custom icons, filled = visible, empty = hidden)
-        if let eye = eyeButton {
-            let iconName = isItemHidden ? "eye" : "eye-fill"
-            eye.image = AccessoryRowLayout.image(named: iconName)
-            eye.contentTintColor = .secondaryLabelColor
-        }
-
-        // Pin (custom icons, filled/empty)
-        if let pin = pinButton {
-            let iconName = isPinned ? "push-pin-fill" : "push-pin"
-            pin.image = AccessoryRowLayout.image(named: iconName)
-            pin.contentTintColor = .secondaryLabelColor
-        }
+        updateButtonImages()
 
         // Dim when hidden
-        let shouldDim = isItemHidden || config.isSectionHidden
-        nameLabel.alphaValue = shouldDim ? 0.5 : 1.0
-        typeIcon?.alphaValue = shouldDim ? 0.5 : 1.0
-        iconButton?.alphaValue = shouldDim ? 0.5 : 1.0
-        countLabel?.alphaValue = shouldDim ? 0.5 : 1.0
+        let alpha = isItemHidden || config.isSectionHidden ? 0.5 : 1.0
+        for view in [nameLabel, typeIcon, iconButton, countLabel] as [NSView?] {
+            view?.alphaValue = alpha
+        }
     }
+
+    /// Filled = on, except the eye, which is filled while the item shows.
+    private func updateButtonImages() {
+        chevronButton?.image = isCollapsed ? PhosphorIcon.chevronRight : PhosphorIcon.chevronDown
+        starButton?.image = AccessoryRowLayout.image(named: isFavourite ? "star-fill" : "star")
+        eyeButton?.image = AccessoryRowLayout.image(named: isItemHidden ? "eye" : "eye-fill")
+        pinButton?.image = AccessoryRowLayout.image(named: isPinned ? "push-pin-fill" : "push-pin")
+    }
+
+    // MARK: - Actions
 
     @objc private func chevronTapped() {
         isCollapsed.toggle()
-        chevronButton?.image = isCollapsed ? PhosphorIcon.chevronRight : PhosphorIcon.chevronDown
+        updateButtonImages()
         onChevronToggled?()
     }
 
@@ -415,22 +296,19 @@ class AccessoryRowView: NSView {
 
     @objc private func starTapped() {
         isFavourite.toggle()
-        let iconName = isFavourite ? "star-fill" : "star"
-        starButton?.image = AccessoryRowLayout.image(named: iconName)
+        updateButtonImages()
         onStarToggled?()
     }
 
     @objc private func eyeTapped() {
         isItemHidden.toggle()
-        let iconName = isItemHidden ? "eye" : "eye-fill"
-        eyeButton?.image = AccessoryRowLayout.image(named: iconName)
+        updateButtonImages()
         onEyeToggled?()
     }
 
     @objc private func pinTapped() {
         isPinned.toggle()
-        let iconName = isPinned ? "push-pin-fill" : "push-pin"
-        pinButton?.image = AccessoryRowLayout.image(named: iconName)
+        updateButtonImages()
         onPinToggled?()
     }
 
@@ -438,167 +316,70 @@ class AccessoryRowView: NSView {
         onIconTapped?()
     }
 
-    /// Update the icon image (used after custom icon selection)
-    func updateIcon(_ icon: NSImage?) {
-        typeIcon?.image = icon
-        iconButton?.image = icon
+    override func hoverChanged() {
+        dragHandle?.isHidden = !isHovered
+        shortcutButton?.showsWhenEmpty = isHovered
     }
+
+    // MARK: - Layout
 
     override func layout() {
         super.layout()
 
         let L = AccessoryRowLayout.self
-        let cardY = L.cardPadding
-        let indent = CGFloat(indentLevel) * L.indentWidth
+        // The first row of a card is taller by the gap above it; content stays
+        // in the row's lower part.
+        let centerY = L.rowHeight / 2
 
-        // Card background (indented)
-        cardBackground.frame = NSRect(x: indent, y: cardY, width: bounds.width - indent, height: L.cardHeight)
+        func place(_ view: NSView, x: CGFloat, size: NSSize) {
+            view.frame = NSRect(x: x, y: centerY - size.height / 2, width: size.width, height: size.height)
+        }
+        func square(_ side: CGFloat) -> NSSize { NSSize(width: side, height: side) }
 
-        var x = indent + L.leftPadding
-
-        // Drag handle (or reserved space for alignment when other rows have it)
-        if showDragHandle || reserveDragHandleSpace {
-            if let drag = dragHandle {
-                drag.frame = NSRect(x: x, y: cardY + (L.cardHeight - 14) / 2, width: L.dragHandleWidth, height: 14)
-            }
-            x += L.dragHandleWidth + L.spacing
+        // Handles in one column at the card's edge, whatever the row's level
+        if let dragHandle {
+            place(dragHandle, x: 2, size: DragHandleView.size)
         }
 
-        // Chevron
-        if let chevron = chevronButton {
-            chevron.frame = NSRect(x: x, y: cardY + (L.cardHeight - L.chevronSize) / 2, width: L.chevronSize, height: L.chevronSize)
-            x += L.chevronSize + L.spacing
+        // Left: the chevron's column stays empty without one, so names line up
+        var x = SettingsStyle.cardPadding + CGFloat(indentLevel) * L.indentWidth
+        if let chevronButton {
+            place(chevronButton, x: x, size: square(L.chevronSize))
         }
-
-        // Type icon (either image view or button)
-        if let icon = typeIcon {
-            icon.frame = NSRect(x: x, y: cardY + (L.cardHeight - L.iconSize) / 2, width: L.iconSize, height: L.iconSize)
-            x += L.iconSize + L.spacing
-        } else if let btn = iconButton {
-            btn.frame = NSRect(x: x, y: cardY + (L.cardHeight - L.iconSize) / 2, width: L.iconSize, height: L.iconSize)
+        x += L.chevronSize + L.spacing
+        if let iconView {
+            place(iconView, x: x, size: square(L.iconSize))
             x += L.iconSize + L.spacing
         }
 
-        // Right-side controls (calculate from right edge)
-        var rightEdge = bounds.width - L.rightPadding
-        var pipeIndex = pipes.count - 1
-
-        // Pin button
-        if let pin = pinButton {
-            pin.frame = NSRect(x: rightEdge - L.buttonSize, y: cardY + (L.cardHeight - L.buttonSize) / 2, width: L.buttonSize, height: L.buttonSize)
+        // Right, from the edge
+        var rightEdge = bounds.width - SettingsStyle.cardPadding
+        for button in [pinButton, eyeButton, starButton, editButton].compactMap({ $0 }) {
             rightEdge -= L.buttonSize
-
-            if pipeIndex >= 0 {
-                rightEdge -= L.pipeSpacing
-                let pipe = pipes[pipeIndex]
-                pipe.sizeToFit()
-                pipe.frame = NSRect(x: rightEdge - pipe.frame.width / 2, y: cardY + (L.cardHeight - pipe.frame.height) / 2, width: pipe.frame.width, height: pipe.frame.height)
-                rightEdge -= L.pipeSpacing
-                pipeIndex -= 1
-            }
+            place(button, x: rightEdge, size: square(L.buttonSize))
+            rightEdge -= L.buttonSpacing
+        }
+        if let shortcutButton {
+            rightEdge -= L.shortcutSize.width
+            place(shortcutButton, x: rightEdge, size: L.shortcutSize)
+            rightEdge -= L.spacing
         }
 
-        // Eye button
-        if let eye = eyeButton {
-            eye.frame = NSRect(x: rightEdge - L.buttonSize, y: cardY + (L.cardHeight - L.buttonSize) / 2, width: L.buttonSize, height: L.buttonSize)
-            rightEdge -= L.buttonSize
-
-            if pipeIndex >= 0 {
-                rightEdge -= L.pipeSpacing
-                let pipe = pipes[pipeIndex]
-                pipe.sizeToFit()
-                pipe.frame = NSRect(x: rightEdge - pipe.frame.width / 2, y: cardY + (L.cardHeight - pipe.frame.height) / 2, width: pipe.frame.width, height: pipe.frame.height)
-                rightEdge -= L.pipeSpacing
-                pipeIndex -= 1
-            }
+        // The name is as wide as its text, so the count follows it
+        let nameWidth = ceil(nameLabel.cell?.cellSize.width ?? 0)
+        var available = rightEdge - x
+        if let countLabel {
+            countLabel.sizeToFit()
+            available -= countLabel.frame.width + 2
         }
-
-        // Star button
-        if let star = starButton {
-            star.frame = NSRect(x: rightEdge - L.buttonSize, y: cardY + (L.cardHeight - L.buttonSize) / 2, width: L.buttonSize, height: L.buttonSize)
-            rightEdge -= L.buttonSize
-
-            if pipeIndex >= 0 {
-                rightEdge -= L.pipeSpacing
-                let pipe = pipes[pipeIndex]
-                pipe.sizeToFit()
-                pipe.frame = NSRect(x: rightEdge - pipe.frame.width / 2, y: cardY + (L.cardHeight - pipe.frame.height) / 2, width: pipe.frame.width, height: pipe.frame.height)
-                rightEdge -= L.pipeSpacing
-                pipeIndex -= 1
-            }
-        }
-
-        // Edit button (leftmost of the action buttons)
-        if let edit = editButton {
-            edit.frame = NSRect(x: rightEdge - L.buttonSize, y: cardY + (L.cardHeight - L.buttonSize) / 2, width: L.buttonSize, height: L.buttonSize)
-            rightEdge -= L.buttonSize + L.spacing
-        }
-
-        // Shortcut button (before edit if present)
-        if let shortcut = shortcutButton {
-            // Add spacing between shortcut and preceding buttons (star/eye/pin)
-            if starButton != nil || eyeButton != nil || pinButton != nil {
-                rightEdge -= L.spacing
-            }
-            let shortcutWidth: CGFloat = 100
-            let shortcutHeight: CGFloat = 20
-            shortcut.frame = NSRect(x: rightEdge - shortcutWidth, y: cardY + (L.cardHeight - shortcutHeight) / 2, width: shortcutWidth, height: shortcutHeight)
-            rightEdge -= shortcutWidth + L.spacing
-        }
-
-        // Count label (after name)
-        var nameLabelWidth = rightEdge - x - L.spacing
-        if let count = countLabel {
-            count.sizeToFit()
-            let countWidth = count.frame.width
-            nameLabelWidth -= countWidth + 4
-        }
-
-        // Name label
-        nameLabel.frame = NSRect(x: x, y: cardY + (L.cardHeight - L.labelHeight) / 2, width: max(0, nameLabelWidth), height: L.labelHeight)
-
-        // Position count label after name
-        if let count = countLabel {
-            count.sizeToFit()
-            let nameEndX = x + nameLabel.frame.width + 4
-            count.frame = NSRect(x: nameEndX, y: cardY + (L.cardHeight - count.frame.height) / 2, width: count.frame.width, height: count.frame.height)
+        let shownWidth = max(0, min(nameWidth, available))
+        place(nameLabel, x: x, size: NSSize(width: shownWidth, height: L.labelHeight))
+        if let countLabel {
+            place(countLabel, x: x + shownWidth + 2, size: countLabel.frame.size)
         }
     }
 
     override var intrinsicContentSize: NSSize {
         NSSize(width: NSView.noIntrinsicMetric, height: AccessoryRowLayout.rowHeight)
-    }
-}
-
-// MARK: - Section header (simple version for other sections)
-
-class AccessorySectionHeader: NSView {
-
-    private let titleLabel = NSTextField()
-
-    init(title: String) {
-        super.init(frame: NSRect(x: 0, y: 0, width: 360, height: 32))
-
-        titleLabel.stringValue = title
-        titleLabel.font = .systemFont(ofSize: 14, weight: .medium)
-        titleLabel.textColor = .labelColor
-        titleLabel.isBezeled = false
-        titleLabel.isEditable = false
-        titleLabel.drawsBackground = false
-        addSubview(titleLabel)
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layout() {
-        super.layout()
-        let L = AccessoryRowLayout.self
-        titleLabel.frame = NSRect(x: 0, y: (bounds.height - L.labelHeight) / 2, width: bounds.width - 8, height: L.labelHeight)
-    }
-
-    override var intrinsicContentSize: NSSize {
-        NSSize(width: NSView.noIntrinsicMetric, height: 32)
     }
 }

@@ -19,6 +19,11 @@ class ShortcutButton: NSButton {
 
     var onShortcutRecorded: ((PreferencesManager.ShortcutData?) -> Void)?
 
+    /// Off: "Add shortcut" is invisible, while a set shortcut still shows.
+    var showsWhenEmpty = true {
+        didSet { updateAppearance() }
+    }
+
     private var localMonitor: Any?
 
     override init(frame frameRect: NSRect) {
@@ -50,6 +55,9 @@ class ShortcutButton: NSButton {
     }
 
     private func updateAppearance() {
+        // Transparent rather than hidden, so VoiceOver still finds it
+        alphaValue = isRecording || shortcut != nil || showsWhenEmpty ? 1 : 0
+
         if isRecording {
             title = "Press shortcut..."
             contentTintColor = DS.Colors.primary

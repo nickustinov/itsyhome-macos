@@ -218,11 +218,15 @@ extension PreferencesManager {
         return order
     }
 
+    // Settings → Home saves the scene and group orders each time it loads.
+    // Every notification rebuilds the menu, so an unchanged order posts none.
+
     // MARK: - Scene order (per-home)
 
     var sceneOrder: [String] {
         get { defaults.stringArray(forKey: homeKey(Keys.sceneOrder)) ?? [] }
         set {
+            guard newValue != sceneOrder else { return }
             defaults.set(newValue, forKey: homeKey(Keys.sceneOrder))
             postNotification()
         }
@@ -243,6 +247,7 @@ extension PreferencesManager {
     var globalGroupOrder: [String] {
         get { defaults.stringArray(forKey: homeKey(Keys.globalGroupOrder)) ?? [] }
         set {
+            guard newValue != globalGroupOrder else { return }
             defaults.set(newValue, forKey: homeKey(Keys.globalGroupOrder))
             postNotification()
         }
@@ -269,6 +274,7 @@ extension PreferencesManager {
             return dict
         }
         set {
+            guard newValue != groupOrderByRoom else { return }
             if let data = try? JSONEncoder().encode(newValue) {
                 defaults.set(data, forKey: homeKey(Keys.groupOrderByRoom))
                 postNotification()

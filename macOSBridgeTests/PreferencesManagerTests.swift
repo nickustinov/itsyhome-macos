@@ -77,6 +77,25 @@ final class PreferencesManagerTests: XCTestCase {
         XCTAssertEqual(prefs.doorbellAutoCloseDelay, 300)
     }
 
+    /// One setting in the UI, two stored values.
+    func testAutoCloseDelayIsNilWhileAutoCloseIsOff() {
+        prefs.doorbellAutoClose = false
+        prefs.doorbellAutoCloseDelay = 120
+        XCTAssertNil(prefs.cameraAutoCloseDelay)
+
+        prefs.doorbellAutoClose = true
+        XCTAssertEqual(prefs.cameraAutoCloseDelay, 120)
+    }
+
+    func testSettingTheAutoCloseDelayTurnsAutoCloseOnAndOff() {
+        prefs.cameraAutoCloseDelay = 300
+        XCTAssertTrue(prefs.doorbellAutoClose)
+        XCTAssertEqual(prefs.doorbellAutoCloseDelay, 300)
+
+        prefs.cameraAutoCloseDelay = nil
+        XCTAssertFalse(prefs.doorbellAutoClose)
+    }
+
     // MARK: - Temperature unit (global)
 
     func testTemperatureUnitDefaultsToSystem() {
@@ -525,6 +544,29 @@ final class PreferencesManagerTests: XCTestCase {
         let expectation = expectation(forNotification: PreferencesManager.preferencesChangedNotification, object: nil)
         prefs.camerasEnabled = true
         wait(for: [expectation], timeout: 1.0)
+    }
+
+    /// Every notification rebuilds the menu, so saving the same order again
+    /// must stay silent.
+    func testSavingAnUnchangedOrderPostsNothing() {
+        prefs.sceneOrder = ["scene-a", "scene-b"]
+        prefs.globalGroupOrder = ["group-a", "group-b"]
+        prefs.setGroupOrder(["g1", "g2"], forRoom: "room-1")
+
+        let unexpected = expectation(forNotification: PreferencesManager.preferencesChangedNotification, object: nil)
+        unexpected.isInverted = true
+        prefs.sceneOrder = ["scene-a", "scene-b"]
+        prefs.globalGroupOrder = ["group-a", "group-b"]
+        prefs.setGroupOrder(["g1", "g2"], forRoom: "room-1")
+        wait(for: [unexpected], timeout: 0.1)
+    }
+
+    func testSavingAChangedOrderPosts() {
+        prefs.sceneOrder = ["scene-a", "scene-b"]
+
+        let changed = expectation(forNotification: PreferencesManager.preferencesChangedNotification, object: nil)
+        prefs.sceneOrder = ["scene-b", "scene-a"]
+        wait(for: [changed], timeout: 1.0)
     }
 
     // MARK: - Global group order (per-home)

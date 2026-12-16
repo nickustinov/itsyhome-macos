@@ -7,7 +7,7 @@
 
 import AppKit
 
-class ItsyhomeIOSSection: SettingsCard {
+class ItsyhomeIOSSection: SettingsPane {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -19,10 +19,7 @@ class ItsyhomeIOSSection: SettingsCard {
     }
 
     private func setupContent() {
-        stackView.spacing = 16
-
         let cardBox = CardBoxView()
-        cardBox.translatesAutoresizingMaskIntoConstraints = false
 
         let hStack = NSStackView()
         hStack.orientation = .horizontal
@@ -67,8 +64,7 @@ class ItsyhomeIOSSection: SettingsCard {
         let titleLabel = createLabel(String(localized: "settings.itsyhome_ios.title", defaultValue: "Itsyhome for iOS", bundle: .macOSBridge), style: .sectionHeader)
         titleRow.addArrangedSubview(titleLabel)
 
-        let badge = makeProBadge()
-        titleRow.addArrangedSubview(badge)
+        titleRow.addArrangedSubview(ProBadge())
         textStack.addArrangedSubview(titleRow)
 
         let descLabel = NSTextField(wrappingLabelWithString: String(localized: "settings.itsyhome_ios.description", defaultValue: "Itsyhome is also available for iPhone and iPad \u{2013} included with your Pro purchase. Control your HomeKit setup from anywhere, with the same fast native experience.", bundle: .macOSBridge))
@@ -125,30 +121,7 @@ class ItsyhomeIOSSection: SettingsCard {
 
         textStack.addArrangedSubview(buttonRow)
 
-        stackView.addArrangedSubview(cardBox)
-        cardBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-    }
-
-    private func makeProBadge() -> NSView {
-        let container = NSView()
-        container.wantsLayer = true
-        container.layer?.cornerRadius = 4
-        container.layer?.backgroundColor = NSColor.systemBlue.cgColor
-        container.translatesAutoresizingMaskIntoConstraints = false
-
-        let label = NSTextField(labelWithString: "PRO")
-        label.font = .systemFont(ofSize: 10, weight: .bold)
-        label.textColor = .white
-        label.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(label)
-
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 6),
-            label.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -6),
-            label.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            container.heightAnchor.constraint(equalToConstant: 16)
-        ])
-        return container
+        addFullWidth(cardBox)
     }
 
     @objc private func openAppStore() {

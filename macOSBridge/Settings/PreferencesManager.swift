@@ -200,6 +200,17 @@ final class PreferencesManager {
 
     // MARK: - Doorbell auto-close (global)
 
+    /// Seconds until a camera popup that opened by itself closes; nil = never.
+    var cameraAutoCloseDelay: Int? {
+        get { doorbellAutoClose ? doorbellAutoCloseDelay : nil }
+        set {
+            if let newValue {
+                doorbellAutoCloseDelay = newValue
+            }
+            doorbellAutoClose = newValue != nil
+        }
+    }
+
     var doorbellAutoClose: Bool {
         get { defaults.bool(forKey: Keys.doorbellAutoClose) }
         set {

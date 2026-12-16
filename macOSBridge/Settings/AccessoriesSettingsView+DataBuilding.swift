@@ -11,12 +11,11 @@ extension AccessoriesSettingsView {
 
     // MARK: - Data Building
 
+    /// Everything the table's rows come from; updateRoomsSection builds the rows.
     func rebuildAllData() {
         rebuildGroupData()
         rebuildFavouritesList()
-        // Scenes before rooms: the rooms table hosts the scenes section rows.
         rebuildSceneData()
-        rebuildRoomData()
     }
 
     func rebuildFavouritesList() {
@@ -432,47 +431,16 @@ extension AccessoriesSettingsView {
         groupsByRoom = byRoom
     }
 
-    // MARK: - Height Calculation
+    // MARK: - Row heights
 
-    func calculateRoomsTableHeight() -> CGFloat {
-        let L = AccessoryRowLayout.self
-        var height: CGFloat = 0
-        for (index, item) in roomTableItems.enumerated() {
-            switch item {
-            case .separator, .groupSeparator, .divider, .sectionDivider:
-                height += 12
-            default:
-                height += L.rowHeight
-            }
-            // Add intercell spacing (except for last row)
-            if index < roomTableItems.count - 1 {
-                height += 4
-            }
-        }
-        return height
+    /// The first row of a card includes the gap above it.
+    func rowHeight(at row: Int) -> CGFloat {
+        guard let segment = cardSegments[row] else { return SettingsStyle.cardSpacing + 1 }
+        if roomTableItems[row].isDivider { return 12 }
+        return AccessoryRowLayout.rowHeight + topGap(for: segment, at: row)
     }
 
-    // MARK: - Room Index Helpers
-
-    func roomIndex(forTableRow row: Int) -> Int? {
-        var headerCount = 0
-        for i in 0...row {
-            if case .header = roomTableItems[i] {
-                if i == row { return headerCount }
-                headerCount += 1
-            }
-        }
-        return nil
-    }
-
-    func tableRow(forRoomIndex roomIndex: Int) -> Int? {
-        var headerCount = 0
-        for (i, item) in roomTableItems.enumerated() {
-            if case .header = item {
-                if headerCount == roomIndex { return i }
-                headerCount += 1
-            }
-        }
-        return nil
+    func topGap(for segment: CardSegment?, at row: Int) -> CGFloat {
+        segment?.isFirst == true && row > 0 ? SettingsStyle.cardSpacing : 0
     }
 }

@@ -18,9 +18,7 @@ extension CamerasSection: NSTableViewDelegate, NSTableViewDataSource {
     }
 
     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
-        let chipLines = computeChipLines(for: cameras[row].uniqueIdentifier)
-        if chipLines == 0 { return 36 }
-        return 36 + 6 + CGFloat(chipLines) * 20 + CGFloat(chipLines - 1) * 4 + 8
+        cameraRowHeight(at: row)
     }
 
     func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
@@ -28,9 +26,7 @@ extension CamerasSection: NSTableViewDelegate, NSTableViewDataSource {
     }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-        let rowView = NSTableRowView()
-        rowView.isGroupRowStyle = false
-        return rowView
+        CardTableRowView(segment: CardSegment(isFirst: row == 0, isLast: row == cameras.count - 1))
     }
 
     // MARK: - Drag and drop
@@ -67,7 +63,7 @@ extension CamerasSection: NSTableViewDelegate, NSTableViewDataSource {
 
         // Rebuild to avoid stale row rendering
         DispatchQueue.main.async { [weak self] in
-            self?.rebuildContent()
+            self?.reloadCameras()
         }
 
         return true
@@ -80,10 +76,10 @@ extension CamerasSection: NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        guard let row = camerasTableView?.clickedRow, cameras.indices.contains(row) else { return }
-        let camera = cameras[row]
+        guard cameras.indices.contains(camerasTableView.clickedRow) else { return }
+        let camera = cameras[camerasTableView.clickedRow]
         menu.items = RenameMenu.items(itemId: camera.uniqueIdentifier, shownName: camera.name, in: window) { [weak self] in
-            self?.rebuildContent()
+            self?.reloadCameras()
         }
     }
 }

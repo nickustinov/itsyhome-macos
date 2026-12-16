@@ -64,6 +64,11 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
     private lazy var homeKitResumeRefresh = DebouncedAction(delay: 3) { [weak self] in
         self?.refreshHomeKitAfterResume()
     }
+    /// One click in Settings can change several preferences, each posting its
+    /// own notification; rebuilding the menu once covers them all.
+    private lazy var preferenceUpdate = DebouncedAction(delay: 0) { [weak self] in
+        self?.applyPreferences()
+    }
     /// True through dark wakes too – only a full wake posts `didWake`.
     private var isSystemAsleep = false
     private var isConnectingToHA = false
@@ -267,20 +272,13 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
 
     private func openSettingsToHomeAssistant() {
         openSettings(nil)
-        // Navigate to Home Assistant section
+        SettingsWindowController.shared.open(.homeAssistant)
+        // Focus the server URL field once the window is up
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             NotificationCenter.default.post(
-                name: SettingsView.navigateToSectionNotification,
-                object: nil,
-                userInfo: ["index": 1]
+                name: NSNotification.Name("HomeAssistantSectionFocusServerURL"),
+                object: nil
             )
-            // Focus the server URL field
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                NotificationCenter.default.post(
-                    name: NSNotification.Name("HomeAssistantSectionFocusServerURL"),
-                    object: nil
-                )
-            }
         }
     }
 
@@ -620,6 +618,10 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
     }
 
     @objc private func preferencesDidChange() {
+        preferenceUpdate.trigger()
+    }
+
+    private func applyPreferences() {
         // Update network auto-switch monitoring (Pro only)
         if ProStatusCache.shared.isPro && PreferencesManager.shared.networkAutoSwitchEnabled {
             NetworkLocationManager.shared.delegate = self
@@ -639,7 +641,7 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
             }
         }
 
-        // Immediately update camera status item visibility
+        // Update camera status item visibility
         if let data = currentMenuData {
             let camerasEnabled = PreferencesManager.shared.camerasEnabled
             let shouldShow = data.hasCameras && camerasEnabled && ProStatusCache.shared.isPro
@@ -898,8 +900,9 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
         alert.addButton(withTitle: String(localized: "common.later", defaultValue: "Later", bundle: .macOSBridge))
 
         if alert.runModal() == .alertFirstButtonReturn {
-            SettingsWindowController.shared.showWindow(nil)
-            SettingsWindowController.shared.selectTab(index: 2) // Pro tab
+            // General has the Pro purchase options
+            openSettings(nil)
+            SettingsWindowController.shared.open(.general)
         }
     }
 

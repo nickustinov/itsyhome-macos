@@ -6,52 +6,44 @@
 //
 
 import AppKit
-import Combine
 
 extension NSPasteboard.PasteboardType {
     static let cameraItem = NSPasteboard.PasteboardType("com.itsyhome.cameraItem")
 }
 
-class CamerasSection: NSView {
+class CamerasSection: SettingsPane, HomeDataPane {
 
-    private let stackView = NSStackView()
     private let cameraSwitch = NSSwitch()
-    private let gridColumnsPopup = NSPopUpButton()
+    private let gridColumnsPopup = SettingsPopUpButton()
     private let liveSwitch = NSSwitch()
-    private let snapshotIntervalPopup = NSPopUpButton()
-    private let namePositionPopup = NSPopUpButton()
+    private let snapshotIntervalPopup = SettingsPopUpButton()
+    private let namePositionPopup = SettingsPopUpButton()
     private let doorbellSwitch = NSSwitch()
     private let doorbellSoundSwitch = NSSwitch()
-    private let autoCloseSwitch = NSSwitch()
-    private let autoCloseDelayPopup = NSPopUpButton()
-    private(set) var camerasTableView: NSTableView?
+    private let autoClosePopup = SettingsPopUpButton()
+
+    /// In seconds; nil = never.
+    private static let autoCloseDelays: [Int?] = [nil, 30, 60, 120, 300]
+
+    // Camera list
+    private var camerasHeader: NSView!
+    private let camerasContainer = SimpleHeightContainer()
+    let camerasTableView = NSTableView()
+    private var noCamerasCard: NSView!
+
     private var homeData: MenuData?
     /// With the user's own names.
     private var menuData: MenuData? {
         homeData?.renaming(PreferencesManager.shared.customNames)
     }
     private(set) var cameras: [CameraData] = []
-    private var cancellables = Set<AnyCancellable>()
-    private var lastLayoutWidth: CGFloat = 0
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-
-        stackView.orientation = .vertical
-        stackView.spacing = 0
-        stackView.alignment = .leading
-        stackView.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(stackView)
-
-        NSLayoutConstraint.activate([
-            stackView.topAnchor.constraint(equalTo: topAnchor),
-            stackView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            stackView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            stackView.bottomAnchor.constraint(equalTo: bottomAnchor)
-        ])
-
-        setupBindings()
         setupContent()
+        loadPreferences()
+        updateEnabledControls()
+        reloadCameras()
     }
 
     required init?(coder: NSCoder) {
@@ -60,334 +52,182 @@ class CamerasSection: NSView {
 
     func configure(with data: MenuData) {
         homeData = data
-        rebuildContent()
-    }
-
-    override func layout() {
-        super.layout()
-        guard bounds.width > 0, bounds.width != lastLayoutWidth else { return }
-        lastLayoutWidth = bounds.width
-        guard let table = camerasTableView, !cameras.isEmpty else { return }
-        table.noteHeightOfRows(withIndexesChanged: IndexSet(integersIn: 0..<cameras.count))
-        let newHeight = computeTableHeight(spacing: 4)
-        if let container = table.superview {
-            container.constraints.first(where: { $0.firstAttribute == .height })?.constant = newHeight
-        }
+        reloadCameras()
     }
 
     // MARK: - Content
 
     private func setupContent() {
-        let isPro = ProStatusCache.shared.isPro
+        addProBannerIfNeeded()
 
-        // Pro banner
-        if !isPro {
-            let banner = SettingsCard.createProBanner()
-            stackView.addArrangedSubview(banner)
-            banner.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-            addSpacer(height: 12)
-        }
-
-        // Toggle box
-        let box = CardBoxView()
-        box.translatesAutoresizingMaskIntoConstraints = false
-
-        cameraSwitch.controlSize = .mini
-        cameraSwitch.target = self
-        cameraSwitch.action = #selector(cameraSwitchChanged)
-        cameraSwitch.isEnabled = isPro
-        cameraSwitch.state = PreferencesManager.shared.camerasEnabled ? .on : .off
-
-        let row = createSettingRow(
-            label: String(localized: "settings.cameras.show_in_menu_bar", defaultValue: "Show cameras in menu bar", bundle: .macOSBridge),
-            subtitle: String(localized: "settings.cameras.show_in_menu_bar_description", defaultValue: "Display a camera icon in the menu bar to quickly view live camera feeds.", bundle: .macOSBridge),
-            control: cameraSwitch
-        )
-        row.translatesAutoresizingMaskIntoConstraints = false
-        box.addSubview(row)
-        NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: box.topAnchor, constant: 4),
-            row.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 12),
-            row.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -12),
-            row.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -4)
+        addCard([
+            mainSwitchRow(
+                for: .cameras,
+                title: String(localized: "settings.cameras.show_in_menu_bar", defaultValue: "Show cameras in menu bar", bundle: .macOSBridge),
+                subtitle: String(localized: "settings.cameras.show_in_menu_bar_description", defaultValue: "Display a camera icon in the menu bar to quickly view live camera feeds.", bundle: .macOSBridge),
+                control: cameraSwitch,
+                action: #selector(cameraSwitchChanged)
+            )
         ])
+        addCameraList()
+        addGridCard()
+        addPopupCard()
+    }
 
-        stackView.addArrangedSubview(box)
-        box.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
-        addSpacer(height: 8)
-
-        // Grid card: columns, live video, snapshot interval
-        let gridBox = CardBoxView()
-        gridBox.translatesAutoresizingMaskIntoConstraints = false
-
-        let gridStack = NSStackView()
-        gridStack.orientation = .vertical
-        gridStack.spacing = 0
-        gridStack.alignment = .leading
-        gridStack.translatesAutoresizingMaskIntoConstraints = false
-
-        let camerasOnForGrid = PreferencesManager.shared.camerasEnabled
-
-        gridColumnsPopup.removeAllItems()
+    /// Columns, live video, snapshot interval, names
+    private func addGridCard() {
         gridColumnsPopup.addItems(withTitles: [
             String(localized: "settings.cameras.grid_columns_1", defaultValue: "1 column", bundle: .macOSBridge),
             String(localized: "settings.cameras.grid_columns_2", defaultValue: "2 columns", bundle: .macOSBridge),
             String(localized: "settings.cameras.grid_columns_3", defaultValue: "3 columns", bundle: .macOSBridge)
         ])
-        gridColumnsPopup.selectItem(at: PreferencesManager.shared.cameraGridColumns - 1)
-        gridColumnsPopup.controlSize = .small
-        gridColumnsPopup.target = self
-        gridColumnsPopup.action = #selector(gridColumnsChanged)
-        gridColumnsPopup.isEnabled = isPro && camerasOnForGrid
-
-        let columnsRow = createSettingRow(
-            label: String(localized: "settings.cameras.grid_columns", defaultValue: "Grid columns", bundle: .macOSBridge),
-            subtitle: String(localized: "settings.cameras.grid_columns_description", defaultValue: "How many cameras sit side by side in the panel. Mark a camera full width below with the arrows button.", bundle: .macOSBridge),
-            control: gridColumnsPopup
-        )
-        gridStack.addArrangedSubview(columnsRow)
-        columnsRow.widthAnchor.constraint(equalTo: gridStack.widthAnchor).isActive = true
-
-        // Live tiles are HomeKit-only – Home Assistant streams are negotiated
-        // per view (WebRTC/HLS) and stay snapshot-based in the grid, so the
-        // switch would be meaningless there.
-        if PlatformManager.shared.selectedPlatform == .homeKit {
-            addSeparator(to: gridStack)
-
-            liveSwitch.controlSize = .mini
-            liveSwitch.target = self
-            liveSwitch.action = #selector(liveSwitchChanged)
-            liveSwitch.isEnabled = isPro && camerasOnForGrid
-            liveSwitch.state = PreferencesManager.shared.cameraGridLive ? .on : .off
-
-            let liveRow = createSettingRow(
-                label: String(localized: "settings.cameras.grid_live", defaultValue: "Live video in grid", bundle: .macOSBridge),
-                subtitle: String(localized: "settings.cameras.grid_live_description", defaultValue: "Stream every HomeKit camera live in the grid. When off, tiles show periodic snapshots.", bundle: .macOSBridge),
-                control: liveSwitch
-            )
-            gridStack.addArrangedSubview(liveRow)
-            liveRow.widthAnchor.constraint(equalTo: gridStack.widthAnchor).isActive = true
-        }
-
-        addSeparator(to: gridStack)
-
         // One title per CameraSnapshotInterval.options value, in its order
-        snapshotIntervalPopup.removeAllItems()
         snapshotIntervalPopup.addItems(withTitles: [
             String(localized: "settings.cameras.snapshot_interval_5s", defaultValue: "5 seconds", bundle: .macOSBridge),
             String(localized: "settings.cameras.snapshot_interval_10s", defaultValue: "10 seconds", bundle: .macOSBridge),
             String(localized: "settings.cameras.delay_30s", defaultValue: "30 seconds", bundle: .macOSBridge),
             String(localized: "settings.cameras.delay_1m", defaultValue: "1 minute", bundle: .macOSBridge)
         ])
-        if let index = CameraSnapshotInterval.options.firstIndex(of: PreferencesManager.shared.cameraSnapshotInterval) {
-            snapshotIntervalPopup.selectItem(at: index)
-        }
-        snapshotIntervalPopup.controlSize = .small
-        snapshotIntervalPopup.target = self
-        snapshotIntervalPopup.action = #selector(snapshotIntervalChanged)
-        snapshotIntervalPopup.isEnabled = isPro && camerasOnForGrid
-
-        let intervalRow = createSettingRow(
-            label: String(localized: "settings.cameras.snapshot_interval", defaultValue: "Snapshot interval", bundle: .macOSBridge),
-            subtitle: String(localized: "settings.cameras.snapshot_interval_description", defaultValue: "How often cameras that aren't live refresh while the panel is open.", bundle: .macOSBridge),
-            control: snapshotIntervalPopup
-        )
-        gridStack.addArrangedSubview(intervalRow)
-        intervalRow.widthAnchor.constraint(equalTo: gridStack.widthAnchor).isActive = true
-
-        addSeparator(to: gridStack)
-
-        namePositionPopup.removeAllItems()
         namePositionPopup.addItems(withTitles: CameraNamePosition.allCases.map(Self.title(for:)))
-        if let index = CameraNamePosition.allCases.firstIndex(of: PreferencesManager.shared.cameraNamePosition) {
-            namePositionPopup.selectItem(at: index)
-        }
-        namePositionPopup.controlSize = .small
-        namePositionPopup.target = self
-        namePositionPopup.action = #selector(namePositionChanged)
-        namePositionPopup.isEnabled = isPro && camerasOnForGrid
 
-        let namePositionRow = createSettingRow(
-            label: String(localized: "settings.cameras.name_position", defaultValue: "Camera names", bundle: .macOSBridge),
-            subtitle: String(localized: "settings.cameras.name_position_description", defaultValue: "Where each camera's name shows on its tile. Move or hide it if it covers the camera's own timestamp.", bundle: .macOSBridge),
-            control: namePositionPopup
-        )
-        gridStack.addArrangedSubview(namePositionRow)
-        namePositionRow.widthAnchor.constraint(equalTo: gridStack.widthAnchor).isActive = true
-
-        gridBox.addSubview(gridStack)
-        NSLayoutConstraint.activate([
-            gridStack.topAnchor.constraint(equalTo: gridBox.topAnchor, constant: 4),
-            gridStack.leadingAnchor.constraint(equalTo: gridBox.leadingAnchor, constant: 12),
-            gridStack.trailingAnchor.constraint(equalTo: gridBox.trailingAnchor, constant: -12),
-            gridStack.bottomAnchor.constraint(equalTo: gridBox.bottomAnchor, constant: -4)
-        ])
-
-        stackView.addArrangedSubview(gridBox)
-        gridBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
-        addSpacer(height: 8)
-
-        // Doorbell toggles
-        let doorbellBox = CardBoxView()
-        doorbellBox.translatesAutoresizingMaskIntoConstraints = false
-
-        let doorbellStack = NSStackView()
-        doorbellStack.orientation = .vertical
-        doorbellStack.spacing = 0
-        doorbellStack.alignment = .leading
-        doorbellStack.translatesAutoresizingMaskIntoConstraints = false
-
-        let camerasOn = PreferencesManager.shared.camerasEnabled
-
-        doorbellSwitch.controlSize = .mini
-        doorbellSwitch.target = self
-        doorbellSwitch.action = #selector(doorbellSwitchChanged)
-        doorbellSwitch.isEnabled = isPro && camerasOn
-        doorbellSwitch.state = PreferencesManager.shared.doorbellNotifications ? .on : .off
-
-        let doorbellRow = createSettingRow(
-            label: String(localized: "settings.cameras.doorbell_on_ring", defaultValue: "Show doorbell camera on ring", bundle: .macOSBridge),
-            subtitle: String(localized: "settings.cameras.doorbell_on_ring_description", defaultValue: "Automatically display the camera feed when a doorbell rings.", bundle: .macOSBridge),
-            control: doorbellSwitch
-        )
-        doorbellStack.addArrangedSubview(doorbellRow)
-        doorbellRow.widthAnchor.constraint(equalTo: doorbellStack.widthAnchor).isActive = true
-
-        addSeparator(to: doorbellStack)
-
-        doorbellSoundSwitch.controlSize = .mini
-        doorbellSoundSwitch.target = self
-        doorbellSoundSwitch.action = #selector(doorbellSoundSwitchChanged)
-        doorbellSoundSwitch.isEnabled = isPro && camerasOn
-        doorbellSoundSwitch.state = PreferencesManager.shared.doorbellSound ? .on : .off
-
-        let soundRow = createSettingRow(
-            label: String(localized: "settings.cameras.doorbell_sound", defaultValue: "Play doorbell sound", bundle: .macOSBridge),
-            subtitle: String(localized: "settings.cameras.doorbell_sound_description", defaultValue: "Play a chime sound when a doorbell rings.", bundle: .macOSBridge),
-            control: doorbellSoundSwitch
-        )
-        doorbellStack.addArrangedSubview(soundRow)
-        soundRow.widthAnchor.constraint(equalTo: doorbellStack.widthAnchor).isActive = true
-
-        doorbellBox.addSubview(doorbellStack)
-        NSLayoutConstraint.activate([
-            doorbellStack.topAnchor.constraint(equalTo: doorbellBox.topAnchor, constant: 4),
-            doorbellStack.leadingAnchor.constraint(equalTo: doorbellBox.leadingAnchor, constant: 12),
-            doorbellStack.trailingAnchor.constraint(equalTo: doorbellBox.trailingAnchor, constant: -12),
-            doorbellStack.bottomAnchor.constraint(equalTo: doorbellBox.bottomAnchor, constant: -4)
-        ])
-
-        stackView.addArrangedSubview(doorbellBox)
-        doorbellBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
-        addSpacer(height: 8)
-
-        // Auto-close card (separate from doorbell – applies to any auto-open trigger)
-        let autoCloseBox = CardBoxView()
-        autoCloseBox.translatesAutoresizingMaskIntoConstraints = false
-
-        let autoCloseStack = NSStackView()
-        autoCloseStack.orientation = .vertical
-        autoCloseStack.spacing = 0
-        autoCloseStack.alignment = .leading
-        autoCloseStack.translatesAutoresizingMaskIntoConstraints = false
-
-        let hasAnyAutoOpen = PreferencesManager.shared.doorbellNotifications || PreferencesManager.shared.hasAnyMotionOpenEnabled
-
-        autoCloseSwitch.controlSize = .mini
-        autoCloseSwitch.target = self
-        autoCloseSwitch.action = #selector(autoCloseSwitchChanged)
-        autoCloseSwitch.isEnabled = isPro && camerasOn && hasAnyAutoOpen
-        autoCloseSwitch.state = PreferencesManager.shared.doorbellAutoClose ? .on : .off
-
-        let autoCloseRow = createSettingRow(
-            label: String(localized: "settings.cameras.auto_close_camera_popup", defaultValue: "Auto-close camera popup", bundle: .macOSBridge),
-            subtitle: String(localized: "settings.cameras.auto_close_camera_popup_description", defaultValue: "Automatically close the camera popup after it opens.", bundle: .macOSBridge),
-            control: autoCloseSwitch
-        )
-        autoCloseStack.addArrangedSubview(autoCloseRow)
-        autoCloseRow.widthAnchor.constraint(equalTo: autoCloseStack.widthAnchor).isActive = true
-
-        addSeparator(to: autoCloseStack)
-
-        let delayOptions: [(String, Int)] = [
-            (String(localized: "settings.cameras.delay_30s", defaultValue: "30 seconds", bundle: .macOSBridge), 30),
-            (String(localized: "settings.cameras.delay_1m", defaultValue: "1 minute", bundle: .macOSBridge), 60),
-            (String(localized: "settings.cameras.delay_2m", defaultValue: "2 minutes", bundle: .macOSBridge), 120),
-            (String(localized: "settings.cameras.delay_5m", defaultValue: "5 minutes", bundle: .macOSBridge), 300)
+        var rows = [
+            popUpRow(
+                String(localized: "settings.cameras.grid_columns", defaultValue: "Grid columns", bundle: .macOSBridge),
+                subtitle: String(localized: "settings.cameras.grid_columns_description", defaultValue: "How many cameras sit side by side in the panel. A camera's arrows button makes it full width.", bundle: .macOSBridge),
+                control: gridColumnsPopup,
+                action: #selector(gridColumnsChanged)
+            )
         ]
-
-        autoCloseDelayPopup.removeAllItems()
-        for (title, _) in delayOptions {
-            autoCloseDelayPopup.addItem(withTitle: title)
+        // Live tiles are HomeKit-only – Home Assistant streams are negotiated
+        // per view (WebRTC/HLS) and stay snapshot-based in the grid, so the
+        // switch would be meaningless there.
+        if PlatformManager.shared.selectedPlatform == .homeKit {
+            rows.append(switchRow(
+                String(localized: "settings.cameras.grid_live", defaultValue: "Live video in grid", bundle: .macOSBridge),
+                subtitle: String(localized: "settings.cameras.grid_live_description", defaultValue: "Stream every HomeKit camera live in the grid. When off, tiles show periodic snapshots.", bundle: .macOSBridge),
+                control: liveSwitch,
+                action: #selector(liveSwitchChanged)
+            ))
         }
-
-        let currentDelay = PreferencesManager.shared.doorbellAutoCloseDelay
-        if let index = delayOptions.firstIndex(where: { $0.1 == currentDelay }) {
-            autoCloseDelayPopup.selectItem(at: index)
-        }
-
-        autoCloseDelayPopup.controlSize = .small
-        autoCloseDelayPopup.target = self
-        autoCloseDelayPopup.action = #selector(autoCloseDelayChanged)
-        autoCloseDelayPopup.isEnabled = isPro && camerasOn && hasAnyAutoOpen && PreferencesManager.shared.doorbellAutoClose
-
-        let delayRow = createSettingRow(
-            label: String(localized: "settings.cameras.close_after", defaultValue: "Close after", bundle: .macOSBridge),
-            control: autoCloseDelayPopup
-        )
-        autoCloseStack.addArrangedSubview(delayRow)
-        delayRow.widthAnchor.constraint(equalTo: autoCloseStack.widthAnchor).isActive = true
-
-        autoCloseBox.addSubview(autoCloseStack)
-        NSLayoutConstraint.activate([
-            autoCloseStack.topAnchor.constraint(equalTo: autoCloseBox.topAnchor, constant: 4),
-            autoCloseStack.leadingAnchor.constraint(equalTo: autoCloseBox.leadingAnchor, constant: 12),
-            autoCloseStack.trailingAnchor.constraint(equalTo: autoCloseBox.trailingAnchor, constant: -12),
-            autoCloseStack.bottomAnchor.constraint(equalTo: autoCloseBox.bottomAnchor, constant: -4)
-        ])
-
-        stackView.addArrangedSubview(autoCloseBox)
-        autoCloseBox.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-
-        addSpacer(height: 16)
-
-        // Camera list
-        loadCameras()
-        if !cameras.isEmpty {
-            let header = AccessorySectionHeader(title: String(localized: "settings.cameras.your_cameras", defaultValue: "Your cameras", bundle: .macOSBridge))
-            addView(header, height: 32)
-            addSpacer(height: 4)
-
-            let spacing: CGFloat = 4
-            let tableHeight = computeTableHeight(spacing: spacing)
-            let tableContainer = createCamerasTable(height: tableHeight, rowHeight: 60, spacing: spacing)
-            addView(tableContainer, height: tableHeight)
-        } else if menuData != nil {
-            let emptyLabel = NSTextField(labelWithString: String(localized: "settings.cameras.no_cameras", defaultValue: "No cameras found in this home.", bundle: .macOSBridge))
-            emptyLabel.font = .systemFont(ofSize: 11)
-            emptyLabel.textColor = .tertiaryLabelColor
-            emptyLabel.translatesAutoresizingMaskIntoConstraints = false
-            stackView.addArrangedSubview(emptyLabel)
-        }
-
-        addSpacer(height: 16)
+        rows.append(popUpRow(
+            String(localized: "settings.cameras.snapshot_interval", defaultValue: "Snapshot interval", bundle: .macOSBridge),
+            subtitle: String(localized: "settings.cameras.snapshot_interval_description", defaultValue: "How often cameras that aren't live refresh while the panel is open.", bundle: .macOSBridge),
+            control: snapshotIntervalPopup,
+            action: #selector(snapshotIntervalChanged)
+        ))
+        rows.append(popUpRow(
+            String(localized: "settings.cameras.name_position", defaultValue: "Camera names", bundle: .macOSBridge),
+            subtitle: String(localized: "settings.cameras.name_position_description", defaultValue: "Where each camera's name shows on its tile. Move or hide it if it covers the camera's own timestamp.", bundle: .macOSBridge),
+            control: namePositionPopup,
+            action: #selector(namePositionChanged)
+        ))
+        addCard(rows)
     }
 
-    private func computeTableHeight(spacing: CGFloat) -> CGFloat {
-        var totalHeight: CGFloat = 0
-        for camera in cameras {
-            let chipLines = computeChipLines(for: camera.uniqueIdentifier)
-            if chipLines == 0 {
-                totalHeight += 36
-            } else {
-                totalHeight += 36 + 6 + CGFloat(chipLines) * 20 + CGFloat(chipLines - 1) * 4 + 8
-            }
+    /// Cameras that open by themselves: on a ring, or on motion
+    private func addPopupCard() {
+        // One title per autoCloseDelays value, in its order
+        autoClosePopup.addItems(withTitles: [
+            String(localized: "settings.cameras.auto_close_never", defaultValue: "Never", bundle: .macOSBridge),
+            String(localized: "settings.cameras.delay_30s", defaultValue: "30 seconds", bundle: .macOSBridge),
+            String(localized: "settings.cameras.delay_1m", defaultValue: "1 minute", bundle: .macOSBridge),
+            String(localized: "settings.cameras.delay_2m", defaultValue: "2 minutes", bundle: .macOSBridge),
+            String(localized: "settings.cameras.delay_5m", defaultValue: "5 minutes", bundle: .macOSBridge)
+        ])
+        addCard([
+            switchRow(
+                String(localized: "settings.cameras.doorbell_on_ring", defaultValue: "Show doorbell camera on ring", bundle: .macOSBridge),
+                subtitle: String(localized: "settings.cameras.doorbell_on_ring_description", defaultValue: "Automatically display the camera feed when a doorbell rings.", bundle: .macOSBridge),
+                control: doorbellSwitch,
+                action: #selector(doorbellSwitchChanged)
+            ),
+            switchRow(
+                String(localized: "settings.cameras.doorbell_sound", defaultValue: "Play doorbell sound", bundle: .macOSBridge),
+                subtitle: String(localized: "settings.cameras.doorbell_sound_description", defaultValue: "Play a chime sound when a doorbell rings.", bundle: .macOSBridge),
+                control: doorbellSoundSwitch,
+                action: #selector(doorbellSoundSwitchChanged)
+            ),
+            popUpRow(
+                String(localized: "settings.cameras.auto_close_camera_popup", defaultValue: "Auto-close camera popup", bundle: .macOSBridge),
+                subtitle: String(localized: "settings.cameras.auto_close_camera_popup_description", defaultValue: "Automatically close the camera popup after it opens.", bundle: .macOSBridge),
+                control: autoClosePopup,
+                action: #selector(autoCloseChanged)
+            )
+        ])
+    }
+
+    private func addCameraList() {
+        camerasHeader = addHeader(String(localized: "settings.cameras.your_cameras", defaultValue: "Your cameras", bundle: .macOSBridge))
+
+        camerasTableView.delegate = self
+        camerasTableView.dataSource = self
+        camerasTableView.headerView = nil
+        camerasTableView.intercellSpacing = .zero
+        camerasTableView.backgroundColor = .clear
+        camerasTableView.selectionHighlightStyle = .none
+        camerasTableView.style = .plain
+        camerasTableView.gridStyleMask = []
+        camerasTableView.registerForDraggedTypes([.cameraItem])
+        camerasTableView.draggingDestinationFeedbackStyle = .gap
+        camerasTableView.allowsMultipleSelection = false
+        camerasTableView.usesAutomaticRowHeights = false
+        camerasTableView.focusRingType = .none
+
+        let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("main"))
+        column.resizingMask = .autoresizingMask
+        camerasTableView.addTableColumn(column)
+        camerasTableView.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
+
+        let contextMenu = NSMenu()
+        contextMenu.delegate = self
+        camerasTableView.menu = contextMenu
+
+        camerasTableView.translatesAutoresizingMaskIntoConstraints = false
+        camerasContainer.addSubview(camerasTableView)
+        NSLayoutConstraint.activate([
+            camerasTableView.topAnchor.constraint(equalTo: camerasContainer.topAnchor),
+            camerasTableView.leadingAnchor.constraint(equalTo: camerasContainer.leadingAnchor),
+            camerasTableView.trailingAnchor.constraint(equalTo: camerasContainer.trailingAnchor),
+            camerasTableView.bottomAnchor.constraint(equalTo: camerasContainer.bottomAnchor)
+        ])
+        addFullWidth(camerasContainer)
+
+        noCamerasCard = addCard([
+            noteRow(String(localized: "settings.cameras.no_cameras", defaultValue: "No cameras found in this home.", bundle: .macOSBridge))
+        ])
+    }
+
+    // MARK: - State
+
+    private func loadPreferences() {
+        let preferences = PreferencesManager.shared
+        cameraSwitch.state = preferences.camerasEnabled ? .on : .off
+        gridColumnsPopup.selectItem(at: preferences.cameraGridColumns - 1)
+        liveSwitch.state = preferences.cameraGridLive ? .on : .off
+        if let index = CameraSnapshotInterval.options.firstIndex(of: preferences.cameraSnapshotInterval) {
+            snapshotIntervalPopup.selectItem(at: index)
         }
-        totalHeight += CGFloat(max(0, cameras.count - 1)) * spacing
-        return totalHeight
+        if let index = CameraNamePosition.allCases.firstIndex(of: preferences.cameraNamePosition) {
+            namePositionPopup.selectItem(at: index)
+        }
+        doorbellSwitch.state = preferences.doorbellNotifications ? .on : .off
+        doorbellSoundSwitch.state = preferences.doorbellSound ? .on : .off
+        if let index = Self.autoCloseDelays.firstIndex(of: preferences.cameraAutoCloseDelay) {
+            autoClosePopup.selectItem(at: index)
+        }
+    }
+
+    private func updateEnabledControls() {
+        let preferences = PreferencesManager.shared
+        let isPro = ProStatusCache.shared.isPro
+        let camerasOn = isPro && preferences.camerasEnabled
+
+        cameraSwitch.isEnabled = isPro
+        for control in [gridColumnsPopup, liveSwitch, snapshotIntervalPopup, namePositionPopup, doorbellSwitch, doorbellSoundSwitch] as [NSControl] {
+            control.isEnabled = camerasOn
+        }
+        // Only a popup that opens by itself can close by itself
+        autoClosePopup.isEnabled = camerasOn && (preferences.doorbellNotifications || preferences.hasAnyMotionOpenEnabled)
     }
 
     private func loadCameras() {
@@ -416,212 +256,79 @@ class CamerasSection: NSView {
         }
     }
 
-    func rebuildContent() {
-        stackView.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        camerasTableView = nil
-        setupContent()
-    }
-
-    // MARK: - Table
-
-    private func createCamerasTable(height: CGFloat, rowHeight: CGFloat, spacing: CGFloat) -> NSView {
-        let tableView = NSTableView()
-        tableView.delegate = self
-        tableView.dataSource = self
-        tableView.headerView = nil
-        tableView.rowHeight = rowHeight
-        tableView.intercellSpacing = NSSize(width: 0, height: spacing)
-        tableView.backgroundColor = .clear
-        tableView.selectionHighlightStyle = .none
-        tableView.style = .plain
-        tableView.gridStyleMask = []
-        tableView.registerForDraggedTypes([.cameraItem])
-        tableView.draggingDestinationFeedbackStyle = .gap
-        tableView.allowsMultipleSelection = false
-        tableView.usesAutomaticRowHeights = false
-        tableView.focusRingType = .none
-
-        let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("main"))
-        column.resizingMask = .autoresizingMask
-        tableView.addTableColumn(column)
-        tableView.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
-
-        self.camerasTableView = tableView
-
-        let contextMenu = NSMenu()
-        contextMenu.delegate = self
-        tableView.menu = contextMenu
-
-        let container = NSView()
-        tableView.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(tableView)
-
-        NSLayoutConstraint.activate([
-            tableView.topAnchor.constraint(equalTo: container.topAnchor),
-            tableView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            tableView.bottomAnchor.constraint(equalTo: container.bottomAnchor)
-        ])
-
-        return container
+    func reloadCameras() {
+        loadCameras()
+        camerasHeader.isHidden = homeData == nil
+        camerasContainer.isHidden = cameras.isEmpty
+        noCamerasCard.isHidden = homeData == nil || !cameras.isEmpty
+        camerasContainer.setHeight(cameras.indices.map(cameraRowHeight(at:)).reduce(0, +))
+        camerasTableView.reloadData()
     }
 
     // MARK: - Row view
 
+    private static let chipHeight: CGFloat = 20
+    private static let chipSpacing: CGFloat = 4
+    /// Chips start under the name and may take the card's width.
+    private static let chipsWidth = SettingsStyle.contentWidth - 2 * (SettingsStyle.paneInset + SettingsStyle.cardPadding)
+
+    func cameraRowHeight(at row: Int) -> CGFloat {
+        let lines = CGFloat(chipLines(for: cameras[row].uniqueIdentifier))
+        guard lines > 0 else { return CameraRowView.titleHeight }
+        return CameraRowView.titleHeight + lines * Self.chipHeight + (lines - 1) * Self.chipSpacing + SettingsStyle.cardPadding
+    }
+
     func createCameraRowView(camera: CameraData, row: Int) -> NSView {
         let isPro = ProStatusCache.shared.isPro
-        let isHidden = PreferencesManager.shared.isHidden(cameraId: camera.uniqueIdentifier)
-        let overlayIds = PreferencesManager.shared.overlayAccessories(for: camera.uniqueIdentifier)
-        let motionEnabled = PreferencesManager.shared.isMotionOpenEnabled(for: camera.uniqueIdentifier)
+        let cameraId = camera.uniqueIdentifier
+        let preferences = PreferencesManager.shared
+        let isHidden = preferences.isHidden(cameraId: cameraId)
 
-        let container = CardBoxView()
-        container.translatesAutoresizingMaskIntoConstraints = false
+        let addButton = button(String(localized: "settings.cameras.add_accessory", defaultValue: "Add accessory", bundle: .macOSBridge), action: #selector(addOverlayTapped(_:)))
 
-        // Top line: drag, eye, [motion], name, add button
-        let dragHandle = DragHandleView()
-        dragHandle.translatesAutoresizingMaskIntoConstraints = false
-        dragHandle.isHidden = !isPro
-        container.addSubview(dragHandle)
-
-        let eyeButton = NSButton()
-        eyeButton.bezelStyle = .inline
-        eyeButton.isBordered = false
-        eyeButton.imagePosition = .imageOnly
-        eyeButton.imageScaling = .scaleProportionallyUpOrDown
-        eyeButton.image = isHidden ? PhosphorIcon.regular("eye") : PhosphorIcon.fill("eye")
-        eyeButton.contentTintColor = isHidden ? .tertiaryLabelColor : .secondaryLabelColor
-        eyeButton.target = self
-        eyeButton.action = #selector(eyeTapped(_:))
-        eyeButton.tag = row
-        eyeButton.isEnabled = isPro
-        eyeButton.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(eyeButton)
-
+        var controls = [addButton]
         // Motion toggle (only for cameras with built-in motion sensors)
-        var motionButton: NSButton?
         if camera.hasMotionSensor {
-            let btn = NSButton()
-            btn.bezelStyle = .inline
-            btn.isBordered = false
-            btn.imagePosition = .imageOnly
-            btn.imageScaling = .scaleProportionallyUpOrDown
-            btn.image = motionEnabled ? PhosphorIcon.fill("person-simple-walk") : PhosphorIcon.regular("person-simple-walk")
-            btn.contentTintColor = motionEnabled ? .secondaryLabelColor : .tertiaryLabelColor
-            btn.toolTip = String(localized: "settings.cameras.motion_open_tooltip", defaultValue: "Open camera on motion", bundle: .macOSBridge)
-            btn.target = self
-            btn.action = #selector(motionToggleTapped(_:))
-            btn.tag = row
-            btn.isEnabled = isPro
-            btn.translatesAutoresizingMaskIntoConstraints = false
-            container.addSubview(btn)
-            motionButton = btn
+            let motionButton = toggleButton("person-simple-walk", isOn: preferences.isMotionOpenEnabled(for: cameraId), action: #selector(motionToggleTapped(_:)))
+            motionButton.toolTip = String(localized: "settings.cameras.motion_open_tooltip", defaultValue: "Open camera on motion", bundle: .macOSBridge)
+            controls.append(motionButton)
         }
-
         // Full-width tile toggle (grid span)
-        let isFullWidth = PreferencesManager.shared.isFullWidth(cameraId: camera.uniqueIdentifier)
-        let widthButton = NSButton()
-        widthButton.bezelStyle = .inline
-        widthButton.isBordered = false
-        widthButton.imagePosition = .imageOnly
-        widthButton.imageScaling = .scaleProportionallyUpOrDown
-        widthButton.image = isFullWidth ? PhosphorIcon.fill("arrows-out-line-horizontal") : PhosphorIcon.regular("arrows-out-line-horizontal")
-        widthButton.contentTintColor = isFullWidth ? .secondaryLabelColor : .tertiaryLabelColor
+        let widthButton = toggleButton("arrows-out-line-horizontal", isOn: preferences.isFullWidth(cameraId: cameraId), action: #selector(fullWidthToggleTapped(_:)))
         widthButton.toolTip = String(localized: "settings.cameras.full_width_tooltip", defaultValue: "Show as full-width tile in the camera grid", bundle: .macOSBridge)
-        widthButton.target = self
-        widthButton.action = #selector(fullWidthToggleTapped(_:))
-        widthButton.tag = row
-        widthButton.isEnabled = isPro
-        widthButton.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(widthButton)
+        controls.append(widthButton)
+        controls.append(toggleButton("eye", isOn: !isHidden, action: #selector(eyeTapped(_:))))
 
-        let nameLabel = NSTextField(labelWithString: camera.name)
-        nameLabel.font = .systemFont(ofSize: 13)
-        nameLabel.textColor = .labelColor
-        nameLabel.alphaValue = isHidden ? 0.5 : 1.0
-        nameLabel.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(nameLabel)
-
-        let addButton = NSButton(title: String(localized: "settings.cameras.add_accessory", defaultValue: "Add accessory", bundle: .macOSBridge), target: self, action: #selector(addOverlayTapped(_:)))
-        addButton.bezelStyle = .rounded
-        addButton.controlSize = .regular
-        addButton.tag = row
-        addButton.isEnabled = isPro
-        addButton.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(addButton)
-
-        let widthPreviousAnchor: NSLayoutXAxisAnchor
-        if let motionBtn = motionButton {
-            widthPreviousAnchor = motionBtn.trailingAnchor
-            NSLayoutConstraint.activate([
-                motionBtn.leadingAnchor.constraint(equalTo: eyeButton.trailingAnchor, constant: 4),
-                motionBtn.centerYAnchor.constraint(equalTo: addButton.centerYAnchor),
-                motionBtn.widthAnchor.constraint(equalToConstant: 20),
-                motionBtn.heightAnchor.constraint(equalToConstant: 20),
-            ])
-        } else {
-            widthPreviousAnchor = eyeButton.trailingAnchor
+        for control in controls {
+            control.tag = row
+            control.isEnabled = isPro
         }
 
-        let namePreviousAnchor: NSLayoutXAxisAnchor = widthButton.trailingAnchor
-        NSLayoutConstraint.activate([
-            widthButton.leadingAnchor.constraint(equalTo: widthPreviousAnchor, constant: 4),
-            widthButton.centerYAnchor.constraint(equalTo: addButton.centerYAnchor),
-            widthButton.widthAnchor.constraint(equalToConstant: 20),
-            widthButton.heightAnchor.constraint(equalToConstant: 20),
-        ])
+        let chips = preferences.overlayAccessories(for: cameraId)
+            .compactMap(findService(id:))
+            .map { createAccessoryChip(service: $0, cameraId: cameraId) }
+        return CameraRowView(name: camera.name, isDimmed: isHidden, isDraggable: isPro, controls: controls, chips: chips)
+    }
 
-        NSLayoutConstraint.activate([
-            dragHandle.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 8),
-            dragHandle.centerYAnchor.constraint(equalTo: addButton.centerYAnchor),
-            dragHandle.widthAnchor.constraint(equalToConstant: 12),
-            dragHandle.heightAnchor.constraint(equalToConstant: 20),
-
-            eyeButton.leadingAnchor.constraint(equalTo: dragHandle.trailingAnchor, constant: 6),
-            eyeButton.centerYAnchor.constraint(equalTo: addButton.centerYAnchor),
-            eyeButton.widthAnchor.constraint(equalToConstant: 20),
-            eyeButton.heightAnchor.constraint(equalToConstant: 20),
-
-            nameLabel.leadingAnchor.constraint(equalTo: namePreviousAnchor, constant: 8),
-            nameLabel.centerYAnchor.constraint(equalTo: addButton.centerYAnchor),
-
-            addButton.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -12),
-            addButton.topAnchor.constraint(equalTo: container.topAnchor, constant: 8),
-        ])
-
-        // Bottom: chips (only if has overlays)
-        if !overlayIds.isEmpty {
-            let chipsFlow = FlowLayoutView()
-            chipsFlow.spacing = 4
-            chipsFlow.lineSpacing = 4
-            chipsFlow.translatesAutoresizingMaskIntoConstraints = false
-
-            for serviceId in overlayIds {
-                if let service = findService(id: serviceId) {
-                    let chip = createAccessoryChip(service: service, cameraId: camera.uniqueIdentifier)
-                    chipsFlow.addArrangedSubview(chip)
-                }
-            }
-
-            container.addSubview(chipsFlow)
-
-            NSLayoutConstraint.activate([
-                chipsFlow.topAnchor.constraint(equalTo: addButton.bottomAnchor, constant: 6),
-                chipsFlow.leadingAnchor.constraint(equalTo: nameLabel.leadingAnchor),
-                chipsFlow.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -12),
-            ])
-        }
-
-        return container
+    /// Filled and darker when on.
+    private func toggleButton(_ icon: String, isOn: Bool, action: Selector) -> NSButton {
+        let button = NSButton(title: "", target: self, action: action)
+        button.bezelStyle = .inline
+        button.isBordered = false
+        button.imagePosition = .imageOnly
+        button.imageScaling = .scaleProportionallyUpOrDown
+        button.image = PhosphorIcon.icon(icon, filled: isOn)
+        button.contentTintColor = isOn ? .secondaryLabelColor : .tertiaryLabelColor
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.widthAnchor.constraint(equalToConstant: 20).isActive = true
+        button.heightAnchor.constraint(equalToConstant: 20).isActive = true
+        return button
     }
 
     // MARK: - Accessory chips
 
     private func createAccessoryChip(service: ServiceData, cameraId: String) -> NSView {
-        let chip = NSView()
-        chip.wantsLayer = true
-        chip.layer?.backgroundColor = NSColor.quaternarySystemFill.cgColor
-        chip.layer?.cornerRadius = 10
-        chip.translatesAutoresizingMaskIntoConstraints = false
+        let chip = ChipView()
 
         let icon = NSImageView()
         icon.image = iconForServiceType(service.serviceType)
@@ -646,7 +353,7 @@ class CamerasSection: NSView {
         chip.addSubview(removeButton)
 
         NSLayoutConstraint.activate([
-            chip.heightAnchor.constraint(equalToConstant: 20),
+            chip.heightAnchor.constraint(equalToConstant: Self.chipHeight),
 
             icon.leadingAnchor.constraint(equalTo: chip.leadingAnchor, constant: 5),
             icon.centerYAnchor.constraint(equalTo: chip.centerYAnchor),
@@ -667,11 +374,33 @@ class CamerasSection: NSView {
         return chip
     }
 
+    private func chipLines(for cameraId: String) -> Int {
+        let chipWidths: [CGFloat] = PreferencesManager.shared.overlayAccessories(for: cameraId).compactMap { id in
+            guard let service = findService(id: id) else { return nil }
+            let textWidth = min((service.name as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 10)]).width, 60)
+            // icon(5+12+3) + text + gap(2) + remove(14+3)
+            return 5 + 12 + 3 + textWidth + 2 + 14 + 3
+        }
+        if chipWidths.isEmpty { return 0 }
+
+        var x: CGFloat = 0
+        var lines = 1
+        for width in chipWidths {
+            if x > 0 && x + width > Self.chipsWidth {
+                lines += 1
+                x = width + Self.chipSpacing
+            } else {
+                x += width + Self.chipSpacing
+            }
+        }
+        return lines
+    }
+
     // MARK: - Actions
 
     @objc private func cameraSwitchChanged(_ sender: NSSwitch) {
         PreferencesManager.shared.camerasEnabled = sender.state == .on
-        rebuildContent()
+        updateEnabledControls()
     }
 
     @objc private func gridColumnsChanged(_ sender: NSPopUpButton) {
@@ -707,49 +436,39 @@ class CamerasSection: NSView {
 
     @objc private func fullWidthToggleTapped(_ sender: NSButton) {
         guard sender.tag < cameras.count else { return }
-        let camera = cameras[sender.tag]
-        PreferencesManager.shared.toggleFullWidth(cameraId: camera.uniqueIdentifier)
-        rebuildContent()
+        PreferencesManager.shared.toggleFullWidth(cameraId: cameras[sender.tag].uniqueIdentifier)
+        reloadCameras()
     }
 
     @objc private func doorbellSwitchChanged(_ sender: NSSwitch) {
         PreferencesManager.shared.doorbellNotifications = sender.state == .on
+        updateEnabledControls()
     }
 
     @objc private func doorbellSoundSwitchChanged(_ sender: NSSwitch) {
         PreferencesManager.shared.doorbellSound = sender.state == .on
     }
 
-    @objc private func autoCloseSwitchChanged(_ sender: NSSwitch) {
-        PreferencesManager.shared.doorbellAutoClose = sender.state == .on
-        autoCloseDelayPopup.isEnabled = sender.state == .on
-    }
-
-    @objc private func autoCloseDelayChanged(_ sender: NSPopUpButton) {
-        let delays = [30, 60, 120, 300]
-        let index = sender.indexOfSelectedItem
-        guard index >= 0, index < delays.count else { return }
-        PreferencesManager.shared.doorbellAutoCloseDelay = delays[index]
+    @objc private func autoCloseChanged(_ sender: NSPopUpButton) {
+        PreferencesManager.shared.cameraAutoCloseDelay = Self.autoCloseDelays[sender.indexOfSelectedItem]
     }
 
     @objc private func eyeTapped(_ sender: NSButton) {
         guard sender.tag < cameras.count else { return }
-        let camera = cameras[sender.tag]
-        PreferencesManager.shared.toggleHidden(cameraId: camera.uniqueIdentifier)
-        rebuildContent()
+        PreferencesManager.shared.toggleHidden(cameraId: cameras[sender.tag].uniqueIdentifier)
+        reloadCameras()
     }
 
     @objc private func motionToggleTapped(_ sender: NSButton) {
         guard sender.tag < cameras.count else { return }
-        let camera = cameras[sender.tag]
-        PreferencesManager.shared.toggleMotionOpen(for: camera.uniqueIdentifier)
-        rebuildContent()
+        PreferencesManager.shared.toggleMotionOpen(for: cameras[sender.tag].uniqueIdentifier)
+        reloadCameras()
+        updateEnabledControls()
     }
 
     @objc private func addOverlayTapped(_ sender: NSButton) {
         guard sender.tag < cameras.count else { return }
-        let camera = cameras[sender.tag]
-        showAccessoryPicker(for: camera, relativeTo: sender)
+        showAccessoryPicker(for: cameras[sender.tag], relativeTo: sender)
     }
 
     @objc private func removeOverlayTapped(_ sender: NSButton) {
@@ -757,7 +476,7 @@ class CamerasSection: NSView {
         let cameraId = String(ids[0])
         let serviceId = String(ids[1])
         PreferencesManager.shared.removeOverlayAccessory(serviceId: serviceId, from: cameraId)
-        rebuildContent()
+        reloadCameras()
     }
 
     // MARK: - Accessory picker
@@ -832,12 +551,12 @@ class CamerasSection: NSView {
         guard let pair = sender.representedObject as? (String, String) else { return }
         let (cameraId, serviceId) = pair
         PreferencesManager.shared.addOverlayAccessory(serviceId: serviceId, to: cameraId)
-        rebuildContent()
+        reloadCameras()
     }
 
     // MARK: - Helpers
 
-    func findService(id: String) -> ServiceData? {
+    private func findService(id: String) -> ServiceData? {
         guard let data = menuData else { return nil }
         for accessory in data.accessories {
             for service in accessory.services where service.uniqueIdentifier == id {
@@ -847,121 +566,84 @@ class CamerasSection: NSView {
         return nil
     }
 
-    func computeChipLines(for cameraId: String) -> Int {
-        let ids = PreferencesManager.shared.overlayAccessories(for: cameraId)
-        let chipWidths: [CGFloat] = ids.compactMap { id in
-            guard let service = findService(id: id) else { return nil }
-            let textWidth = min((service.name as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 10)]).width, 60)
-            // icon(5+12+3) + text + gap(2) + remove(14+3)
-            return 5 + 12 + 3 + textWidth + 2 + 14 + 3
-        }
-        if chipWidths.isEmpty { return 0 }
-
-        // Use best available width: table bounds > view bounds > fallback
-        let resolvedWidth: CGFloat
-        if let tw = camerasTableView?.bounds.width, tw > 0 {
-            resolvedWidth = tw
-        } else if bounds.width > 0 {
-            resolvedWidth = bounds.width
-        } else {
-            resolvedWidth = 560
-        }
-        let availableWidth = resolvedWidth - 66
-
-        var x: CGFloat = 0
-        var lines = 1
-        for width in chipWidths {
-            if x > 0 && x + width > availableWidth {
-                lines += 1
-                x = width + 4
-            } else {
-                x += width + 4
-            }
-        }
-        return lines
-    }
-
     private func iconForServiceType(_ type: String) -> NSImage? {
         IconMapping.iconForServiceType(type, filled: true)
     }
+}
 
-    private func createSettingRow(label: String, subtitle: String? = nil, control: NSView) -> NSView {
-        let container = NSView()
-        container.translatesAutoresizingMaskIntoConstraints = false
+// MARK: - Row views
 
-        let labelStack = NSStackView()
-        labelStack.orientation = .vertical
-        labelStack.spacing = 2
-        labelStack.alignment = .leading
-        labelStack.translatesAutoresizingMaskIntoConstraints = false
+/// A camera: name and controls, with its overlay accessories under them.
+private final class CameraRowView: HoverRowView {
 
-        let labelField = NSTextField(labelWithString: label)
-        labelField.font = .systemFont(ofSize: 13)
-        labelStack.addArrangedSubview(labelField)
+    static let titleHeight: CGFloat = 40
 
-        if let subtitle = subtitle {
-            let subtitleField = NSTextField(labelWithString: subtitle)
-            subtitleField.font = .systemFont(ofSize: 11)
-            subtitleField.textColor = .secondaryLabelColor
-            subtitleField.lineBreakMode = .byWordWrapping
-            subtitleField.maximumNumberOfLines = 2
-            subtitleField.cell?.wraps = true
-            subtitleField.cell?.isScrollable = false
-            // Let the field shrink below its single-line width so long text
-            // wraps instead of widening the (fixed-width) settings window.
-            subtitleField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            subtitleField.setContentHuggingPriority(.defaultLow, for: .horizontal)
-            labelStack.addArrangedSubview(subtitleField)
-        }
+    private let dragHandle = DragHandleView()
+    private let isDraggable: Bool
 
-        control.translatesAutoresizingMaskIntoConstraints = false
+    init(name: String, isDimmed: Bool, isDraggable: Bool, controls: [NSView], chips: [NSView]) {
+        self.isDraggable = isDraggable
+        super.init(frame: .zero)
 
-        container.addSubview(labelStack)
-        container.addSubview(control)
+        dragHandle.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(dragHandle)
 
-        let rowHeight: CGFloat = subtitle != nil ? 56 : 36
+        let nameLabel = NSTextField(labelWithString: name)
+        nameLabel.font = .systemFont(ofSize: 13)
+        nameLabel.alphaValue = isDimmed ? 0.5 : 1.0
+        nameLabel.lineBreakMode = .byTruncatingTail
+        nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        nameLabel.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(nameLabel)
 
+        let controlStack = SettingsRow.controls(controls)
+        controlStack.spacing = AccessoryRowLayout.buttonSpacing
+        controlStack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(controlStack)
+
+        let padding = SettingsStyle.cardPadding
         NSLayoutConstraint.activate([
-            container.heightAnchor.constraint(equalToConstant: rowHeight),
-            labelStack.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            labelStack.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            labelStack.trailingAnchor.constraint(lessThanOrEqualTo: control.leadingAnchor, constant: -16),
-            control.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            control.centerYAnchor.constraint(equalTo: container.centerYAnchor)
+            nameLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: padding),
+            nameLabel.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.titleHeight / 2),
+            nameLabel.trailingAnchor.constraint(lessThanOrEqualTo: controlStack.leadingAnchor, constant: -padding),
+
+            controlStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -padding),
+            controlStack.centerYAnchor.constraint(equalTo: nameLabel.centerYAnchor),
+
+            dragHandle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            dragHandle.centerYAnchor.constraint(equalTo: nameLabel.centerYAnchor),
+            dragHandle.widthAnchor.constraint(equalToConstant: DragHandleView.size.width),
+            dragHandle.heightAnchor.constraint(equalToConstant: DragHandleView.size.height)
         ])
 
-        return container
+        if !chips.isEmpty {
+            let chipsFlow = FlowLayoutView()
+            chipsFlow.translatesAutoresizingMaskIntoConstraints = false
+            chips.forEach(chipsFlow.addArrangedSubview)
+            addSubview(chipsFlow)
+            NSLayoutConstraint.activate([
+                chipsFlow.topAnchor.constraint(equalTo: topAnchor, constant: Self.titleHeight),
+                chipsFlow.leadingAnchor.constraint(equalTo: nameLabel.leadingAnchor),
+                chipsFlow.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -padding)
+            ])
+        }
+
+        hoverChanged()
     }
 
-    private func addView(_ view: NSView, height: CGFloat) {
-        view.translatesAutoresizingMaskIntoConstraints = false
-        stackView.addArrangedSubview(view)
-        view.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
-        view.heightAnchor.constraint(equalToConstant: height).isActive = true
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
     }
 
-    private func addSpacer(height: CGFloat) {
-        let spacer = NSView()
-        spacer.translatesAutoresizingMaskIntoConstraints = false
-        stackView.addArrangedSubview(spacer)
-        spacer.heightAnchor.constraint(equalToConstant: height).isActive = true
-    }
-
-    private func addSeparator(to stack: NSStackView) {
-        let separator = NSBox()
-        separator.boxType = .separator
-        separator.translatesAutoresizingMaskIntoConstraints = false
-        stack.addArrangedSubview(separator)
-        separator.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-    }
-
-    private func setupBindings() {
-        ProManager.shared.$isPro
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.rebuildContent()
-            }
-            .store(in: &cancellables)
+    override func hoverChanged() {
+        dragHandle.isHidden = !isHovered || !isDraggable
     }
 }
 
+/// Rounded background of an overlay accessory.
+private final class ChipView: NSView {
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.tertiarySystemFill.setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2).fill()
+    }
+}
