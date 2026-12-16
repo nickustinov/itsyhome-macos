@@ -2,8 +2,8 @@
 //  AutomationsSection.swift
 //  macOSBridge
 //
-//  Automations section, embedded at the bottom of the HomeKit Bridge settings
-//  pane (the automations drive virtual sensors, so they live together): a list
+//  Automations section, embedded at the bottom of the Sensors settings pane
+//  (the automations drive virtual sensors, so they live together): a list
 //  of automations each showing a live status (idle / waiting / active), with an
 //  inline WHEN / FOR / THEN builder that replaces the list. v1 builds "WHEN
 //  <accessory> reaches a state FOR <duration> THEN set a virtual sensor
@@ -68,7 +68,7 @@ class AutomationsSection: SettingsPane, HomeDataPane {
 
     // MARK: - Layout
 
-    // No Pro banner here: this section is embedded in HomeKitBridgeSection,
+    // No Pro banner here: this section is embedded in SensorsSection,
     // which already shows one.
     private func setupContent() {
         listViews.append(addHeader(
@@ -77,9 +77,9 @@ class AutomationsSection: SettingsPane, HomeDataPane {
         ))
         automationsCard = addCard([])
         listViews.append(automationsCard)
-        listViews.append(addButtons([
-            button(String(localized: "settings.automations.add_button", defaultValue: "Add automation", bundle: .macOSBridge), action: #selector(showAddForm))
-        ]))
+        let addAutomationButton = button(String(localized: "settings.automations.add_button", defaultValue: "Add automation", bundle: .macOSBridge), action: #selector(showAddForm))
+        addAutomationButton.isEnabled = ProStatusCache.shared.isPro
+        listViews.append(addButtons([addAutomationButton]))
 
         setupForm()
         setFormVisible(false)

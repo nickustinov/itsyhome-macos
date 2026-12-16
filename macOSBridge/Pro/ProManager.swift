@@ -146,8 +146,9 @@ final class ProManager: ObservableObject {
             isPro = hasProEntitlement
         }
 
-        // Start or stop Pro features based on status
-        if hasProEntitlement {
+        // Start or stop Pro features based on the effective status, so that a
+        // Debug build with `debugOverride` on keeps them running
+        if ProStatusCache.shared.isPro {
             CloudSyncManager.shared.startListening()
             WebhookServer.shared.startIfEnabled()
             VirtualBridgeService.shared.startIfEnabled()

@@ -73,6 +73,7 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
     private var isSystemAsleep = false
     private var isConnectingToHA = false
     private var lastEntityCategoryFilter: String = UserDefaults.standard.string(forKey: "entityCategoryFilter") ?? "hideAll"
+    private var lastMacSensorsSharing = false
 
     @objc public weak var iOSBridge: Mac2iOS?
 
@@ -98,7 +99,10 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
         StartupLogger.log("Initial menu set up")
         setupNotifications()
         swizzleCatalystWindowOrdering()
-        Task { @MainActor in _ = ProManager.shared }
+        Task { @MainActor in
+            _ = ProManager.shared
+            MacSensorsManager.shared.refreshConfiguration()
+        }
         StartupLogger.log("MacOSController init complete")
 
         startNetworkMonitor()
@@ -236,12 +240,26 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
             self?.handleHotkeyForFavourite(favouriteId)
         }
 
-        // Re-check camera status when Pro status changes
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleMacSensorsStateChanged),
+            name: MacSensorsManager.stateChangedNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAppWillTerminate),
+            name: NSApplication.willTerminateNotification,
+            object: nil
+        )
+
+        // Re-check camera status and Mac sensors when Pro status changes
         Task { @MainActor in
             proStatusCancellable = ProManager.shared.$isPro
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] _ in
                     self?.updateCameraStatusVisibility()
+                    MacSensorsManager.shared.refreshConfiguration()
                 }
         }
 
@@ -297,8 +315,33 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
         setupMenu()  // Refresh menu for the new platform
     }
 
+    @objc private func handleMacSensorsStateChanged() {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let sharing = MacSensorsManager.shared.isSharing
+            guard sharing != self.lastMacSensorsSharing else { return }
+            self.lastMacSensorsSharing = sharing
+            if self.menuIsOpen {
+                self.needsRebuild = true
+            } else if let data = self.currentMenuData {
+                self.rebuildMenu(with: data)
+            } else {
+                self.setupMenu()
+            }
+        }
+    }
+
+    @objc private func handleAppWillTerminate() {
+        Task { @MainActor in
+            MacSensorsManager.shared.handleAppWillTerminate()
+        }
+    }
+
     @objc private func handleSystemSleep() {
         setSystemAsleep(true)
+        Task { @MainActor in
+            MacSensorsManager.shared.handleSystemWillSleep()
+        }
     }
 
     private func setSystemAsleep(_ asleep: Bool) {
@@ -309,6 +352,9 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
     @objc private func handleSystemWake() {
         localNetworkPermissionAlertGate.reset()
         setSystemAsleep(false)
+        Task { @MainActor in
+            MacSensorsManager.shared.handleSystemDidWake()
+        }
         handleResume()
         // Re-evaluate SSID after wake (WiFi may reconnect)
         if ProStatusCache.shared.isPro && PreferencesManager.shared.networkAutoSwitchEnabled {
@@ -504,10 +550,16 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
             do {
                 try await homeAssistantPlatform?.connect()
                 StartupLogger.log("Connected to Home Assistant")
-                await MainActor.run { isConnectingToHA = false }
+                await MainActor.run {
+                    isConnectingToHA = false
+                    MacSensorsManager.shared.retryHomeAssistantSync()
+                }
             } catch {
                 StartupLogger.error("Failed to connect to Home Assistant: \(error)")
-                await MainActor.run { isConnectingToHA = false }
+                await MainActor.run {
+                    isConnectingToHA = false
+                    MacSensorsManager.shared.retryHomeAssistantSync()
+                }
                 // Errors are already logged above – no popup needed, the app auto-reconnects
             }
         }
@@ -997,6 +1049,23 @@ public class MacOSController: NSObject, iOS2Mac, NSMenuDelegate, PlatformPickerD
     }
 
     private func addFooterItems(disableSettings: Bool = false) {
+        let isSharingMacStatus = MainActor.assumeIsolated { MacSensorsManager.shared.isSharing }
+        lastMacSensorsSharing = isSharingMacStatus
+        if isSharingMacStatus {
+            let sharingIcon = PhosphorIcon.fill("laptop")
+            let sharingItem = menuBuilder.createActionItem(
+                title: String(localized: "menu.sharing_mac_status", defaultValue: "Sharing Mac status with your home", bundle: .macOSBridge),
+                icon: sharingIcon
+            ) {
+                Task { @MainActor in
+                    MacSensorsManager.shared.setSharing(false)
+                }
+            }
+            sharingItem.toolTip = String(localized: "menu.sharing_mac_status.stop_tooltip", defaultValue: "Click to stop sharing sensors. Turn it on again in Settings → Sensors.", bundle: .macOSBridge)
+            mainMenu.addItem(sharingItem)
+            mainMenu.addItem(NSMenuItem.separator())
+        }
+
         if let data = currentMenuData, data.homes.count > 1 {
             addHomeSelector(homes: data.homes, selectedId: data.selectedHomeId)
         }

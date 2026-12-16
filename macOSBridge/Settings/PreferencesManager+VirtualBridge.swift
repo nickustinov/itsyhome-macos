@@ -2,18 +2,21 @@
 //  PreferencesManager+VirtualBridge.swift
 //  macOSBridge
 //
-//  Settings for the virtual HomeKit bridge: the master enable flag and the
-//  persisted setup code shown to the user for pairing.
+//  Settings for sharing sensors with the home: the switch, and the persisted
+//  HomeKit setup code shown to the user for pairing.
 //
 import Foundation
 
 extension PreferencesManager {
-    private static let virtualBridgeEnabledKey = "virtualBridgeEnabled"
+    /// Named after the HomeKit bridge, which is all it turned on before 4.0.0.
+    private static let sensorSharingEnabledKey = "virtualBridgeEnabled"
     private static let virtualBridgeSetupCodeKey = "virtualBridgeSetupCode"
 
-    var virtualBridgeEnabled: Bool {
-        get { defaults.bool(forKey: Self.virtualBridgeEnabledKey) }
-        set { defaults.set(newValue, forKey: Self.virtualBridgeEnabledKey); postNotification() }
+    /// The switch on Settings → Sensors, for everything this Mac shares: the
+    /// Mac's own sensors, and virtual sensors in Apple Home.
+    var sensorSharingEnabled: Bool {
+        get { defaults.bool(forKey: Self.sensorSharingEnabledKey) }
+        set { defaults.set(newValue, forKey: Self.sensorSharingEnabledKey); postNotification() }
     }
 
     /// Stable HomeKit setup code in XXX-XX-XXX form, generated once and persisted.

@@ -19,6 +19,7 @@ import os.log
 actor FilePairingStore: PairingStore {
 
     private let fileURL: URL
+    private let onChange: @Sendable () -> Void
     private var pairings: [String: Data]
     private let logger = os.Logger(subsystem: "com.nickustinov.itsyhome.macOSBridge", category: "HAP")
 
@@ -26,8 +27,10 @@ actor FilePairingStore: PairingStore {
     /// `var isPaired: Bool { get async }` via actor isolation.
     var isPaired: Bool { !pairings.isEmpty }
 
-    init(fileURL: URL) {
+    /// - Parameter onChange: called after pairing and unpairing, once saved.
+    init(fileURL: URL, onChange: @escaping @Sendable () -> Void) {
         self.fileURL = fileURL
+        self.onChange = onChange
         if let data = try? Data(contentsOf: fileURL),
            let decoded = try? JSONDecoder().decode([String: Data].self, from: data) {
             self.pairings = decoded
@@ -60,5 +63,6 @@ actor FilePairingStore: PairingStore {
         } catch {
             logger.error("FilePairingStore persist failed: \(error.localizedDescription, privacy: .public)")
         }
+        onChange()
     }
 }

@@ -17,6 +17,7 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate {
 
     private let splitViewController = SettingsSplitViewController()
     private var navigationButtons: NSToolbarItemGroup?
+    private var promptTracker = SystemPromptTracker(ownBundleId: Bundle.main.bundleIdentifier)
 
     /// For changing Apple Home's groups.
     weak var homeKitBridge: Mac2iOS?
@@ -46,6 +47,13 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate {
 
         splitViewController.onNavigate = { [weak self] in self?.updateToolbar(for: $0) }
         updateToolbar(for: splitViewController.history)
+
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(appActivated(_:)),
+            name: NSWorkspace.didActivateApplicationNotification,
+            object: nil
+        )
     }
 
     required init?(coder: NSCoder) {
@@ -63,12 +71,21 @@ class SettingsWindowController: NSWindowController, NSToolbarDelegate {
     }
 
     override func showWindow(_ sender: Any?) {
-        guard let window = window else { return }
+        window?.center()
+        bringToFront()
+    }
 
-        window.center()
-        window.orderFrontRegardless()
-        window.makeKey()
+    private func bringToFront() {
+        window?.orderFrontRegardless()
+        window?.makeKey()
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc private func appActivated(_ notification: Notification) {
+        let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+        if promptTracker.appActivated(app?.bundleIdentifier), window?.isVisible == true {
+            bringToFront()
+        }
     }
 
     func open(_ section: SettingsSection) {

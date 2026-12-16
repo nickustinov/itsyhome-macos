@@ -107,9 +107,13 @@ final class VirtualDeviceStore {
     }
 
     /// Monotonic aid counter persisted separately so removed aids are never reused.
+    /// Skips the reserved Mac sensor AID range.
     private func nextAid() -> UInt64 {
         let stored = UInt64(defaults.integer(forKey: Self.nextAidKey))
-        let aid = max(stored, 2)
+        var aid = max(stored, 2)
+        if MacSensorKind.reservedAIDRange.contains(aid) {
+            aid = MacSensorKind.reservedAIDRange.upperBound + 1
+        }
         defaults.set(Int(aid + 1), forKey: Self.nextAidKey)
         return aid
     }

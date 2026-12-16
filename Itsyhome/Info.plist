@@ -47,6 +47,8 @@
 	<string>Itsyhome uses your location to detect your WiFi network and automatically switch between homes or servers.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Itsyhome needs microphone access to talk through your camera.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Itsyhome checks whether another app is using your camera so your smart home can react. It never records or captures video.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

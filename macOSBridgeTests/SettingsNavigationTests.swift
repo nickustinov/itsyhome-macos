@@ -68,14 +68,7 @@ final class SettingsSectionTests: XCTestCase {
         let sections = SettingsSection.groups(for: .homeKit).flatMap { $0 }
 
         XCTAssertFalse(sections.contains(.homeAssistant))
-        XCTAssertTrue(sections.contains(.homeKitBridge))
-    }
-
-    func testHomeAssistantHidesTheHomeKitBridge() {
-        let sections = SettingsSection.groups(for: .homeAssistant).flatMap { $0 }
-
-        XCTAssertTrue(sections.contains(.homeAssistant))
-        XCTAssertFalse(sections.contains(.homeKitBridge))
+        XCTAssertTrue(sections.contains(.sensors))
     }
 
     /// Setup, then what you see, then integrations, then the rest.
@@ -83,7 +76,7 @@ final class SettingsSectionTests: XCTestCase {
         XCTAssertEqual(SettingsSection.groups(for: .homeAssistant), [
             [.general, .homeAssistant, .networks],
             [.accessories, .menu, .cameras],
-            [.deeplinks, .webhooks],
+            [.sensors, .deeplinks, .webhooks],
             [.itsyhomeIOS, .itsytv, .about]
         ])
     }

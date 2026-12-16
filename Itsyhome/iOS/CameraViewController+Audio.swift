@@ -69,6 +69,7 @@ extension CameraViewController {
         talkButton.isHidden = speakerControl == nil
 
         isTalking = false
+        NotificationCenter.default.post(name: .cameraTalkBackDidChange, object: nil, userInfo: ["isTalking": false])
         updateTalkButtonState()
     }
 
@@ -146,6 +147,7 @@ extension CameraViewController {
                     DispatchQueue.main.async {
                         guard error == nil else { return }
                         self?.isTalking = true
+                        NotificationCenter.default.post(name: .cameraTalkBackDidChange, object: nil, userInfo: ["isTalking": true])
                         self?.updateTalkButtonState()
                     }
                 }
@@ -156,6 +158,7 @@ extension CameraViewController {
                 DispatchQueue.main.async {
                     guard error == nil else { return }
                     self?.isTalking = false
+                    NotificationCenter.default.post(name: .cameraTalkBackDidChange, object: nil, userInfo: ["isTalking": false])
                     self?.updateTalkButtonState()
                 }
             }
@@ -167,6 +170,7 @@ extension CameraViewController {
         speakerControl = nil
         isMuted = false
         isTalking = false
+        NotificationCenter.default.post(name: .cameraTalkBackDidChange, object: nil, userInfo: ["isTalking": false])
         audioControlsStack.isHidden = true
     }
 

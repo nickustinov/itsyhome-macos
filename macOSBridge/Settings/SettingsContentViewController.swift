@@ -93,7 +93,7 @@ final class SettingsContentViewController: NSViewController {
         case .menu: return MenuSection()
         case .deeplinks: return DeeplinksSection()
         case .webhooks: return WebhooksSection()
-        case .homeKitBridge: return HomeKitBridgeSection()
+        case .sensors: return SensorsSection()
         case .itsyhomeIOS: return ItsyhomeIOSSection()
         case .itsytv: return ItsytvSection()
         case .about: return AboutSection()

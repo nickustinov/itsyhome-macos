@@ -2,11 +2,13 @@
 //  VirtualBridgeService.swift
 //  macOSBridge
 //
-//  Publishes the VirtualDeviceStore's devices over HAP (acumen-dev/hap-swift)
-//  as bridged accessories. State is driven by webhooks/rules via setState; the
-//  identity triad (deviceID, identity, pairings) persists so pairings survive
-//  restarts. See docs/superpowers/specs/2026-06-08-virtual-device-framework-design.md.
+//  Publishes the VirtualDeviceStore's devices and enabled Mac sensors over HAP
+//  (hap-swift) as bridged accessories. Persists the identity triad (deviceID,
+//  identity, pairings) plus HAP configuration number (c#) and hardware UUID
+//  (IOPlatformUUID) so pairings survive restarts, already-paired homes discover
+//  added sensors, and Migration Assistant copies never impersonate the old Mac.
 //
+
 import Foundation
 import HAPCore
 import HAPSwift
@@ -17,11 +19,6 @@ import os.log
 // `HAPCore.AccessoryInfo` to disambiguate.
 private typealias HAPInfo = HAPCore.AccessoryInfo
 
-// Main-actor-confined: all mutable state (`bridge`, `service`, `started`,
-// `stateIIDs`, `status`) is touched only from the main actor, so interleaved
-// start/stop/addDevice/setState calls cannot race. The sync entry points the UI
-// and MacOSController call without `await` (`startIfEnabled`, `setupCode`,
-// `status`) are `nonisolated` so non-main-actor callers still reach them.
 @MainActor
 final class VirtualBridgeService {
 
@@ -34,7 +31,7 @@ final class VirtualBridgeService {
     /// can match the scanned code to this bridge.
     static let setupID = "ACMN"
 
-    enum Status: Equatable { case stopped, running, error(String) }
+    enum Status: Equatable { case stopped, starting, running, error(String) }
     private(set) var status: Status = .stopped {
         didSet { NotificationCenter.default.post(name: Self.statusChangedNotification, object: nil) }
     }
@@ -42,8 +39,6 @@ final class VirtualBridgeService {
     private let logger = os.Logger(subsystem: "com.nickustinov.itsyhome.macOSBridge", category: "HAP")
     private let store: VirtualDeviceStore
 
-    // A fresh bridge is built per start() so enable/disable cycles never collide
-    // on already-registered accessory IDs.
     private var bridge: HAPBridge?
     private var service: AppleHAPService?
     private var started = false
@@ -51,59 +46,122 @@ final class VirtualBridgeService {
     /// aid -> resolved detected-characteristic iid (filled after addAccessory).
     private var stateIIDs: [UInt64: UInt64] = [:]
 
+    /// Currently desired Mac sensors & their latest state.
+    private var enabledMacSensors: Set<MacSensorKind> = []
+    private var macSensorStates = MacSensorSnapshot()
+    private var publishedMacSensors: Set<MacSensorKind> = []
+
     private init(store: VirtualDeviceStore = .shared) {
         self.store = store
     }
 
+    /// Friendly Mac-specific bridge name so multiple Macs in one home are distinct.
+    nonisolated static var bridgeDisplayName: String {
+        "Itsyhome – \(MacDeviceIdentity.computerName)"
+    }
+
     /// The user-facing setup code (XXX-XX-XXX), persisted; shown in Settings.
-    /// `nonisolated`: only reads PreferencesManager, so the UI reads it directly.
     nonisolated var setupCode: String { PreferencesManager.shared.virtualBridgeSetupCode }
+
+    /// Whether any accessory (virtual device or enabled Mac sensor) is configured.
+    private var hasAnyConfiguredAccessory: Bool {
+        !store.devices.isEmpty || !enabledMacSensors.isEmpty
+    }
+
+    /// Whether the bridge has at least one saved HomeKit pairing on disk.
+    nonisolated var isPaired: Bool {
+        let url = Self.supportDir().appendingPathComponent("pairings.json")
+        guard let data = try? Data(contentsOf: url),
+              let json = try? JSONSerialization.jsonObject(with: data) else {
+            return false
+        }
+        if let arr = json as? [Any] { return !arr.isEmpty }
+        if let dict = json as? [String: Any] { return !dict.isEmpty }
+        return false
+    }
 
     // MARK: Lifecycle
 
-    /// Start only when the user enabled the bridge, Pro is active, and we are in
-    /// HomeKit mode. The virtual sensors depend on the Apple Home -> HomeKit
-    /// notify -> ItsyHome round-trip, which does not exist in Home Assistant
-    /// mode, so the bridge is HomeKit-only. `nonisolated` so the sync callers
-    /// (MacOSController, ProManager, the Settings toggle) reach it without await.
+    /// Start only when the user shares sensors, Pro is active, and we are in
+    /// HomeKit mode.
     nonisolated func startIfEnabled() {
         guard PlatformManager.shared.selectedPlatform == .homeKit,
               ProStatusCache.shared.isPro,
-              PreferencesManager.shared.virtualBridgeEnabled else { return }
+              PreferencesManager.shared.sensorSharingEnabled else { return }
         Task { await start() }
     }
 
-    /// Publish all current devices and start advertising. Idempotent. No-op if
-    /// the store is empty (an accessory-less bridge is pointless) - publishing
-    /// begins when the first device is added via `addDevice`.
+    /// Publish all current devices + enabled Mac sensors and start advertising.
+    /// Idempotent. No-op if nothing is configured to publish.
     func start() async {
         guard !started else { return }
-        guard !store.devices.isEmpty else { return }
+        if ProStatusCache.shared.isPro && PlatformManager.shared.selectedPlatform == .homeKit {
+            enabledMacSensors = PreferencesManager.shared.enabledMacSensors
+        }
+        guard hasAnyConfiguredAccessory else { return }
         started = true
+        status = .starting
 
+        Self.resetIfMigratedToDifferentMac(logger: logger)
+
+        let deviceID = Self.stableDeviceID()
+        let serialSuffix = deviceID.replacingOccurrences(of: ":", with: "")
         let bridge = HAPBridge(info: HAPInfo(
-            name: "Itsyhome Bridge", manufacturer: "Itsyhome",
-            model: "VirtualBridge", serialNumber: "VB-0001", firmwareRevision: "1.0"))
+            name: Self.bridgeDisplayName,
+            manufacturer: "Itsyhome",
+            model: "VirtualBridge",
+            serialNumber: "IH-\(serialSuffix)",
+            firmwareRevision: "2.0"
+        ))
         self.bridge = bridge
 
+        let savedConfig = Self.loadConfigurationNumber()
+        await bridge.restoreConfigurationNumber(savedConfig)
+        await bridge.addAccessoryChangeHandler { newConfigNumber in
+            Self.saveConfigurationNumber(newConfigNumber)
+        }
+
         do {
+            let previousLayout = Self.loadPublishedLayoutSignature()
+            let nextLayout = currentLayoutSignature()
+
+            await bridge.beginBatchUpdate()
             for device in store.devices { await publish(device, on: bridge) }
+            publishedMacSensors.removeAll()
+            for kind in MacSensorKind.allCases where enabledMacSensors.contains(kind) {
+                await publishMacSensor(kind, on: bridge)
+            }
+            if previousLayout == nil || previousLayout == nextLayout {
+                // Keep saved c# intact when relaunching with the exact same accessories.
+                await bridge.endBatchUpdate()
+                await bridge.restoreConfigurationNumber(savedConfig)
+            } else {
+                // Accessories changed while stopped – bump c# so paired hubs re-fetch /accessories.
+                await bridge.endBatchUpdate()
+            }
+            Self.savePublishedLayoutSignature(nextLayout)
 
             let service = AppleHAPService(
                 bridge: bridge,
                 setupCode: setupCode,
-                deviceID: Self.stableDeviceID(),
+                deviceID: deviceID,
                 setupID: Self.setupID,
                 identity: Self.stableIdentity(),
-                pairingStore: FilePairingStore(fileURL: Self.supportDir().appendingPathComponent("pairings.json")))
+                pairingStore: FilePairingStore(fileURL: Self.supportDir().appendingPathComponent("pairings.json")) {
+                    Task { @MainActor in
+                        NotificationCenter.default.post(name: Self.statusChangedNotification, object: nil)
+                    }
+                }
+            )
             self.service = service
             try await service.start()
             status = .running
-            logger.info("HAP bridge started, \(self.store.devices.count) device(s)")
+            logger.info("HAP bridge started, \(self.store.devices.count) virtual device(s), \(self.publishedMacSensors.count) Mac sensor(s)")
         } catch {
             started = false
             self.bridge = nil
             self.service = nil
+            publishedMacSensors.removeAll()
             status = .error(error.localizedDescription)
             logger.error("HAP bridge failed to start: \(error.localizedDescription)")
         }
@@ -114,38 +172,37 @@ final class VirtualBridgeService {
         service = nil
         bridge = nil
         stateIIDs.removeAll()
+        publishedMacSensors.removeAll()
         started = false
         status = .stopped
     }
 
-    /// Add a device live (or boot the bridge if this is the first one).
+    /// Add a user virtual device live (or boot the bridge if this is the first accessory).
     func addDevice(_ device: VirtualDevice) async {
-        guard started, let bridge else { await start(); return }
+        guard started, let bridge else { startIfEnabled(); return }
         await publish(device, on: bridge)
+        Self.savePublishedLayoutSignature(currentLayoutSignature())
     }
 
     func removeDevice(aid: UInt64) async {
         guard let bridge else { return }
-        await bridge.removeAccessory(aid: aid)   // triggers re-advertise via change handler
+        await bridge.removeAccessory(aid: aid)
         stateIIDs[aid] = nil
-        // The caller has already updated the store. An accessory-less bridge is
-        // pointless (start() refuses to boot one), so removing the last device
-        // stops the bridge; adding one again restarts it via addDevice().
-        if store.devices.isEmpty { await stop() }
+        Self.savePublishedLayoutSignature(currentLayoutSignature())
+        if !hasAnyConfiguredAccessory { await stop() }
     }
 
-    /// Re-publish a device after an edit (name/type/role changed): remove the
-    /// old accessory at its aid and add it back with the same aid.
+    /// Re-publish a device after an edit (name/type/role changed).
     func updateDevice(_ device: VirtualDevice) async {
         guard started, let bridge else { return }
         await bridge.removeAccessory(aid: device.aid)
         stateIIDs[device.aid] = nil
         await publish(device, on: bridge)
+        Self.savePublishedLayoutSignature(currentLayoutSignature())
     }
 
-    /// Full reset: stop, wipe the persisted identity triad + setup code, then
-    /// start fresh so the bridge advertises as a brand-new, unpaired accessory.
-    /// The user then removes the stale tile in Apple Home and re-adds it.
+    /// Full reset: stop, wipe the persisted identity triad + setup code + c#,
+    /// then start fresh so the bridge advertises as a brand-new, unpaired accessory.
     func resetPairing() async {
         await stop()
         Self.deletePersistentState()
@@ -153,10 +210,68 @@ final class VirtualBridgeService {
         await start()
     }
 
-    // MARK: State
+    // MARK: Mac sensors
 
-    /// Push a device's state outward to Apple Home. The store is updated by the
-    /// caller (ActionEngine); this only mirrors it onto HAP.
+    /// Synchronize which Mac sensor accessories are published on the bridge.
+    /// Each sensor has its own reserved AID, so toggling one never touches the others.
+    func syncMacSensors(enabled: Set<MacSensorKind>, states: MacSensorSnapshot) async {
+        enabledMacSensors = enabled
+        macSensorStates = states
+
+        // Not sharing: the bridge is stopping, and its accessories must stay
+        // on it, or Apple Home forgets their rooms and automations
+        guard PlatformManager.shared.selectedPlatform == .homeKit,
+              ProStatusCache.shared.isPro,
+              PreferencesManager.shared.sensorSharingEnabled else {
+            return
+        }
+
+        if !started {
+            if hasAnyConfiguredAccessory {
+                await start()
+            }
+            return
+        }
+
+        guard let bridge else { return }
+
+        let toRemove = publishedMacSensors.subtracting(enabled)
+        let toAdd = enabled.subtracting(publishedMacSensors)
+
+        if !toRemove.isEmpty || !toAdd.isEmpty {
+            await bridge.beginBatchUpdate()
+            for kind in toRemove {
+                await bridge.removeAccessory(aid: kind.hapAID)
+                stateIIDs[kind.hapAID] = nil
+                publishedMacSensors.remove(kind)
+            }
+            for kind in MacSensorKind.allCases where toAdd.contains(kind) {
+                await publishMacSensor(kind, on: bridge)
+            }
+            await bridge.endBatchUpdate()
+            Self.savePublishedLayoutSignature(currentLayoutSignature())
+        }
+
+        // Sensors that were published already can have a new state too, such as
+        // after a change of the idle time
+        for kind in publishedMacSensors {
+            await setMacSensorState(kind, on: macSensorStates[kind])
+        }
+
+        if !hasAnyConfiguredAccessory {
+            await stop()
+        }
+    }
+
+    /// Push a single Mac sensor's state outward to Apple Home.
+    func setMacSensorState(_ kind: MacSensorKind, on: Bool) async {
+        macSensorStates[kind] = on
+        guard let bridge, let iid = stateIIDs[kind.hapAID] else { return }
+        await bridge.updateCharacteristic(aid: kind.hapAID, iid: iid, value: .uint8(on ? 1 : 0))
+    }
+
+    // MARK: State (virtual devices)
+
     func setState(aid: UInt64, on: Bool) async {
         guard let bridge, let iid = stateIIDs[aid] else { return }
         await bridge.updateCharacteristic(aid: aid, iid: iid, value: .uint8(on ? 1 : 0))
@@ -179,8 +294,29 @@ final class VirtualBridgeService {
         }
     }
 
+    private func publishMacSensor(_ kind: MacSensorKind, on bridge: HAPBridge) async {
+        let macName = MacDeviceIdentity.computerName
+        let deviceSuffix = Self.stableDeviceID().replacingOccurrences(of: ":", with: "")
+        let info = HAPInfo(
+            name: kind.homeKitAccessoryName(macName: macName),
+            manufacturer: "Itsyhome",
+            model: "MacSensor-\(kind.rawValue)",
+            serialNumber: "MS-\(deviceSuffix)-\(kind.rawValue)",
+            firmwareRevision: "1.0"
+        )
+        let aid = await bridge.addAccessory(
+            info: info,
+            services: [VirtualSensorType.occupancy.makeHAPService(startIID: 2)],
+            aid: kind.hapAID
+        )
+        publishedMacSensors.insert(kind)
+        if let iid = await Self.detectedIID(in: bridge, aid: aid, type: .occupancy) {
+            stateIIDs[aid] = iid
+            await bridge.updateCharacteristic(aid: aid, iid: iid, value: .uint8(macSensorStates[kind] ? 1 : 0))
+        }
+    }
+
     /// Find the detected-characteristic IID after addAccessory renumbers IIDs.
-    /// Exposed (static) for testing.
     static func detectedIID(in bridge: HAPBridge, aid: UInt64, type: VirtualSensorType) async -> UInt64? {
         for acc in await bridge.accessoryDatabase() where acc.aid == aid {
             for svc in acc.services {
@@ -192,7 +328,49 @@ final class VirtualBridgeService {
         return nil
     }
 
-    // MARK: Persistence (identity triad)
+    private func currentLayoutSignature() -> String {
+        let vds = store.devices
+            .sorted { $0.aid < $1.aid }
+            .map { "\($0.aid):\($0.name):\($0.type.rawValue)" }
+            .joined(separator: ",")
+        let ms = enabledMacSensors
+            .map(\.rawValue)
+            .sorted()
+            .joined(separator: ",")
+        return "v=2|vd=[\(vds)]|ms=[\(ms)]"
+    }
+
+    // MARK: Migration Assistant guard
+
+    /// Pure decision helper (unit-tested): returns true only when a persisted
+    /// hardware UUID exists and does not match the current Mac's hardware UUID.
+    nonisolated static func shouldResetForHardwareChange(storedHardwareUUID: String?, currentHardwareUUID: String?) -> Bool {
+        guard let stored = storedHardwareUUID, !stored.isEmpty,
+              let current = currentHardwareUUID, !current.isEmpty else {
+            return false
+        }
+        return stored != current
+    }
+
+    private static func resetIfMigratedToDifferentMac(logger: os.Logger) {
+        let dir = supportDir()
+        let hwURL = dir.appendingPathComponent("hardwareUUID")
+        let deviceIDURL = dir.appendingPathComponent("deviceID")
+        let currentHW = MacDeviceIdentity.hardwareUUID
+        let storedHW = (try? Data(contentsOf: hwURL)).flatMap { String(data: $0, encoding: .utf8) }
+
+        if shouldResetForHardwareChange(storedHardwareUUID: storedHW, currentHardwareUUID: currentHW) {
+            logger.warning("Hardware UUID changed (Migration Assistant) – resetting HAP bridge identity")
+            deletePersistentState()
+            PreferencesManager.shared.resetVirtualBridgeSetupCode()
+        }
+
+        if let currentHW, (storedHW != currentHW || !FileManager.default.fileExists(atPath: deviceIDURL.path)) {
+            try? Data(currentHW.utf8).write(to: hwURL, options: .atomic)
+        }
+    }
+
+    // MARK: Persistence (identity triad + c# + layout signature)
 
     private static func stableDeviceID() -> String {
         let url = supportDir().appendingPathComponent("deviceID")
@@ -212,15 +390,45 @@ final class VirtualBridgeService {
         return identity
     }
 
+    private static func loadConfigurationNumber() -> Int {
+        let url = supportDir().appendingPathComponent("configNumber")
+        if let data = try? Data(contentsOf: url),
+           let str = String(data: data, encoding: .utf8),
+           let num = Int(str.trimmingCharacters(in: .whitespacesAndNewlines)),
+           num >= 1 {
+            return num
+        }
+        return 1
+    }
+
+    private nonisolated static func saveConfigurationNumber(_ n: Int) {
+        let url = supportDir().appendingPathComponent("configNumber")
+        try? Data("\(max(1, n))".utf8).write(to: url, options: .atomic)
+    }
+
+    private static func loadPublishedLayoutSignature() -> String? {
+        let url = supportDir().appendingPathComponent("layoutSignature")
+        guard let data = try? Data(contentsOf: url),
+              let str = String(data: data, encoding: .utf8), !str.isEmpty else {
+            return nil
+        }
+        return str
+    }
+
+    private static func savePublishedLayoutSignature(_ signature: String) {
+        let url = supportDir().appendingPathComponent("layoutSignature")
+        try? Data(signature.utf8).write(to: url, options: .atomic)
+    }
+
     private static func deletePersistentState() {
         HAPIdentityKeychain.delete()
         let dir = supportDir()
-        for name in ["deviceID", "pairings.json"] {
+        for name in ["deviceID", "pairings.json", "configNumber", "layoutSignature", "hardwareUUID"] {
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
         }
     }
 
-    private static func supportDir() -> URL {
+    private nonisolated static func supportDir() -> URL {
         let base = (try? FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask,
             appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory

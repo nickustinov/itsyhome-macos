@@ -774,6 +774,7 @@ public extension Notification.Name {
     static let requestCloseCameraWindow = Notification.Name("com.itsyhome.requestCloseCameraWindow")
     static let requestSetCameraWindowHidden = Notification.Name("com.itsyhome.requestSetCameraWindowHidden")
     static let autoOpenCamera = Notification.Name("com.itsyhome.autoOpenCamera")
+    static let cameraTalkBackDidChange = Notification.Name("com.itsyhome.cameraTalkBackDidChange")
 }
 
 // MARK: - String UUID conversion

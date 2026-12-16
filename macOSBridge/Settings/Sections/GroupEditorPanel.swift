@@ -63,28 +63,9 @@ final class GroupEditorPanel: SettingsPane, NSTextFieldDelegate {
     }
 
     /// The sheet to show the editor in. The device list takes the height that
-    /// is left, so on a small screen the buttons stay in view.
+    /// is left.
     func makeSheet() -> NSWindow {
-        let sheet = NSWindow(contentRect: .zero, styleMask: [.titled, .resizable], backing: .buffered, defer: true)
-        sheet.isReleasedWhenClosed = false
-        sheet.title = title
-
-        let content = NSView()
-        translatesAutoresizingMaskIntoConstraints = false
-        content.addSubview(self)
-        let inset = SettingsStyle.paneInset
-        NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: Self.width - 2 * inset),
-            topAnchor.constraint(equalTo: content.topAnchor, constant: inset),
-            leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: inset),
-            trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -inset),
-            bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -inset)
-        ])
-        sheet.contentView = content
-
-        let height = content.fittingSize.height
-        let available = (NSScreen.main?.visibleFrame.height ?? height) - 2 * inset
-        sheet.setContentSize(NSSize(width: Self.width, height: min(height, available)))
+        let sheet = makeSheet(title: title, width: Self.width, isResizable: true)
         sheet.initialFirstResponder = canChangeGroup ? nameField : deviceList.searchField
         return sheet
     }
@@ -94,9 +75,7 @@ final class GroupEditorPanel: SettingsPane, NSTextFieldDelegate {
     private func setupContent() {
         stackView.distribution = .fill
 
-        let titleLabel = createLabel(title)
-        titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
-        stackView.addArrangedSubview(titleLabel)
+        addSheetTitle(title)
 
         if isHomeKitGroup {
             addCard([noteRow(homeKitNote)])
@@ -173,12 +152,7 @@ final class GroupEditorPanel: SettingsPane, NSTextFieldDelegate {
         if existingGroup != nil, canChangeGroup {
             let deleteButton = button(String(localized: "common.delete", defaultValue: "Delete", bundle: .macOSBridge), action: #selector(deleteTapped))
             deleteButton.hasDestructiveAction = true
-            deleteButton.translatesAutoresizingMaskIntoConstraints = false
-            buttons.addSubview(deleteButton)
-            NSLayoutConstraint.activate([
-                deleteButton.leadingAnchor.constraint(equalTo: buttons.leadingAnchor),
-                deleteButton.centerYAnchor.constraint(equalTo: buttons.centerYAnchor)
-            ])
+            addLeadingButton(deleteButton, to: buttons)
         }
     }
 
@@ -230,13 +204,8 @@ final class GroupEditorPanel: SettingsPane, NSTextFieldDelegate {
 
     // MARK: - Buttons
 
-    private func close(_ response: NSApplication.ModalResponse) {
-        guard let sheet = window else { return }
-        sheet.sheetParent?.endSheet(sheet, returnCode: response)
-    }
-
     @objc private func cancelTapped() {
-        close(.cancel)
+        closeSheet(.cancel)
     }
 
     @objc private func deleteTapped() {
@@ -260,7 +229,7 @@ final class GroupEditorPanel: SettingsPane, NSTextFieldDelegate {
         case .alertThirdButtonReturn: onHide?(group)
         default: return
         }
-        close(.OK)
+        closeSheet(.OK)
     }
 
     @objc private func saveTapped() {
@@ -277,6 +246,6 @@ final class GroupEditorPanel: SettingsPane, NSTextFieldDelegate {
         }
         group.isHomeKit = isHomeKitGroup || createsInHome
         onSave?(group)
-        close(.OK)
+        closeSheet(.OK)
     }
 }

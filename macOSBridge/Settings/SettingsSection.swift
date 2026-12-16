@@ -14,7 +14,7 @@ enum SettingsSection: CaseIterable {
     case accessories
     case menu
     case cameras
-    case homeKitBridge
+    case sensors
     case deeplinks
     case webhooks
     case itsyhomeIOS
@@ -31,7 +31,7 @@ enum SettingsSection: CaseIterable {
         case .menu: return String(localized: "settings.menu.title", defaultValue: "Menu", bundle: .macOSBridge)
         case .deeplinks: return String(localized: "settings.deeplinks.title", defaultValue: "Deeplinks", bundle: .macOSBridge)
         case .webhooks: return String(localized: "settings.webhooks.title", defaultValue: "Webhooks/CLI", bundle: .macOSBridge)
-        case .homeKitBridge: return String(localized: "settings.homekit_bridge.title", defaultValue: "HomeKit bridge", bundle: .macOSBridge)
+        case .sensors: return String(localized: "settings.sensors.title", defaultValue: "Sensors", bundle: .macOSBridge)
         case .itsyhomeIOS: return String(localized: "settings.itsyhome_ios.section_title", defaultValue: "Itsyhome for iOS", bundle: .macOSBridge)
         case .itsytv: return String(localized: "settings.itsytv.title", defaultValue: "Apple TV remote", bundle: .macOSBridge)
         case .about: return String(localized: "settings.about.title", defaultValue: "About", bundle: .macOSBridge)
@@ -59,7 +59,7 @@ enum SettingsSection: CaseIterable {
         case .menu: return "sliders-horizontal"
         case .deeplinks: return "link"
         case .webhooks: return "globe"
-        case .homeKitBridge: return "bridge"
+        case .sensors: return "broadcast"
         case .itsyhomeIOS: return "device-mobile"
         case .itsytv: return nil
         case .about: return "info"
@@ -75,13 +75,13 @@ enum SettingsSection: CaseIterable {
         case .networks, .itsyhomeIOS: return .systemBlue
         case .deeplinks: return .systemIndigo
         case .webhooks, .itsytv: return .black
-        case .homeKitBridge: return .systemPurple
+        case .sensors: return .systemPurple
         }
     }
 
     var isProFeature: Bool {
         switch self {
-        case .cameras, .networks, .deeplinks, .webhooks, .itsyhomeIOS, .homeKitBridge: return true
+        case .cameras, .networks, .deeplinks, .webhooks, .itsyhomeIOS, .sensors: return true
         default: return false
         }
     }
@@ -90,11 +90,6 @@ enum SettingsSection: CaseIterable {
         switch self {
         case .homeAssistant:
             return platform == .homeAssistant
-        case .homeKitBridge:
-            // Virtual sensors and the automations that drive them depend on
-            // the Apple Home -> HomeKit notify -> ItsyHome round-trip, which
-            // does not exist in Home Assistant mode. HomeKit-only.
-            return platform == .homeKit
         default:
             return true
         }
@@ -106,7 +101,7 @@ enum SettingsSection: CaseIterable {
         let groups: [[SettingsSection]] = [
             [.general, .homeAssistant, .networks],
             [.accessories, .menu, .cameras],
-            [.homeKitBridge, .deeplinks, .webhooks],
+            [.sensors, .deeplinks, .webhooks],
             [.itsyhomeIOS, .itsytv, .about]
         ]
         return groups.map { $0.filter { $0.isAvailable(on: platform) } }
