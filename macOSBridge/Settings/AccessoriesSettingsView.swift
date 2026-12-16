@@ -184,7 +184,7 @@ class AccessoriesSettingsView: SettingsPane, HomeDataPane {
         }
 
         guard let window = self.window else { return }
-        window.beginSheet(editor.window!) { _ in }
+        window.beginSheet(editor.makeSheet())
     }
 
     // MARK: - Apple Home groups
