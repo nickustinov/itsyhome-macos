@@ -307,7 +307,7 @@ final class CopyableExample: NSStackView {
 
     /// Off while there's nothing to copy yet.
     var isCopyEnabled = true {
-        didSet { copyButton.isHidden = !isCopyEnabled }
+        didSet { copyButton.isEnabled = isCopyEnabled }
     }
 
     @objc private func copyText() {

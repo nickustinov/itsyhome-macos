@@ -23,6 +23,14 @@ class WebhooksSection: SettingsPane {
     /// changes, so every example below reflects the live endpoint.
     private var examples: [(example: CopyableExample, suffix: String)] = []
 
+    /// Everything below the switch.
+    private var cards: [SettingsCardView] = []
+
+    /// Whether what's below the switch can be used.
+    private var isActive: Bool {
+        ProStatusCache.shared.isPro && WebhookServer.isEnabled
+    }
+
     /// Menu sentinel for the "Custom…" item in the Bind picker.
     private static let customBindSentinel = "__custom__"
 
@@ -76,10 +84,10 @@ class WebhooksSection: SettingsPane {
         addServerCards()
 
         addHeader(String(localized: "settings.webhooks.control_actions", defaultValue: "Control actions (examples)", bundle: .macOSBridge))
-        addCard(actions.map(endpointRow))
+        cards.append(addCard(actions.map(endpointRow)))
 
         addHeader(String(localized: "settings.webhooks.query_endpoints", defaultValue: "Query endpoints", bundle: .macOSBridge))
-        addCard(readEndpoints.map(endpointRow))
+        cards.append(addCard(readEndpoints.map(endpointRow)))
     }
 
     /// Where the server is, then what it listens on.
@@ -94,7 +102,7 @@ class WebhooksSection: SettingsPane {
         bindPopup.action = #selector(bindPopupChanged)
         rebuildBindMenu()
 
-        addCard([
+        cards.append(addCard([
             SettingsRow(
                 title: String(localized: "settings.webhooks.status_label", defaultValue: "Status", bundle: .macOSBridge),
                 control: statusLabel
@@ -107,8 +115,8 @@ class WebhooksSection: SettingsPane {
                 title: String(localized: "settings.webhooks.url_format", defaultValue: "URL format", bundle: .macOSBridge),
                 control: SettingsRow.valueLabel("http://<ip>:<port>/<action>/<target>", monospaced: true)
             )
-        ])
-        addCard([
+        ]))
+        cards.append(addCard([
             fieldRow(
                 String(localized: "settings.webhooks.port_label", defaultValue: "Port", bundle: .macOSBridge),
                 field: portField,
@@ -122,7 +130,7 @@ class WebhooksSection: SettingsPane {
             ),
             // Applies both the port and the address
             SettingsRow(title: "", control: applyButton)
-        ])
+        ]))
     }
 
     private func endpointRow(name: String, path: String) -> SettingsRow {
@@ -149,13 +157,12 @@ class WebhooksSection: SettingsPane {
 
     private func updateUI() {
         let isPro = ProStatusCache.shared.isPro
-        let isEnabled = UserDefaults.standard.bool(forKey: WebhookServer.enabledKey)
 
         enableSwitch.isEnabled = isPro
-        enableSwitch.state = isEnabled ? .on : .off
+        enableSwitch.state = WebhookServer.isEnabled ? .on : .off
 
         // Ensure server is running if enabled
-        if isPro && isEnabled && WebhookServer.shared.state == .stopped {
+        if isActive && WebhookServer.shared.state == .stopped {
             WebhookServer.shared.start()
         }
 
@@ -183,6 +190,10 @@ class WebhooksSection: SettingsPane {
         addressExample.isCopyEnabled = isRunning
 
         refreshExampleURLs()
+        portField.isEnabled = isActive
+        bindPopup.isEnabled = isActive
+        examples.forEach { $0.example.isCopyEnabled = isActive }
+        cards.forEach { $0.isDimmed = !isActive }
         refreshApplyState()
     }
 
@@ -198,14 +209,11 @@ class WebhooksSection: SettingsPane {
     /// Enable Apply only when the persisted config differs from what the server
     /// is currently running (or when it errored, so the user can retry).
     private func refreshApplyState() {
-        let isPro = ProStatusCache.shared.isPro
-        let isEnabled = UserDefaults.standard.bool(forKey: WebhookServer.enabledKey)
         let server = WebhookServer.shared
         let changed = server.port != WebhookServer.configuredPort
             || server.bindAddress != WebhookServer.configuredBindAddress
         let errored: Bool = { if case .error = server.state { return true } else { return false } }()
-        bindPopup.isEnabled = isPro && isEnabled
-        applyButton.isEnabled = isPro && isEnabled && (changed || errored)
+        applyButton.isEnabled = isActive && (changed || errored)
     }
 
     /// Build the Bind picker from the addresses this Mac can actually bind to.
@@ -266,6 +274,7 @@ class WebhooksSection: SettingsPane {
         } else {
             WebhookServer.shared.stop()
         }
+        updateStatusDisplay()
     }
 
     @objc private func portChanged(_ sender: NSTextField) {

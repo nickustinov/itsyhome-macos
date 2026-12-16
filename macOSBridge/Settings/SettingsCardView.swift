@@ -46,6 +46,15 @@ final class SettingsCardView: CardBoxView {
 
     var rows: [NSView] { stackView.arrangedSubviews }
 
+    /// Greys out the rows, the ones set later too.
+    var isDimmed = false {
+        didSet { dimRows() }
+    }
+
+    private func dimRows() {
+        rows.forEach { ($0 as? SettingsRow)?.isDimmed = isDimmed }
+    }
+
     init(rows: [NSView]) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
@@ -76,6 +85,7 @@ final class SettingsCardView: CardBoxView {
             stackView.addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: stackView.widthAnchor).isActive = true
         }
+        dimRows()
     }
 
     override func layout() {

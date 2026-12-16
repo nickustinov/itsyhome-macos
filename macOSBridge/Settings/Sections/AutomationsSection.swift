@@ -12,8 +12,17 @@
 //
 import AppKit
 
-class AutomationsSection: SettingsPane, HomeDataPane {
+class AutomationsSection: SettingsPane, HomeDataPane, SensorsPart {
 
+    var isActive = SensorsSection.isActive {
+        didSet {
+            guard isActive != oldValue else { return }
+            cancelForm()
+            rebuildAutomationsList()
+        }
+    }
+
+    private var addAutomationButton: NSButton!
     private var automationsCard: SettingsCardView!
     private var listViews: [NSView] = []
 
@@ -77,8 +86,7 @@ class AutomationsSection: SettingsPane, HomeDataPane {
         ))
         automationsCard = addCard([])
         listViews.append(automationsCard)
-        let addAutomationButton = button(String(localized: "settings.automations.add_button", defaultValue: "Add automation", bundle: .macOSBridge), action: #selector(showAddForm))
-        addAutomationButton.isEnabled = ProStatusCache.shared.isPro
+        addAutomationButton = button(String(localized: "settings.automations.add_button", defaultValue: "Add automation", bundle: .macOSBridge), action: #selector(showAddForm))
         listViews.append(addButtons([addAutomationButton]))
 
         setupForm()
@@ -260,6 +268,8 @@ class AutomationsSection: SettingsPane, HomeDataPane {
     // MARK: - Automations list
 
     private func rebuildAutomationsList() {
+        addAutomationButton.isEnabled = isActive
+        automationsCard.isDimmed = !isActive
         automationStatusLabels.removeAll()
         let automations = AutomationStore.shared.automations
         automationsCard.setRows(automations.isEmpty
@@ -291,6 +301,9 @@ class AutomationsSection: SettingsPane, HomeDataPane {
             action: #selector(removeAutomation(_:)),
             id: automation.id
         )
+        for control in [toggle, edit, remove] as [NSControl] {
+            control.isEnabled = isActive
+        }
 
         let row = SettingsRow(
             title: automation.name,

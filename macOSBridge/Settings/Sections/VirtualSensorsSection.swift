@@ -9,10 +9,19 @@
 //
 import AppKit
 
-final class VirtualSensorsSection: SettingsPane {
+final class VirtualSensorsSection: SettingsPane, SensorsPart {
+
+    var isActive = SensorsSection.isActive {
+        didSet {
+            guard isActive != oldValue else { return }
+            cancelForm()
+            rebuildList()
+        }
+    }
 
     private var listViews: [NSView] = []
     private var listCard: SettingsCardView!
+    private(set) var addSensorButton: NSButton!
 
     // Inline add / edit form (replaces the list while open)
     private var formViews: [NSView] = []
@@ -53,8 +62,7 @@ final class VirtualSensorsSection: SettingsPane {
 
     private func setupContent() {
         listCard = SettingsCardView(rows: [])
-        let addSensorButton = button(String(localized: "settings.sensors.virtual_add", defaultValue: "Add sensor", bundle: .macOSBridge), action: #selector(showAddForm))
-        addSensorButton.isEnabled = ProStatusCache.shared.isPro
+        addSensorButton = button(String(localized: "settings.sensors.virtual_add", defaultValue: "Add sensor", bundle: .macOSBridge), action: #selector(showAddForm))
         listViews.append(addHeader(String(localized: "settings.sensors.virtual_header", defaultValue: "Virtual sensors", bundle: .macOSBridge)))
         addFullWidth(listCard)
         listViews.append(listCard)
@@ -117,6 +125,8 @@ final class VirtualSensorsSection: SettingsPane {
     // MARK: - List
 
     private func rebuildList() {
+        addSensorButton.isEnabled = isActive
+        listCard.isDimmed = !isActive
         let devices = VirtualDeviceStore.shared.devices
         listCard.setRows(devices.isEmpty
             ? [noteRow(String(localized: "settings.sensors.virtual_empty", defaultValue: "No virtual sensors yet.", bundle: .macOSBridge))]
@@ -139,6 +149,7 @@ final class VirtualSensorsSection: SettingsPane {
             action: #selector(removeDeviceAction(_:)),
             id: device.id
         )
+        [stateButton, edit, remove].forEach { $0.isEnabled = isActive }
         return SettingsRow(title: device.name, subtitle: displayName(device.type), control: SettingsRow.controls([stateButton, edit, remove]))
     }
 

@@ -12,13 +12,13 @@ class NetworksSection: SettingsPane, HomeDataPane {
 
     private let enableSwitch = NSSwitch()
     private let ssidLabel = SettingsRow.valueLabel()
-    private var currentNetworkCard: NSView!
-    private var permissionDeniedCard: NSView!
+    private(set) var currentNetworkCard: SettingsCardView!
+    private(set) var permissionDeniedCard: NSView!
     private var menuData: MenuData?
 
     // Rules list, replaced by the form while a rule is being added
-    private var rulesHeader: NSView!
-    private var rulesCard: SettingsCardView!
+    private(set) var rulesCard: SettingsCardView!
+    private(set) var addRuleButton: NSButton!
     private var addRuleButtons: NSView!
     private var formCard: NSView!
     private var formButtons: NSView!
@@ -100,11 +100,10 @@ class NetworksSection: SettingsPane, HomeDataPane {
             )
         ])
 
-        rulesHeader = addHeader(String(localized: "settings.networks.rules", defaultValue: "Rules", bundle: .macOSBridge))
+        addHeader(String(localized: "settings.networks.rules", defaultValue: "Rules", bundle: .macOSBridge))
         rulesCard = addCard([])
-        addRuleButtons = addButtons([
-            button(String(localized: "settings.networks.add_rule", defaultValue: "Add rule", bundle: .macOSBridge), action: #selector(showAddRuleForm))
-        ])
+        addRuleButton = button(String(localized: "settings.networks.add_rule", defaultValue: "Add rule", bundle: .macOSBridge), action: #selector(showAddRuleForm))
+        addRuleButtons = addButtons([addRuleButton])
         setupAddRuleForm()
     }
 
@@ -155,26 +154,35 @@ class NetworksSection: SettingsPane, HomeDataPane {
     }
 
     private func updateVisibility() {
-        let enabled = PreferencesManager.shared.networkAutoSwitchEnabled
         let hasPermission = NetworkLocationManager.shared.hasLocationPermission
         let permissionNotDetermined = NetworkLocationManager.shared.locationAuthorizationStatus == .notDetermined
 
-        currentNetworkCard.isHidden = !enabled || (!hasPermission && !permissionNotDetermined)
-        permissionDeniedCard.isHidden = !enabled || hasPermission || permissionNotDetermined
+        // Off, the permission isn't needed, so nothing asks for it
+        let needsPermission = isActive && !hasPermission && !permissionNotDetermined
+        currentNetworkCard.isHidden = needsPermission
+        permissionDeniedCard.isHidden = !needsPermission
 
-        rulesHeader.isHidden = !enabled
-        rulesCard.isHidden = !enabled || isAddingRule
-        addRuleButtons.isHidden = !enabled || isAddingRule
-        formCard.isHidden = !enabled || !isAddingRule
-        formButtons.isHidden = !enabled || !isAddingRule
+        rulesCard.isHidden = isAddingRule
+        addRuleButtons.isHidden = isAddingRule
+        formCard.isHidden = !isAddingRule
+        formButtons.isHidden = !isAddingRule
 
-        ssidLabel.stringValue = NetworkLocationManager.shared.currentSSID
+        // The name can't be read without the permission
+        ssidLabel.stringValue = !hasPermission ? "–" : NetworkLocationManager.shared.currentSSID
             ?? String(localized: "settings.networks.no_network", defaultValue: "Not connected", bundle: .macOSBridge)
+        currentNetworkCard.isDimmed = !isActive
+    }
+
+    /// Whether what's below the switch can be used.
+    private var isActive: Bool {
+        ProStatusCache.shared.isPro && PreferencesManager.shared.networkAutoSwitchEnabled
     }
 
     // MARK: - Rules list
 
     private func rebuildRulesList() {
+        addRuleButton.isEnabled = isActive
+        rulesCard.isDimmed = !isActive
         let rows: [NSView]
         switch PlatformManager.shared.selectedPlatform {
         case .homeKit:
@@ -201,6 +209,7 @@ class NetworksSection: SettingsPane, HomeDataPane {
             action: removeAction,
             id: ruleId
         )
+        remove.isEnabled = isActive
         return SettingsRow(title: ssid, control: SettingsRow.controls([SettingsRow.valueLabel(target), remove]))
     }
 
@@ -221,7 +230,8 @@ class NetworksSection: SettingsPane, HomeDataPane {
             NetworkLocationManager.shared.stopMonitoring()
         }
 
-        updateVisibility()
+        rebuildRulesList()
+        setAddingRule(false)
     }
 
     private func setAddingRule(_ adding: Bool) {

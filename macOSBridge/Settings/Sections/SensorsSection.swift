@@ -9,7 +9,17 @@
 
 import AppKit
 
+/// A part of the Sensors pane, greyed out while it isn't active.
+protocol SensorsPart: SettingsPane {
+    var isActive: Bool { get set }
+}
+
 final class SensorsSection: SettingsPane, HomeDataPane {
+
+    /// Whether what's below the switch can be used.
+    static var isActive: Bool {
+        ProStatusCache.shared.isPro && PreferencesManager.shared.sensorSharingEnabled
+    }
 
     /// What the status row says, and the button next to it.
     struct Status {
@@ -37,16 +47,16 @@ final class SensorsSection: SettingsPane, HomeDataPane {
 
     let mainSwitch = NSSwitch()
 
-    private(set) var statusCard: NSView!
     let statusLabel = SettingsRow.valueLabel()
     let actionButton = NSButton()
     private(set) var errorRow: SettingsRow!
+    private var statusCard: SettingsCardView!
     private(set) var status = Status(text: "", color: .secondaryLabelColor)
 
     /// What can be shared, below the status. Virtual sensors and the automations
     /// that set them depend on the Apple Home -> HomeKit notify -> Itsyhome
     /// round trip, which Home Assistant doesn't have.
-    private(set) var parts: [SettingsPane] = []
+    private(set) var parts: [SensorsPart] = []
 
     private let isHomeKit = PlatformManager.shared.selectedPlatform != .homeAssistant
 
@@ -98,21 +108,15 @@ final class SensorsSection: SettingsPane, HomeDataPane {
         ])
 
         parts = isHomeKit ? [MacSensorsSection(), VirtualSensorsSection(), AutomationsSection()] : [MacSensorsSection()]
-        parts.forEach(addFullWidth)
+        parts.forEach { addFullWidth($0) }
 
         update()
     }
 
     private func update() {
-        let isSharing = PreferencesManager.shared.sensorSharingEnabled
-        mainSwitch.state = isSharing ? .on : .off
-
-        // Off, the switch is all there is. Without Pro everything shows, so
-        // people can see what the feature does.
-        let isOpen = isSharing || !ProStatusCache.shared.isPro
-        statusCard.isHidden = !isOpen
-        parts.forEach { $0.isHidden = !isOpen }
-
+        mainSwitch.state = PreferencesManager.shared.sensorSharingEnabled ? .on : .off
+        statusCard.isDimmed = !Self.isActive
+        parts.forEach { $0.isActive = Self.isActive }
         show(currentStatus)
     }
 
@@ -129,15 +133,14 @@ final class SensorsSection: SettingsPane, HomeDataPane {
     }
 
     private var currentStatus: Status {
-        let preferences = PreferencesManager.shared
-        guard ProStatusCache.shared.isPro, preferences.sensorSharingEnabled else {
+        guard Self.isActive else {
             return Status(
                 text: String(localized: "settings.mac_sensors.status.off", defaultValue: "Off", bundle: .macOSBridge),
                 color: .secondaryLabelColor
             )
         }
         let hasVirtualSensors = isHomeKit && !VirtualDeviceStore.shared.devices.isEmpty
-        guard preferences.anyMacSensorEnabled || hasVirtualSensors else {
+        guard PreferencesManager.shared.anyMacSensorEnabled || hasVirtualSensors else {
             return Status(
                 text: String(localized: "settings.mac_sensors.status.no_sensors", defaultValue: "Waiting – turn on a sensor to start", bundle: .macOSBridge),
                 color: .systemOrange

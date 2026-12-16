@@ -32,7 +32,7 @@ extension CamerasSection: NSTableViewDelegate, NSTableViewDataSource {
     // MARK: - Drag and drop
 
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
-        guard ProStatusCache.shared.isPro else { return nil }
+        guard isActive else { return nil }
         let camera = cameras[row]
         let pb = NSPasteboardItem()
         pb.setString(camera.uniqueIdentifier, forType: .cameraItem)
@@ -76,7 +76,7 @@ extension CamerasSection: NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        guard cameras.indices.contains(camerasTableView.clickedRow) else { return }
+        guard isActive, cameras.indices.contains(camerasTableView.clickedRow) else { return }
         let camera = cameras[camerasTableView.clickedRow]
         menu.items = RenameMenu.items(itemId: camera.uniqueIdentifier, shownName: camera.name, in: window) { [weak self] in
             self?.reloadCameras()

@@ -29,7 +29,9 @@ class CamerasSection: SettingsPane, HomeDataPane {
     private var camerasHeader: NSView!
     private let camerasContainer = SimpleHeightContainer()
     let camerasTableView = NSTableView()
-    private var noCamerasCard: NSView!
+    private var noCamerasCard: SettingsCardView!
+    private var gridCard: SettingsCardView!
+    private var popupCard: SettingsCardView!
 
     private var homeData: MenuData?
     /// With the user's own names.
@@ -121,7 +123,7 @@ class CamerasSection: SettingsPane, HomeDataPane {
             control: namePositionPopup,
             action: #selector(namePositionChanged)
         ))
-        addCard(rows)
+        gridCard = addCard(rows)
     }
 
     /// Cameras that open by themselves: on a ring, or on motion
@@ -134,7 +136,7 @@ class CamerasSection: SettingsPane, HomeDataPane {
             String(localized: "settings.cameras.delay_2m", defaultValue: "2 minutes", bundle: .macOSBridge),
             String(localized: "settings.cameras.delay_5m", defaultValue: "5 minutes", bundle: .macOSBridge)
         ])
-        addCard([
+        popupCard = addCard([
             switchRow(
                 String(localized: "settings.cameras.doorbell_on_ring", defaultValue: "Show doorbell camera on ring", bundle: .macOSBridge),
                 subtitle: String(localized: "settings.cameras.doorbell_on_ring_description", defaultValue: "Automatically display the camera feed when a doorbell rings.", bundle: .macOSBridge),
@@ -217,17 +219,23 @@ class CamerasSection: SettingsPane, HomeDataPane {
         }
     }
 
+    /// Whether what's below the switch can be used.
+    var isActive: Bool {
+        ProStatusCache.shared.isPro && PreferencesManager.shared.camerasEnabled
+    }
+
     private func updateEnabledControls() {
         let preferences = PreferencesManager.shared
-        let isPro = ProStatusCache.shared.isPro
-        let camerasOn = isPro && preferences.camerasEnabled
 
-        cameraSwitch.isEnabled = isPro
+        cameraSwitch.isEnabled = ProStatusCache.shared.isPro
         for control in [gridColumnsPopup, liveSwitch, snapshotIntervalPopup, namePositionPopup, doorbellSwitch, doorbellSoundSwitch] as [NSControl] {
-            control.isEnabled = camerasOn
+            control.isEnabled = isActive
         }
         // Only a popup that opens by itself can close by itself
-        autoClosePopup.isEnabled = camerasOn && (preferences.doorbellNotifications || preferences.hasAnyMotionOpenEnabled)
+        autoClosePopup.isEnabled = isActive && (preferences.doorbellNotifications || preferences.hasAnyMotionOpenEnabled)
+        for card in [noCamerasCard, gridCard, popupCard] {
+            card?.isDimmed = !isActive
+        }
     }
 
     private func loadCameras() {
@@ -279,7 +287,6 @@ class CamerasSection: SettingsPane, HomeDataPane {
     }
 
     func createCameraRowView(camera: CameraData, row: Int) -> NSView {
-        let isPro = ProStatusCache.shared.isPro
         let cameraId = camera.uniqueIdentifier
         let preferences = PreferencesManager.shared
         let isHidden = preferences.isHidden(cameraId: cameraId)
@@ -301,13 +308,13 @@ class CamerasSection: SettingsPane, HomeDataPane {
 
         for control in controls {
             control.tag = row
-            control.isEnabled = isPro
+            control.isEnabled = isActive
         }
 
         let chips = preferences.overlayAccessories(for: cameraId)
             .compactMap(findService(id:))
             .map { createAccessoryChip(service: $0, cameraId: cameraId) }
-        return CameraRowView(name: camera.name, isDimmed: isHidden, isDraggable: isPro, controls: controls, chips: chips)
+        return CameraRowView(name: camera.name, isDimmed: isHidden || !isActive, isDraggable: isActive, controls: controls, chips: chips)
     }
 
     /// Filled and darker when on.
@@ -350,7 +357,9 @@ class CamerasSection: SettingsPane, HomeDataPane {
         removeButton.translatesAutoresizingMaskIntoConstraints = false
         // Encode camera+service in identifier
         removeButton.identifier = NSUserInterfaceItemIdentifier("\(cameraId)|\(service.uniqueIdentifier)")
+        removeButton.isEnabled = isActive
         chip.addSubview(removeButton)
+        chip.alphaValue = isActive ? 1 : 0.5
 
         NSLayoutConstraint.activate([
             chip.heightAnchor.constraint(equalToConstant: Self.chipHeight),
@@ -401,6 +410,7 @@ class CamerasSection: SettingsPane, HomeDataPane {
     @objc private func cameraSwitchChanged(_ sender: NSSwitch) {
         PreferencesManager.shared.camerasEnabled = sender.state == .on
         updateEnabledControls()
+        camerasTableView.reloadData()
     }
 
     @objc private func gridColumnsChanged(_ sender: NSPopUpButton) {

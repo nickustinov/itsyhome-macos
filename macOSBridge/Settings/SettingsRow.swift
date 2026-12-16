@@ -14,6 +14,19 @@ final class SettingsRow: NSView {
     let titleLabel: NSTextField
     private(set) var subtitleLabel: NSTextField?
 
+    /// Greys out the text, for a row that can't be used while its pane's main
+    /// switch is off. The pane disables the controls, which greys them out.
+    var isDimmed = false {
+        didSet {
+            Self.labels(in: self).forEach { $0.alphaValue = isDimmed ? 0.5 : 1 }
+        }
+    }
+
+    private static func labels(in view: NSView) -> [NSTextField] {
+        if let field = view as? NSTextField { return field.isBezeled ? [] : [field] }
+        return view is NSControl ? [] : view.subviews.flatMap(labels)
+    }
+
     /// - Parameters:
     ///   - icon: shown before the text.
     ///   - badge: shown after the title ("PRO").

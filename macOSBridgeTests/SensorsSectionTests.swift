@@ -87,25 +87,21 @@ final class SensorsSectionTests: SensorsTestCase {
 
     // MARK: - What shows
 
-    func testOffLeavesOnlyTheSwitch() throws {
-        let on = SensorsSection()
-        XCTAssertFalse(on.statusCard.isHidden)
-        XCTAssertTrue(on.parts.allSatisfy { !$0.isHidden })
-
+    /// As on the other pages: one can see what the switch is for.
+    func testEverythingStaysWhileSharingIsOff() {
+        prefs.setMacSensorChosen(.camera, true)
         prefs.sensorSharingEnabled = false
-        let off = SensorsSection()
-        XCTAssertTrue(off.statusCard.isHidden)
-        XCTAssertTrue(off.parts.allSatisfy(\.isHidden))
-    }
-
-    /// People without Pro can see what the feature does.
-    func testEverythingShowsWithoutPro() {
-        prefs.sensorSharingEnabled = false
-        ProStatusCache.shared.isPro = false
         let section = SensorsSection()
 
-        XCTAssertFalse(section.mainSwitch.isEnabled)
         XCTAssertTrue(section.parts.allSatisfy { !$0.isHidden })
+        XCTAssertNil(section.status.action)
+        XCTAssertEqual(section.status.color, .secondaryLabelColor)
+    }
+
+    func testTheSwitchNeedsPro() {
+        ProStatusCache.shared.isPro = false
+
+        XCTAssertFalse(SensorsSection().mainSwitch.isEnabled)
     }
 
     /// Virtual sensors and their automations need Apple Home.
@@ -160,6 +156,23 @@ final class MacSensorsSectionTests: SensorsTestCase {
         XCTAssertFalse(section.cameraStateLabel.isHidden)
         XCTAssertTrue(section.microphoneStateLabel.isHidden)
         XCTAssertTrue(section.activeStateLabel.isHidden)
+    }
+
+    /// A picked sensor's switch stays on, so it must not look usable, nor the
+    /// sensor look active.
+    func testSensorsAreDimmedWhileSharingIsOff() {
+        prefs.setMacSensorChosen(.camera, true)
+        prefs.setMacSensorChosen(.active, true)
+        prefs.setMacSensorChosen(.microphone, true)
+        XCTAssertTrue(MacSensorsSection().cameraSwitch.isEnabled)
+
+        prefs.sensorSharingEnabled = false
+        let section = MacSensorsSection()
+        XCTAssertEqual(section.cameraSwitch.state, .on)
+        XCTAssertFalse(section.cameraSwitch.isEnabled)
+        XCTAssertTrue(section.cameraStateLabel.isHidden)
+        XCTAssertFalse(section.idlePopUp.isEnabled)
+        XCTAssertFalse(section.excludedAppsButton.isEnabled)
     }
 
     /// Without Pro nothing is watched, so there is no state to show.

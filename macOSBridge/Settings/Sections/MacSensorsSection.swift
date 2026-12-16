@@ -9,8 +9,15 @@
 
 import AppKit
 
-final class MacSensorsSection: SettingsPane {
+final class MacSensorsSection: SettingsPane, SensorsPart {
 
+    var isActive = SensorsSection.isActive {
+        didSet {
+            if isActive != oldValue { syncFromState() }
+        }
+    }
+
+    private var card: SettingsCardView!
     private let microphoneSwitch = NSSwitch()
     let cameraSwitch = NSSwitch()
     private let activeSwitch = NSSwitch()
@@ -41,7 +48,7 @@ final class MacSensorsSection: SettingsPane {
         fillIdlePopUp()
 
         addHeader(String(localized: "settings.sensors.this_mac", defaultValue: "This Mac", bundle: .macOSBridge))
-        addCard([
+        card = addCard([
             makeSensorRow(.microphone, toggle: microphoneSwitch, stateLabel: microphoneStateLabel),
             SettingsRow(
                 title: String(localized: "settings.mac_sensors.excluded_header", defaultValue: "Excluded apps", bundle: .macOSBridge),
@@ -105,15 +112,16 @@ final class MacSensorsSection: SettingsPane {
         sync(.active, toggle: activeSwitch, stateLabel: activeStateLabel, isInUse: snapshot.active)
         excludedAppsButton.isEnabled = isWatching(.microphone)
         idlePopUp.isEnabled = isWatching(.active)
+        card.isDimmed = !isActive
     }
 
     private func isWatching(_ kind: MacSensorKind) -> Bool {
-        ProStatusCache.shared.isPro && PreferencesManager.shared.enabledMacSensors.contains(kind)
+        isActive && PreferencesManager.shared.chosenMacSensors.contains(kind)
     }
 
     private func sync(_ kind: MacSensorKind, toggle: NSSwitch, stateLabel: NSTextField, isInUse: Bool) {
         toggle.state = PreferencesManager.shared.chosenMacSensors.contains(kind) ? .on : .off
-        toggle.isEnabled = ProStatusCache.shared.isPro && kind.isSupportedOnCurrentOS
+        toggle.isEnabled = isActive && kind.isSupportedOnCurrentOS
         stateLabel.isHidden = !isWatching(kind)
         stateLabel.stringValue = MacSensorKind.stateWord(isInUse: isInUse)
         stateLabel.textColor = isInUse ? .systemGreen : .secondaryLabelColor
