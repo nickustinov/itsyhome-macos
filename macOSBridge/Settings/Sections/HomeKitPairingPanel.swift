@@ -72,7 +72,7 @@ final class HomeKitPairingPanel: SettingsPane {
         hint.alignment = .center
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
-        hint.preferredMaxLayoutWidth = Self.width - 2 * SettingsStyle.paneInset - 2 * SettingsStyle.cardPadding
+        hint.preferredMaxLayoutWidth = Self.width - 2 * SettingsStyle.paneInset - 2 * SettingsStyle.cardInset
 
         let card = CardBoxView()
         for view in [paper, hint] as [NSView] {
@@ -92,8 +92,8 @@ final class HomeKitPairingPanel: SettingsPane {
             paper.topAnchor.constraint(equalTo: card.topAnchor, constant: 16),
             paper.centerXAnchor.constraint(equalTo: card.centerXAnchor),
             hint.topAnchor.constraint(equalTo: paper.bottomAnchor, constant: 10),
-            hint.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: SettingsStyle.cardPadding),
-            hint.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -SettingsStyle.cardPadding),
+            hint.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: SettingsStyle.cardInset),
+            hint.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -SettingsStyle.cardInset),
             hint.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -12)
         ])
         addFullWidth(card)

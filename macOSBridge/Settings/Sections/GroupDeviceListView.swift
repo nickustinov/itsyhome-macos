@@ -98,7 +98,7 @@ final class GroupDeviceListView: NSView, NSSearchFieldDelegate, NSTableViewDataS
             header.topAnchor.constraint(equalTo: topAnchor),
             header.leadingAnchor.constraint(equalTo: leadingAnchor),
             countLabel.leadingAnchor.constraint(greaterThanOrEqualTo: header.trailingAnchor),
-            countLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -SettingsStyle.cardPadding),
+            countLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -SettingsStyle.cardInset),
             countLabel.bottomAnchor.constraint(equalTo: header.bottomAnchor),
 
             searchField.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 8),
@@ -240,8 +240,8 @@ private final class GroupRoomRowView: NSView {
         label.translatesAutoresizingMaskIntoConstraints = false
         addSubview(label)
         NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: SettingsStyle.cardPadding),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -SettingsStyle.cardPadding),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: SettingsStyle.cardInset),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -SettingsStyle.cardInset),
             label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4)
         ])
     }
@@ -253,7 +253,7 @@ private final class GroupRoomRowView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard hasHairline else { return }
         SettingsStyle.separatorColor.setFill()
-        NSRect(x: SettingsStyle.cardPadding, y: bounds.maxY - 1, width: bounds.width - 2 * SettingsStyle.cardPadding, height: 1).fill(using: .sourceOver)
+        NSRect(x: SettingsStyle.cardInset, y: bounds.maxY - 1, width: bounds.width - 2 * SettingsStyle.cardInset, height: 1).fill(using: .sourceOver)
     }
 }
 
@@ -286,12 +286,12 @@ private final class GroupDeviceRowView: NSView {
             view.centerYAnchor.constraint(equalTo: centerYAnchor).isActive = true
         }
         NSLayoutConstraint.activate([
-            checkbox.leadingAnchor.constraint(equalTo: leadingAnchor, constant: SettingsStyle.cardPadding),
+            checkbox.leadingAnchor.constraint(equalTo: leadingAnchor, constant: SettingsStyle.cardInset),
             icon.leadingAnchor.constraint(equalTo: checkbox.trailingAnchor, constant: 8),
             icon.widthAnchor.constraint(equalToConstant: AccessoryRowLayout.iconSize),
             icon.heightAnchor.constraint(equalToConstant: AccessoryRowLayout.iconSize),
             label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: AccessoryRowLayout.spacing),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -SettingsStyle.cardPadding)
+            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -SettingsStyle.cardInset)
         ])
     }
 

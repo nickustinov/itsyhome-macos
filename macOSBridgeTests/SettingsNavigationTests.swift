@@ -68,6 +68,7 @@ final class SettingsSectionTests: XCTestCase {
         let sections = SettingsSection.groups(for: .homeKit).flatMap { $0 }
 
         XCTAssertFalse(sections.contains(.homeAssistant))
+        XCTAssertTrue(sections.contains(.homeAutomations))
         XCTAssertTrue(sections.contains(.sensors))
     }
 

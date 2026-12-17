@@ -44,6 +44,11 @@ final class NetworkLocationManager: NSObject {
         locationManager.authorizationStatus
     }
 
+    /// Where this Mac was last, if it may be known. Never asks for permission.
+    var lastCoordinate: CLLocationCoordinate2D? {
+        hasLocationPermission ? locationManager.location?.coordinate : nil
+    }
+
     func requestLocationPermission() {
         locationManager.delegate = self
         locationManager.requestAlwaysAuthorization()

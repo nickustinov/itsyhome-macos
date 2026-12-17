@@ -68,16 +68,16 @@ final class CardTableRowView: NSTableRowView {
         if hasHairline {
             SettingsStyle.separatorColor.setFill()
             NSRect(
-                x: SettingsStyle.cardPadding,
+                x: SettingsStyle.cardInset,
                 y: card.minY,
-                width: card.width - 2 * SettingsStyle.cardPadding,
+                width: card.width - 2 * SettingsStyle.cardInset,
                 height: 1
             ).fill(using: .sourceOver)
         }
     }
 }
 
-/// Row content that shows some controls only under the pointer.
+/// Row content that looks different under the pointer.
 class HoverRowView: NSView {
 
     var isHovered = false {
@@ -86,18 +86,30 @@ class HoverRowView: NSView {
 
     func hoverChanged() {}
 
+    /// The part of the row that the pointer has to be over.
+    var hoverArea: NSRect { bounds }
+
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self))
 
         // After scrolling or a reload the row can already be under the pointer
         guard let window, window.isKeyWindow else { return }
-        isHovered = visibleRect.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil))
+        follow(window.mouseLocationOutsideOfEventStream)
+    }
+
+    private func follow(_ pointer: NSPoint) {
+        let isInside = hoverArea.intersection(visibleRect).contains(convert(pointer, from: nil))
+        if isInside != isHovered { isHovered = isInside }
     }
 
     override func mouseEntered(with event: NSEvent) {
-        isHovered = true
+        follow(event.locationInWindow)
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        follow(event.locationInWindow)
     }
 
     override func mouseExited(with event: NSEvent) {
@@ -124,9 +136,9 @@ final class MenuDividerView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.separatorColor.setFill()
         NSRect(
-            x: SettingsStyle.cardPadding,
+            x: SettingsStyle.cardInset,
             y: isBetweenCards ? bounds.maxY - 1 : bounds.midY,
-            width: bounds.width - 2 * SettingsStyle.cardPadding,
+            width: bounds.width - 2 * SettingsStyle.cardInset,
             height: 1
         ).fill(using: .sourceOver)
     }

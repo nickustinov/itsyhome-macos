@@ -197,7 +197,7 @@ final class SettingsSectionHeader: NSView {
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(titleLabel)
 
-        let padding = SettingsStyle.cardPadding
+        let padding = SettingsStyle.cardInset
         NSLayoutConstraint.activate([
             titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: isFirst ? 0 : SettingsStyle.headerTopInset),
             titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: padding),
@@ -362,7 +362,7 @@ private final class ProBannerView: ProTintBoxView {
             label.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 10),
             label.trailingAnchor.constraint(lessThanOrEqualTo: button.leadingAnchor, constant: -8),
 
-            button.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -SettingsStyle.cardPadding),
+            button.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -SettingsStyle.cardInset),
             button.centerYAnchor.constraint(equalTo: centerYAnchor)
         ])
     }

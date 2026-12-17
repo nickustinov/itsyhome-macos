@@ -126,9 +126,10 @@ extension HomeKitManager {
         }
 
         // Populate scenes - include all types but filter out empty scenes (0 actions)
-        // and automation-owned scenes (TriggerOwned)
+        // and the ones that only hold an automation's actions
+        AutomationSceneRegistry.shared.share(home.actionSets.map { ($0.uniqueIdentifier.uuidString, $0.name) }, home: home.name)
         scenes = home.actionSets
-            .filter { $0.actionSetType != HMActionSetTypeTriggerOwned && $0.actions.count > 0 }
+            .filter { !home.holdsActions($0) && $0.actions.count > 0 }
             .map { SceneInfo(uniqueIdentifier: $0.uniqueIdentifier, name: $0.name) }
             .sorted { $0.name < $1.name }
 

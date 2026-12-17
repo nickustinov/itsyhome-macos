@@ -176,6 +176,34 @@ extension HomeKitManager: HMHomeDelegate {
         fetchDataAndReloadMenu()
     }
 
+    func home(_ home: HMHome, didAdd trigger: HMTrigger) {
+        automationsChanged()
+    }
+
+    func home(_ home: HMHome, didRemove trigger: HMTrigger) {
+        automationsChanged()
+    }
+
+    func home(_ home: HMHome, didUpdateNameFor trigger: HMTrigger) {
+        automationsChanged()
+    }
+
+    func home(_ home: HMHome, didUpdate trigger: HMTrigger) {
+        automationsChanged()
+    }
+
+    func home(_ home: HMHome, didUpdateActionsFor actionSet: HMActionSet) {
+        automationsChanged()
+    }
+
+    func home(_ home: HMHome, didUpdate homeHubState: HMHomeHubState) {
+        automationsChanged()
+    }
+
+    private func automationsChanged() {
+        NotificationCenter.default.post(name: .homeAutomationsDidChange, object: nil)
+    }
+
     func home(_ home: HMHome, didAdd group: HMServiceGroup) {
         fetchDataAndReloadMenu()
     }
@@ -252,6 +280,11 @@ extension HomeKitManager: HMAccessoryDelegate {
     }
 
     func accessory(_ accessory: HMAccessory, service: HMService, didUpdateValueFor characteristic: HMCharacteristic) {
+        if let number = characteristic.value as? NSNumber {
+            NotificationCenter.default.post(name: .homeCharacteristicDidChange, object: nil, userInfo: [
+                "id": characteristic.uniqueIdentifier.uuidString, "value": number.doubleValue
+            ])
+        }
         if handleDoorbellEventIfNeeded(accessory: accessory, service: service, characteristic: characteristic) {
             return
         }

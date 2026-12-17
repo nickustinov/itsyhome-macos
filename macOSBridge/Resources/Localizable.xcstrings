@@ -10242,6 +10242,2041 @@
         }
       }
     },
+    "home_automations.actions_scene" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ actions"
+          }
+        }
+      }
+    },
+    "home_automations.after" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "After %@"
+          }
+        }
+      }
+    },
+    "home_automations.after_sun" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ after %2$@"
+          }
+        }
+      }
+    },
+    "home_automations.and" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : " and "
+          }
+        }
+      }
+    },
+    "home_automations.any_time" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Any time"
+          }
+        }
+      }
+    },
+    "home_automations.at" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "At %@"
+          }
+        }
+      }
+    },
+    "home_automations.before" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Before %@"
+          }
+        }
+      }
+    },
+    "home_automations.before_sun" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ before %2$@"
+          }
+        }
+      }
+    },
+    "home_automations.between" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Between %1$@ and %2$@"
+          }
+        }
+      }
+    },
+    "home_automations.change.alarm_starts" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Alarm goes off"
+          }
+        }
+      }
+    },
+    "home_automations.change.any" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Changes"
+          }
+        }
+      }
+    },
+    "home_automations.change.becomes_occupied" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Becomes occupied"
+          }
+        }
+      }
+    },
+    "home_automations.change.becomes_vacant" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Becomes vacant"
+          }
+        }
+      }
+    },
+    "home_automations.change.changes_to" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Changes to %@"
+          }
+        }
+      }
+    },
+    "home_automations.change.closes" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Closes"
+          }
+        }
+      }
+    },
+    "home_automations.change.detects_leak" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Detects leak"
+          }
+        }
+      }
+    },
+    "home_automations.change.detects_motion" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Detects motion"
+          }
+        }
+      }
+    },
+    "home_automations.change.detects_smoke" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Detects smoke"
+          }
+        }
+      }
+    },
+    "home_automations.change.double_press" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Double press"
+          }
+        }
+      }
+    },
+    "home_automations.change.drops_below" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Drops below %@"
+          }
+        }
+      }
+    },
+    "home_automations.change.gets_between" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Gets between %1$@ and %2$@"
+          }
+        }
+      }
+    },
+    "home_automations.change.level_gets_high" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Level gets too high"
+          }
+        }
+      }
+    },
+    "home_automations.change.level_gets_normal" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Level gets back to normal"
+          }
+        }
+      }
+    },
+    "home_automations.change.locks" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Locks"
+          }
+        }
+      }
+    },
+    "home_automations.change.long_press" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Long press"
+          }
+        }
+      }
+    },
+    "home_automations.change.opens" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Opens"
+          }
+        }
+      }
+    },
+    "home_automations.change.rises_above" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rises above %@"
+          }
+        }
+      }
+    },
+    "home_automations.change.single_press" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Single press"
+          }
+        }
+      }
+    },
+    "home_automations.change.starts_being_used" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Starts being used"
+          }
+        }
+      }
+    },
+    "home_automations.change.stops_being_used" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stops being used"
+          }
+        }
+      }
+    },
+    "home_automations.change.stops_detecting" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stops detecting"
+          }
+        }
+      }
+    },
+    "home_automations.change.turns_off" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turns off"
+          }
+        }
+      }
+    },
+    "home_automations.change.turns_on" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turns on"
+          }
+        }
+      }
+    },
+    "home_automations.change.unlocks" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Unlocks"
+          }
+        }
+      }
+    },
+    "home_automations.delete_message" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It will be deleted from Apple Home for everyone."
+          }
+        }
+      }
+    },
+    "home_automations.duplicate" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Duplicate…"
+          }
+        }
+      }
+    },
+    "home_automations.editor.add_action" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add action"
+          }
+        }
+      }
+    },
+    "home_automations.editor.add_condition" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add condition"
+          }
+        }
+      }
+    },
+    "home_automations.editor.add_trigger" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add trigger"
+          }
+        }
+      }
+    },
+    "home_automations.editor.after_length" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "After %@"
+          }
+        }
+      }
+    },
+    "home_automations.editor.after_sunrise" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "after sunrise"
+          }
+        }
+      }
+    },
+    "home_automations.editor.after_sunset" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "after sunset"
+          }
+        }
+      }
+    },
+    "home_automations.editor.before_sunrise" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "before sunrise"
+          }
+        }
+      }
+    },
+    "home_automations.editor.before_sunset" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "before sunset"
+          }
+        }
+      }
+    },
+    "home_automations.editor.edit" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Edit automation"
+          }
+        }
+      }
+    },
+    "home_automations.editor.length" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Length"
+          }
+        }
+      }
+    },
+    "home_automations.editor.match_all" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "all of these are true"
+          }
+        }
+      }
+    },
+    "home_automations.editor.match_any" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "any of these is true"
+          }
+        }
+      }
+    },
+    "home_automations.editor.missing_action" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add an action to save"
+          }
+        }
+      }
+    },
+    "home_automations.editor.missing_device" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Remove the missing device to save"
+          }
+        }
+      }
+    },
+    "home_automations.editor.missing_trigger" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add a trigger to save"
+          }
+        }
+      }
+    },
+    "home_automations.editor.more_settings" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "What to set"
+          }
+        }
+      }
+    },
+    "home_automations.editor.never" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Never"
+          }
+        }
+      }
+    },
+    "home_automations.editor.new" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New automation"
+          }
+        }
+      }
+    },
+    "home_automations.editor.not_now" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not true now"
+          }
+        }
+      }
+    },
+    "home_automations.editor.nothing_yet" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add what starts it and what it should do."
+          }
+        }
+      }
+    },
+    "home_automations.editor.now" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Now %@"
+          }
+        }
+      }
+    },
+    "home_automations.editor.only_if" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Only if"
+          }
+        }
+      }
+    },
+    "home_automations.editor.other" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Other…"
+          }
+        }
+      }
+    },
+    "home_automations.editor.remove" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Remove %@"
+          }
+        }
+      }
+    },
+    "home_automations.editor.repeat" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Repeat"
+          }
+        }
+      }
+    },
+    "home_automations.editor.scene" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Scene"
+          }
+        }
+      }
+    },
+    "home_automations.editor.sensitive" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Happens without asking you"
+          }
+        }
+      }
+    },
+    "home_automations.editor.set_length" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Set"
+          }
+        }
+      }
+    },
+    "home_automations.editor.test" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Test actions"
+          }
+        }
+      }
+    },
+    "home_automations.editor.then" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Then"
+          }
+        }
+      }
+    },
+    "home_automations.editor.true_now" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "True now"
+          }
+        }
+      }
+    },
+    "home_automations.editor.turn_off" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turn off again"
+          }
+        }
+      }
+    },
+    "home_automations.editor.up_to" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Up to %@"
+          }
+        }
+      }
+    },
+    "home_automations.editor.when" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "When"
+          }
+        }
+      }
+    },
+    "home_automations.editor.when_any" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "any of these happens"
+          }
+        }
+      }
+    },
+    "home_automations.editor.would_not_run" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Right now it wouldn't run."
+          }
+        }
+      }
+    },
+    "home_automations.editor.would_run" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Right now it would run."
+          }
+        }
+      }
+    },
+    "home_automations.empty" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No automations yet. The ones you make in Apple Home show here too."
+          }
+        }
+      }
+    },
+    "home_automations.error.no_home" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple Home isn't available."
+          }
+        }
+      }
+    },
+    "home_automations.error.title" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "That didn't work"
+          }
+        }
+      }
+    },
+    "home_automations.every_day" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Every day"
+          }
+        }
+      }
+    },
+    "home_automations.feature.air_quality" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Air quality"
+          }
+        }
+      }
+    },
+    "home_automations.feature.battery" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Battery"
+          }
+        }
+      }
+    },
+    "home_automations.feature.brightness" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Brightness"
+          }
+        }
+      }
+    },
+    "home_automations.feature.color" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Colour"
+          }
+        }
+      }
+    },
+    "home_automations.feature.color_temperature" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Colour temperature"
+          }
+        }
+      }
+    },
+    "home_automations.feature.cool_to" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Cool to"
+          }
+        }
+      }
+    },
+    "home_automations.feature.heat_to" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Heat to"
+          }
+        }
+      }
+    },
+    "home_automations.feature.light_level" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Light level"
+          }
+        }
+      }
+    },
+    "home_automations.feature.mode" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mode"
+          }
+        }
+      }
+    },
+    "home_automations.feature.position" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Position"
+          }
+        }
+      }
+    },
+    "home_automations.feature.power" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "On or off"
+          }
+        }
+      }
+    },
+    "home_automations.feature.speed" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Speed"
+          }
+        }
+      }
+    },
+    "home_automations.feature.target_temperature" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Target temperature"
+          }
+        }
+      }
+    },
+    "home_automations.filter.all" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "home_automations.filter.issues" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Won't run"
+          }
+        }
+      }
+    },
+    "home_automations.filter.off" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "home_automations.filter.on" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "home_automations.filter.this_mac" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "With this Mac"
+          }
+        }
+      }
+    },
+    "home_automations.hub.disconnected" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your home hub isn't connected, so automations won't run until it is."
+          }
+        }
+      }
+    },
+    "home_automations.hub.missing" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Automations need a home hub: an Apple TV or a HomePod that's always on in your home."
+          }
+        }
+      }
+    },
+    "home_automations.issue.missing_device" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "May not run – a device is no longer in your home"
+          }
+        }
+      }
+    },
+    "home_automations.issue.no_actions" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Does nothing – it has no actions"
+          }
+        }
+      }
+    },
+    "home_automations.issue.no_hub" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Won't run – there's no home hub"
+          }
+        }
+      }
+    },
+    "home_automations.issue.no_location" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Won't run – Home can't use your location"
+          }
+        }
+      }
+    },
+    "home_automations.issue.no_triggers" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Won't run – nothing starts it"
+          }
+        }
+      }
+    },
+    "home_automations.issue.old_hub" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Won't run – the home hub needs an update"
+          }
+        }
+      }
+    },
+    "home_automations.kept.action" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "An action from another app"
+          }
+        }
+      }
+    },
+    "home_automations.kept.condition" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A condition from another app"
+          }
+        }
+      }
+    },
+    "home_automations.kept.repeat" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "As set in another app"
+          }
+        }
+      }
+    },
+    "home_automations.kept.trigger" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A trigger from another app"
+          }
+        }
+      }
+    },
+    "home_automations.missing_device" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing device"
+          }
+        }
+      }
+    },
+    "home_automations.missing_scene" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing scene"
+          }
+        }
+      }
+    },
+    "home_automations.new_name" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New automation"
+          }
+        }
+      }
+    },
+    "home_automations.nothing_found" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No automations found."
+          }
+        }
+      }
+    },
+    "home_automations.off_after" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "off after %@"
+          }
+        }
+      }
+    },
+    "home_automations.once" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Only once"
+          }
+        }
+      }
+    },
+    "home_automations.only_if" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Only if %@"
+          }
+        }
+      }
+    },
+    "home_automations.option.above" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is above"
+          }
+        }
+      }
+    },
+    "home_automations.option.at_least" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is at least"
+          }
+        }
+      }
+    },
+    "home_automations.option.at_most" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is at most"
+          }
+        }
+      }
+    },
+    "home_automations.option.below" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is below"
+          }
+        }
+      }
+    },
+    "home_automations.option.drops_below" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Drops below"
+          }
+        }
+      }
+    },
+    "home_automations.option.equal" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is exactly"
+          }
+        }
+      }
+    },
+    "home_automations.option.gets_between" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Gets between"
+          }
+        }
+      }
+    },
+    "home_automations.option.not_equal" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is not"
+          }
+        }
+      }
+    },
+    "home_automations.option.rises_above" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rises above"
+          }
+        }
+      }
+    },
+    "home_automations.or" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : " or "
+          }
+        }
+      }
+    },
+    "home_automations.people.anyone_arrives" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Anyone arrives"
+          }
+        }
+      }
+    },
+    "home_automations.people.anyone_leaves" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Anyone leaves"
+          }
+        }
+      }
+    },
+    "home_automations.people.first_arrives" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The first person arrives"
+          }
+        }
+      }
+    },
+    "home_automations.people.i_am_away" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "I'm away"
+          }
+        }
+      }
+    },
+    "home_automations.people.i_am_home" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "I'm home"
+          }
+        }
+      }
+    },
+    "home_automations.people.i_arrive" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "I arrive"
+          }
+        }
+      }
+    },
+    "home_automations.people.i_leave" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "I leave"
+          }
+        }
+      }
+    },
+    "home_automations.people.last_leaves" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The last person leaves"
+          }
+        }
+      }
+    },
+    "home_automations.people.nobody_home" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nobody is home"
+          }
+        }
+      }
+    },
+    "home_automations.people.someone_home" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Someone is home"
+          }
+        }
+      }
+    },
+    "home_automations.pick.people" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Someone arrives or leaves"
+          }
+        }
+      }
+    },
+    "home_automations.pick.presence" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Someone is home or not"
+          }
+        }
+      }
+    },
+    "home_automations.pick.sun" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sunrise or sunset"
+          }
+        }
+      }
+    },
+    "home_automations.pick.time" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Time of day"
+          }
+        }
+      }
+    },
+    "home_automations.pick.time_and_people" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Time and people"
+          }
+        }
+      }
+    },
+    "home_automations.read_only" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Only a home administrator can change automations."
+          }
+        }
+      }
+    },
+    "home_automations.rename_title" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rename automation"
+          }
+        }
+      }
+    },
+    "home_automations.run_on_hub" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "These run on your home hub, also while this Mac is asleep or off."
+          }
+        }
+      }
+    },
+    "home_automations.search" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Search by name, device or room"
+          }
+        }
+      }
+    },
+    "home_automations.sensitive.confirm" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Do it"
+          }
+        }
+      }
+    },
+    "home_automations.sensitive.title" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Really do this now?"
+          }
+        }
+      }
+    },
+    "home_automations.state.above" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is above %@"
+          }
+        }
+      }
+    },
+    "home_automations.state.alarm" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Alarm is going off"
+          }
+        }
+      }
+    },
+    "home_automations.state.at_least" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is at least %@"
+          }
+        }
+      }
+    },
+    "home_automations.state.at_most" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is at most %@"
+          }
+        }
+      }
+    },
+    "home_automations.state.below" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is below %@"
+          }
+        }
+      }
+    },
+    "home_automations.state.detects_motion" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Motion detected"
+          }
+        }
+      }
+    },
+    "home_automations.state.is" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is %@"
+          }
+        }
+      }
+    },
+    "home_automations.state.is_closed" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is closed"
+          }
+        }
+      }
+    },
+    "home_automations.state.is_in_use" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is in use"
+          }
+        }
+      }
+    },
+    "home_automations.state.is_locked" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is locked"
+          }
+        }
+      }
+    },
+    "home_automations.state.is_not" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is not %@"
+          }
+        }
+      }
+    },
+    "home_automations.state.is_not_in_use" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is not in use"
+          }
+        }
+      }
+    },
+    "home_automations.state.is_occupied" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is occupied"
+          }
+        }
+      }
+    },
+    "home_automations.state.is_off" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is off"
+          }
+        }
+      }
+    },
+    "home_automations.state.is_on" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is on"
+          }
+        }
+      }
+    },
+    "home_automations.state.is_open" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is open"
+          }
+        }
+      }
+    },
+    "home_automations.state.is_unlocked" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is unlocked"
+          }
+        }
+      }
+    },
+    "home_automations.state.is_vacant" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Is vacant"
+          }
+        }
+      }
+    },
+    "home_automations.state.leak_detected" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Leak detected"
+          }
+        }
+      }
+    },
+    "home_automations.state.level_high" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Level is too high"
+          }
+        }
+      }
+    },
+    "home_automations.state.level_normal" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Level is normal"
+          }
+        }
+      }
+    },
+    "home_automations.state.no_leak" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No leak"
+          }
+        }
+      }
+    },
+    "home_automations.state.no_motion" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No motion"
+          }
+        }
+      }
+    },
+    "home_automations.state.no_smoke" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No smoke"
+          }
+        }
+      }
+    },
+    "home_automations.state.smoke_detected" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Smoke detected"
+          }
+        }
+      }
+    },
+    "home_automations.sunrise" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "sunrise"
+          }
+        }
+      }
+    },
+    "home_automations.sunset" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "sunset"
+          }
+        }
+      }
+    },
+    "home_automations.test" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Test now"
+          }
+        }
+      }
+    },
+    "home_automations.time.after" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "After"
+          }
+        }
+      }
+    },
+    "home_automations.time.before" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Before"
+          }
+        }
+      }
+    },
+    "home_automations.time.between" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Between"
+          }
+        }
+      }
+    },
+    "home_automations.time.clock" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Time"
+          }
+        }
+      }
+    },
+    "home_automations.time.day" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "During the day"
+          }
+        }
+      }
+    },
+    "home_automations.time.night" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "At night"
+          }
+        }
+      }
+    },
+    "home_automations.title" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Automations"
+          }
+        }
+      }
+    },
+    "home_automations.unit.days" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "days"
+          }
+        }
+      }
+    },
+    "home_automations.unit.hours" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "hours"
+          }
+        }
+      }
+    },
+    "home_automations.unit.minutes" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "minutes"
+          }
+        }
+      }
+    },
+    "home_automations.weekdays" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Weekdays"
+          }
+        }
+      }
+    },
+    "home_automations.weekend" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Weekends"
+          }
+        }
+      }
+    },
     "mac_sensors.active.subtitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17635,7 +19670,7 @@
       }
     },
     "settings.automations.add_button" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -17712,7 +19747,7 @@
       }
     },
     "settings.automations.delete_alert.message" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -17866,7 +19901,7 @@
       }
     },
     "settings.automations.description" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -18020,7 +20055,7 @@
       }
     },
     "settings.automations.empty" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -18482,7 +20517,7 @@
       }
     },
     "settings.automations.form.edit_title" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -18867,7 +20902,7 @@
       }
     },
     "settings.automations.form.new_title" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -20253,7 +22288,7 @@
       }
     },
     "settings.automations.title" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34031,6 +36066,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Itsyhome Pro"
+          }
+        }
+      }
+    },
+    "settings.sensor_rules.delete_message" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This rule will be removed."
+          }
+        }
+      }
+    },
+    "settings.sensor_rules.description" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A rule watches a device and sets a virtual sensor once it has stayed the same for a while, so your automations can react to things like \"open for 15 minutes\". Rules run on this Mac."
+          }
+        }
+      }
+    },
+    "settings.sensor_rules.edit" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Edit rule"
+          }
+        }
+      }
+    },
+    "settings.sensor_rules.empty" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No sensor rules yet."
+          }
+        }
+      }
+    },
+    "settings.sensor_rules.new" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New rule"
+          }
+        }
+      }
+    },
+    "settings.sensor_rules.title" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sensor rules"
           }
         }
       }

@@ -618,6 +618,14 @@ public protocol Mac2iOS: NSObjectProtocol {
     @objc optional func createServiceGroup(name: String, serviceIds: [UUID], completion: @escaping (UUID?, String?) -> Void)
     @objc optional func updateServiceGroup(identifier: UUID, name: String, adding: [UUID], removing: [UUID], completion: @escaping (String?) -> Void)
     @objc optional func deleteServiceGroup(identifier: UUID, completion: @escaping (String?) -> Void)
+
+    // The home hub's automations, as the JSON of HomeAutomationData,
+    // HomeAutomationChange and [HomeAutomation.Action]. `completion` gets the
+    // error's text, or nil.
+    @objc optional func automationsJSON() -> String?
+    @objc optional func saveAutomation(_ changeJSON: String, completion: @escaping (String?) -> Void)
+    @objc optional func deleteAutomation(identifier: UUID, completion: @escaping (String?) -> Void)
+    @objc optional func runAutomationActions(_ actionsJSON: String, completion: @escaping (String?) -> Void)
 }
 
 /// Protocol for iOS code to call macOS plugin

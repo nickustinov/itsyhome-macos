@@ -1,8 +1,8 @@
 //
 //  CloudKeyValueStore.swift
-//  macOSBridge
+//  Itsyhome
 //
-//  The part of iCloud's key-value store that sync uses
+//  The part of iCloud's key-value store that the app uses
 //
 
 import Foundation

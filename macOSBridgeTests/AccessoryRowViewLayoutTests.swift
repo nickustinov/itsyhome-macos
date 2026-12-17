@@ -72,7 +72,9 @@ final class AccessoryRowViewLayoutTests: XCTestCase {
 
         XCTAssertEqual(handles[1], handles[0])
         XCTAssertEqual(handles[2], handles[0])
-        XCTAssertLessThanOrEqual(handles[0].maxX, SettingsStyle.cardPadding)
+        // Clear of the card's edge, and of what follows
+        XCTAssertGreaterThanOrEqual(handles[0].minX, 6)
+        XCTAssertLessThanOrEqual(handles[0].maxX, SettingsStyle.cardInset - 4)
     }
 
     func testAddShortcutShowsOnlyUnderThePointer() throws {

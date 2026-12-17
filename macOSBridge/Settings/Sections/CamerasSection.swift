@@ -278,7 +278,7 @@ class CamerasSection: SettingsPane, HomeDataPane {
     private static let chipHeight: CGFloat = 20
     private static let chipSpacing: CGFloat = 4
     /// Chips start under the name and may take the card's width.
-    private static let chipsWidth = SettingsStyle.contentWidth - 2 * (SettingsStyle.paneInset + SettingsStyle.cardPadding)
+    private static let chipsWidth = SettingsStyle.contentWidth - 2 * (SettingsStyle.paneInset + SettingsStyle.cardInset)
 
     func cameraRowHeight(at row: Int) -> CGFloat {
         let lines = CGFloat(chipLines(for: cameras[row].uniqueIdentifier))
@@ -611,7 +611,7 @@ private final class CameraRowView: HoverRowView {
         controlStack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(controlStack)
 
-        let padding = SettingsStyle.cardPadding
+        let padding = SettingsStyle.cardInset
         NSLayoutConstraint.activate([
             nameLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: padding),
             nameLabel.centerYAnchor.constraint(equalTo: topAnchor, constant: Self.titleHeight / 2),
@@ -620,7 +620,7 @@ private final class CameraRowView: HoverRowView {
             controlStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -padding),
             controlStack.centerYAnchor.constraint(equalTo: nameLabel.centerYAnchor),
 
-            dragHandle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            dragHandle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: SettingsStyle.dragHandleInset),
             dragHandle.centerYAnchor.constraint(equalTo: nameLabel.centerYAnchor),
             dragHandle.widthAnchor.constraint(equalToConstant: DragHandleView.size.width),
             dragHandle.heightAnchor.constraint(equalToConstant: DragHandleView.size.height)

@@ -149,6 +149,20 @@ final class MainSwitchTests: SensorsTestCase {
         }
     }
 
+    /// Virtual sensors and rules open by a click on their text.
+    func testClickingARowEditsItWhileTheSwitchIsOn() throws {
+        prefs.sensorSharingEnabled = true
+        try addSensorAndAutomation()
+        for part in [VirtualSensorsSection(), AutomationsSection()] as [SettingsPane & SensorsPart] {
+            let row = try XCTUnwrap(visibleRows(in: part).first { $0.titleLabel.stringValue.hasPrefix("Test") })
+            row.onClick?()
+            XCTAssertTrue(row.isHiddenOrHasHiddenAncestor, "\(type(of: part))")
+
+            part.isActive = false
+            XCTAssertTrue(visibleRows(in: part).allSatisfy { $0.onClick == nil }, "\(type(of: part))")
+        }
+    }
+
     /// A form that was open when the switch went off is closed.
     func testAnOpenFormCloses() {
         prefs.sensorSharingEnabled = true

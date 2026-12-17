@@ -338,11 +338,11 @@ class AccessoryRowView: HoverRowView {
 
         // Handles in one column at the card's edge, whatever the row's level
         if let dragHandle {
-            place(dragHandle, x: 2, size: DragHandleView.size)
+            place(dragHandle, x: SettingsStyle.dragHandleInset, size: DragHandleView.size)
         }
 
         // Left: the chevron's column stays empty without one, so names line up
-        var x = SettingsStyle.cardPadding + CGFloat(indentLevel) * L.indentWidth
+        var x = SettingsStyle.cardInset + CGFloat(indentLevel) * L.indentWidth
         if let chevronButton {
             place(chevronButton, x: x, size: square(L.chevronSize))
         }
@@ -353,7 +353,7 @@ class AccessoryRowView: HoverRowView {
         }
 
         // Right, from the edge
-        var rightEdge = bounds.width - SettingsStyle.cardPadding
+        var rightEdge = bounds.width - SettingsStyle.cardInset
         for button in [pinButton, eyeButton, starButton, editButton].compactMap({ $0 }) {
             rightEdge -= L.buttonSize
             place(button, x: rightEdge, size: square(L.buttonSize))

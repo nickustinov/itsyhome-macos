@@ -17,7 +17,12 @@ enum SettingsStyle {
     static let paneTopInset: CGFloat = 12
 
     static let cardRadius: CGFloat = 12
+    /// Space above and under a row's content.
     static let cardPadding: CGFloat = 10
+    /// Space at a row's sides. Wider than in System Settings, for the drag
+    /// handles in it.
+    static let cardInset: CGFloat = 16
+    static let dragHandleInset: CGFloat = 6
     static let cardSpacing: CGFloat = 10
     /// Extra space above a section's header, on top of cardSpacing.
     static let headerTopInset: CGFloat = 20
@@ -26,6 +31,10 @@ enum SettingsStyle {
     static let separatorColor = NSColor.tertiarySystemFill
     /// Fill of the round chevron in a pop-up button.
     static let controlColor = NSColor.secondarySystemFill
+    /// Behind a row that can be clicked, under the pointer and while clicked.
+    static let hoverColor = NSColor.quaternarySystemFill
+    static let pressedColor = NSColor.tertiarySystemFill
+    static let highlightInset: CGFloat = 4
 }
 
 /// An empty card, for content that isn't made of rows.
@@ -99,9 +108,9 @@ final class SettingsCardView: CardBoxView {
         for row in rows.filter({ !$0.isHidden }).dropFirst() {
             let frame = convert(row.bounds, from: row)
             NSRect(
-                x: SettingsStyle.cardPadding,
+                x: SettingsStyle.cardInset,
                 y: frame.minY - 1,
-                width: bounds.width - 2 * SettingsStyle.cardPadding,
+                width: bounds.width - 2 * SettingsStyle.cardInset,
                 height: 1
             ).fill(using: .sourceOver)
         }

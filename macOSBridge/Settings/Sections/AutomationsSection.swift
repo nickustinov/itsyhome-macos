@@ -75,18 +75,21 @@ class AutomationsSection: SettingsPane, HomeDataPane, SensorsPart {
         rebuildAutomationsList()
     }
 
+    private static let newTitle = String(localized: "settings.sensor_rules.new", defaultValue: "New rule", bundle: .macOSBridge)
+    private static let editTitle = String(localized: "settings.sensor_rules.edit", defaultValue: "Edit rule", bundle: .macOSBridge)
+
     // MARK: - Layout
 
     // No Pro banner here: this section is embedded in SensorsSection,
     // which already shows one.
     private func setupContent() {
         listViews.append(addHeader(
-            String(localized: "settings.automations.title", defaultValue: "Automations", bundle: .macOSBridge),
-            note: String(localized: "settings.automations.description", defaultValue: "Automations watch a HomeKit accessory and, when it holds a state for a duration, set a virtual sensor (re-pulsing it) - so Apple Home can automate on conditions HomeKit can't compute itself, like \"open for 15 minutes\".", bundle: .macOSBridge)
+            String(localized: "settings.sensor_rules.title", defaultValue: "Sensor rules", bundle: .macOSBridge),
+            note: String(localized: "settings.sensor_rules.description", defaultValue: "A rule watches a device and sets a virtual sensor once it has stayed the same for a while, so your automations can react to things like \"open for 15 minutes\". Rules run on this Mac.", bundle: .macOSBridge)
         ))
         automationsCard = addCard([])
         listViews.append(automationsCard)
-        addAutomationButton = button(String(localized: "settings.automations.add_button", defaultValue: "Add automation", bundle: .macOSBridge), action: #selector(showAddForm))
+        addAutomationButton = button(String(localized: "settings.networks.add_rule", defaultValue: "Add rule", bundle: .macOSBridge), action: #selector(showAddForm))
         listViews.append(addButtons([addAutomationButton]))
 
         setupForm()
@@ -97,7 +100,7 @@ class AutomationsSection: SettingsPane, HomeDataPane, SensorsPart {
     // MARK: - Builder form
 
     private func setupForm() {
-        formHeader = addHeader(String(localized: "settings.automations.form.new_title", defaultValue: "New automation", bundle: .macOSBridge))
+        formHeader = addHeader(Self.newTitle)
         formViews.append(formHeader)
         formViews.append(addCard([
             fieldRow(
@@ -273,7 +276,7 @@ class AutomationsSection: SettingsPane, HomeDataPane, SensorsPart {
         automationStatusLabels.removeAll()
         let automations = AutomationStore.shared.automations
         automationsCard.setRows(automations.isEmpty
-            ? [noteRow(String(localized: "settings.automations.empty", defaultValue: "No automations yet.", bundle: .macOSBridge))]
+            ? [noteRow(String(localized: "settings.sensor_rules.empty", defaultValue: "No sensor rules yet.", bundle: .macOSBridge))]
             : automations.map(createAutomationRow))
         updateStatuses()
     }
@@ -289,29 +292,27 @@ class AutomationsSection: SettingsPane, HomeDataPane, SensorsPart {
         toggle.action = #selector(automationEnabledChanged(_:))
         toggle.identifier = NSUserInterfaceItemIdentifier(automation.id.uuidString)
 
-        let edit = iconButton(
-            "pencil-simple",
-            label: String(localized: "settings.automations.form.edit_title", defaultValue: "Edit automation", bundle: .macOSBridge),
-            action: #selector(editAutomation(_:)),
-            id: automation.id
-        )
         let remove = iconButton(
             "x-circle",
             label: String(localized: "common.delete", defaultValue: "Delete", bundle: .macOSBridge),
             action: #selector(removeAutomation(_:)),
             id: automation.id
         )
-        for control in [toggle, edit, remove] as [NSControl] {
+        for control in [toggle, remove] as [NSControl] {
             control.isEnabled = isActive
         }
 
         let row = SettingsRow(
             title: automation.name,
             subtitle: automationSummary(automation),
-            control: SettingsRow.controls([status, toggle, edit, remove])
+            control: SettingsRow.controls([status, toggle, remove])
         )
         if automationTargetMissing(automation) {
             row.subtitleLabel?.textColor = .systemRed
+        }
+        if isActive {
+            row.onClick = { [weak self] in self?.showEditForm(automation.id) }
+            row.setAccessibilityHelp(Self.editTitle)
         }
         return row
     }
@@ -367,7 +368,7 @@ class AutomationsSection: SettingsPane, HomeDataPane, SensorsPart {
 
     @objc private func showAddForm() {
         editingAutomationId = nil
-        formHeader.title = String(localized: "settings.automations.form.new_title", defaultValue: "New automation", bundle: .macOSBridge)
+        formHeader.title = Self.newTitle
         nameField.stringValue = ""
         rebuildTriggerOptions()
         rebuildDeviceOptions()
@@ -379,9 +380,10 @@ class AutomationsSection: SettingsPane, HomeDataPane, SensorsPart {
         setFormVisible(true)
     }
 
-    private func showEditForm(_ automation: Automation) {
-        editingAutomationId = automation.id
-        formHeader.title = String(localized: "settings.automations.form.edit_title", defaultValue: "Edit automation", bundle: .macOSBridge)
+    private func showEditForm(_ id: UUID) {
+        guard let automation = AutomationStore.shared.automation(id: id) else { return }
+        editingAutomationId = id
+        formHeader.title = Self.editTitle
         nameField.stringValue = automation.name
         rebuildTriggerOptions()
         rebuildDeviceOptions()
@@ -441,18 +443,12 @@ class AutomationsSection: SettingsPane, HomeDataPane, SensorsPart {
         AutomationEngine.shared.reload()
     }
 
-    @objc private func editAutomation(_ sender: NSButton) {
-        guard let s = sender.identifier?.rawValue, let id = UUID(uuidString: s),
-              let automation = AutomationStore.shared.automation(id: id) else { return }
-        showEditForm(automation)
-    }
-
     @objc private func removeAutomation(_ sender: NSButton) {
         guard let s = sender.identifier?.rawValue, let id = UUID(uuidString: s),
               let automation = AutomationStore.shared.automation(id: id) else { return }
         let alert = NSAlert()
         alert.messageText = String(localized: "settings.automations.delete_alert.title", defaultValue: "Delete \"\(automation.name)\"?", bundle: .macOSBridge)
-        alert.informativeText = String(localized: "settings.automations.delete_alert.message", defaultValue: "This automation will be removed.", bundle: .macOSBridge)
+        alert.informativeText = String(localized: "settings.sensor_rules.delete_message", defaultValue: "This rule will be removed.", bundle: .macOSBridge)
         alert.addButton(withTitle: String(localized: "common.delete", defaultValue: "Delete", bundle: .macOSBridge))
         alert.addButton(withTitle: String(localized: "common.cancel", defaultValue: "Cancel", bundle: .macOSBridge))
         guard alert.runModal() == .alertFirstButtonReturn else { return }

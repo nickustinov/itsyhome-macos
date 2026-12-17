@@ -9,10 +9,18 @@ import AppKit
 
 /// Grows with its text, so a long translation wraps instead of being cut. The
 /// control sits level with the title, as in System Settings.
-final class SettingsRow: NSView {
+final class SettingsRow: HoverRowView {
 
     let titleLabel: NSTextField
     private(set) var subtitleLabel: NSTextField?
+    private let control: NSView?
+
+    /// Makes everything left of the control clickable, and the row a button
+    /// for the keyboard and VoiceOver.
+    var onClick: (() -> Void)?
+    private var isPressed = false {
+        didSet { needsDisplay = true }
+    }
 
     /// Greys out the text, for a row that can't be used while its pane's main
     /// switch is off. The pane disables the controls, which greys them out.
@@ -34,21 +42,23 @@ final class SettingsRow: NSView {
     ///   - control: a value, a control, or a stack of them.
     init(icon: NSView? = nil, title: String, badge: NSView? = nil, subtitle: String? = nil, footer: NSView? = nil, control: NSView? = nil) {
         titleLabel = Self.wrappingLabel(title, size: 13, color: .labelColor)
+        self.control = control
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
 
         let padding = SettingsStyle.cardPadding
+        let inset = SettingsStyle.cardInset
         let gap: CGFloat = 12
         let gapBeforeControl = control == nil ? 0 : gap
 
         // Text column
         var leading = leadingAnchor
-        var leadingInset = padding
+        var leadingInset = inset
         if let icon {
             icon.translatesAutoresizingMaskIntoConstraints = false
             addSubview(icon)
             NSLayoutConstraint.activate([
-                icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: padding),
+                icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
                 icon.topAnchor.constraint(equalTo: topAnchor, constant: padding + 1),
                 icon.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -padding)
             ])
@@ -58,7 +68,7 @@ final class SettingsRow: NSView {
 
         let trailing = NSLayoutGuide()
         addLayoutGuide(trailing)
-        trailing.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -padding).isActive = true
+        trailing.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -inset).isActive = true
 
         addSubview(titleLabel)
         NSLayoutConstraint.activate([
@@ -142,6 +152,76 @@ final class SettingsRow: NSView {
             }
         }
         super.layout()
+    }
+
+    // MARK: - Clicking
+
+    /// Ends a little before the control, so that missing it does nothing.
+    override var hoverArea: NSRect {
+        guard onClick != nil else { return .zero }
+        return NSRect(x: 0, y: 0, width: control.map { $0.frame.minX - 8 } ?? bounds.width, height: bounds.height)
+    }
+
+    override func hoverChanged() { needsDisplay = true }
+
+    /// Labels would keep the clicks to themselves.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        return hit != nil && hoverArea.contains(convert(point, from: superview)) ? self : hit
+    }
+
+    private func isClickable(at event: NSEvent) -> Bool {
+        hoverArea.contains(convert(event.locationInWindow, from: nil))
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        // Control-click opens the menu
+        guard isClickable(at: event), !event.modifierFlags.contains(.control) else { return super.mouseDown(with: event) }
+        isPressed = true
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        if isPressed { isPressed = isClickable(at: event) }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard isPressed else { return super.mouseUp(with: event) }
+        isPressed = false
+        onClick?()
+    }
+
+    private var highlight: NSBezierPath {
+        let inset = SettingsStyle.highlightInset
+        let radius = SettingsStyle.cardRadius - inset
+        return NSBezierPath(roundedRect: bounds.insetBy(dx: inset, dy: inset), xRadius: radius, yRadius: radius)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard isPressed || isHovered else { return }
+        (isPressed ? SettingsStyle.pressedColor : SettingsStyle.hoverColor).setFill()
+        highlight.fill()
+    }
+
+    // As with buttons, only while keyboard navigation is on
+    override var acceptsFirstResponder: Bool { onClick != nil && NSApp.isFullKeyboardAccessEnabled }
+    override var canBecomeKeyView: Bool { acceptsFirstResponder && super.canBecomeKeyView }
+    override var focusRingMaskBounds: NSRect { bounds }
+    override func drawFocusRingMask() { highlight.fill() }
+
+    override func keyDown(with event: NSEvent) {
+        guard let onClick, event.charactersIgnoringModifiers == " " else { return super.keyDown(with: event) }
+        onClick()
+    }
+
+    // A group, so that VoiceOver also finds the control in it
+    override func isAccessibilityElement() -> Bool { onClick != nil }
+    override func accessibilityRole() -> NSAccessibility.Role? { onClick == nil ? super.accessibilityRole() : .group }
+    override func accessibilityLabel() -> String? { onClick == nil ? super.accessibilityLabel() : titleLabel.stringValue }
+
+    override func accessibilityPerformPress() -> Bool {
+        guard let onClick else { return false }
+        onClick()
+        return true
     }
 
     private static func wrappingLabel(_ text: String, size: CGFloat, color: NSColor) -> NSTextField {

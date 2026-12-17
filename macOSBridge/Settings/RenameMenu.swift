@@ -48,7 +48,8 @@ enum RenameMenu {
     }
 }
 
-private final class ClosureMenuItem: NSMenuItem {
+/// A menu item that runs a closure.
+final class ClosureMenuItem: NSMenuItem {
 
     private let handler: () -> Void
 

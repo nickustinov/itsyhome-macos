@@ -142,15 +142,19 @@ final class VirtualSensorsSection: SettingsPane, SensorsPart {
         stateButton.translatesAutoresizingMaskIntoConstraints = false
         stateButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 72).isActive = true
 
-        let edit = iconButton("pencil-simple", label: editTitle, action: #selector(editDeviceAction(_:)), id: device.id)
         let remove = iconButton(
             "x-circle",
             label: String(localized: "common.delete", defaultValue: "Delete", bundle: .macOSBridge),
             action: #selector(removeDeviceAction(_:)),
             id: device.id
         )
-        [stateButton, edit, remove].forEach { $0.isEnabled = isActive }
-        return SettingsRow(title: device.name, subtitle: displayName(device.type), control: SettingsRow.controls([stateButton, edit, remove]))
+        [stateButton, remove].forEach { $0.isEnabled = isActive }
+        let row = SettingsRow(title: device.name, subtitle: displayName(device.type), control: SettingsRow.controls([stateButton, remove]))
+        if isActive {
+            row.onClick = { [weak self] in self?.showEditForm(device) }
+            row.setAccessibilityHelp(editTitle)
+        }
+        return row
     }
 
     @objc private func storeDidChange() {
@@ -172,8 +176,7 @@ final class VirtualSensorsSection: SettingsPane, SensorsPart {
         openForm()
     }
 
-    @objc private func editDeviceAction(_ sender: NSButton) {
-        guard let device = device(for: sender) else { return }
+    private func showEditForm(_ device: VirtualDevice) {
         editingDeviceId = device.id
         formHeader.title = editTitle
         nameField.stringValue = device.name

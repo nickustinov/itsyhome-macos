@@ -81,7 +81,7 @@ final class SettingsRowTests: XCTestCase {
             let host = laidOut(SettingsRow(title: "History", subtitle: subtitle, control: control))
             let frame = control.convert(control.bounds, to: host)
 
-            XCTAssertEqual(frame.maxX, width - SettingsStyle.cardPadding, accuracy: 1)
+            XCTAssertEqual(frame.maxX, width - SettingsStyle.cardInset, accuracy: 1)
             XCTAssertEqual(frame.width, control.intrinsicContentSize.width, accuracy: 1)
         }
     }
@@ -93,6 +93,130 @@ final class SettingsRowTests: XCTestCase {
         let subtitle = row.subtitleLabel!
 
         XCTAssertLessThanOrEqual(subtitle.convert(subtitle.bounds, to: host).maxX, control.convert(control.bounds, to: host).minX)
+    }
+}
+
+/// Clicking a row's text opens what it's about.
+final class SettingsRowClickTests: XCTestCase {
+
+    private var clicks = 0
+    private let control = NSSwitch()
+    private var window: NSWindow!
+
+    override func setUp() {
+        super.setUp()
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 508, height: 200), styleMask: .borderless, backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+    }
+
+    private func makeRow(isClickable: Bool = true) -> SettingsRow {
+        let row = SettingsRow(title: "Welcome", subtitle: "Front door opens\n→ Hall light on", control: control)
+        if isClickable { row.onClick = { [weak self] in self?.clicks += 1 } }
+        let content = window.contentView!
+        content.addSubview(row)
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: content.topAnchor),
+            row.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            row.widthAnchor.constraint(equalToConstant: 508)
+        ])
+        content.layoutSubtreeIfNeeded()
+        return row
+    }
+
+    private func event(_ type: NSEvent.EventType, at point: NSPoint, modifiers: NSEvent.ModifierFlags = []) -> NSEvent {
+        NSEvent.mouseEvent(with: type, location: point, modifierFlags: modifiers, timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+    }
+
+    private func middle(of view: NSView) -> NSPoint {
+        view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+    }
+
+    private func target(at point: NSPoint) -> NSView? {
+        window.contentView?.hitTest(point)
+    }
+
+    private func click(_ row: SettingsRow, at point: NSPoint, releasingAt end: NSPoint? = nil) {
+        row.mouseDown(with: event(.leftMouseDown, at: point))
+        if let end { row.mouseDragged(with: event(.leftMouseDragged, at: end)) }
+        row.mouseUp(with: event(.leftMouseUp, at: end ?? point))
+    }
+
+    func testTheTextBelongsToTheRowAndTheControlToItself() {
+        let row = makeRow()
+        for label in [row.titleLabel, row.subtitleLabel!] {
+            XCTAssertIdentical(target(at: middle(of: label)), row)
+        }
+        XCTAssertIdentical(target(at: middle(of: control)), control)
+    }
+
+    func testClicking() {
+        let row = makeRow()
+        click(row, at: middle(of: row.titleLabel))
+        XCTAssertEqual(clicks, 1)
+    }
+
+    /// As with a button: dragging away takes the click back.
+    func testLettingGoElsewhereDoesNothing() {
+        let row = makeRow()
+        click(row, at: middle(of: row.titleLabel), releasingAt: NSPoint(x: 100, y: -40))
+        XCTAssertEqual(clicks, 0)
+    }
+
+    /// Missing the switch by a little must not open anything.
+    func testAroundTheControlNothingHappens() {
+        let row = makeRow()
+        var point = middle(of: control)
+        point.y = row.convert(NSPoint(x: 0, y: 4), to: nil).y
+        click(row, at: point)
+        XCTAssertEqual(clicks, 0)
+    }
+
+    func testControlClickIsForTheMenu() {
+        let row = makeRow()
+        row.mouseDown(with: event(.leftMouseDown, at: middle(of: row.titleLabel), modifiers: .control))
+        row.mouseUp(with: event(.leftMouseUp, at: middle(of: row.titleLabel), modifiers: .control))
+        XCTAssertEqual(clicks, 0)
+    }
+
+    func testItLightsUpUnderThePointerOnlyWhereItCanBeClicked() {
+        let row = makeRow()
+        row.mouseEntered(with: event(.mouseMoved, at: middle(of: row.titleLabel)))
+        XCTAssertTrue(row.isHovered)
+        row.mouseMoved(with: event(.mouseMoved, at: middle(of: control)))
+        XCTAssertFalse(row.isHovered)
+    }
+
+    private func press(_ key: String, in row: SettingsRow) {
+        row.keyDown(with: NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: 0)!)
+    }
+
+    /// As a button, when keyboard navigation is on.
+    func testTheSpaceBarClicks() {
+        let row = makeRow()
+        press("a", in: row)
+        XCTAssertEqual(clicks, 0)
+        press(" ", in: row)
+        XCTAssertEqual(clicks, 1)
+    }
+
+    /// The control stays reachable for VoiceOver inside the row.
+    func testVoiceOverClicks() {
+        let row = makeRow()
+        XCTAssertTrue(row.isAccessibilityElement())
+        XCTAssertEqual(row.accessibilityRole(), .group)
+        XCTAssertEqual(row.accessibilityLabel(), "Welcome")
+        XCTAssertTrue(row.accessibilityPerformPress())
+        XCTAssertEqual(clicks, 1)
+    }
+
+    func testOtherRowsAreJustText() {
+        let row = makeRow(isClickable: false)
+        row.mouseEntered(with: event(.mouseMoved, at: middle(of: row.titleLabel)))
+        XCTAssertFalse(row.isHovered)
+        XCTAssertNotIdentical(target(at: middle(of: row.titleLabel)), row)
+        XCTAssertFalse(row.acceptsFirstResponder)
+        XCTAssertFalse(row.isAccessibilityElement())
+        XCTAssertFalse(row.accessibilityPerformPress())
     }
 }
 
