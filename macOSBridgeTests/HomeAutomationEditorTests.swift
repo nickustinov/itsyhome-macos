@@ -251,7 +251,8 @@ final class HomeAutomationEditorTests: XCTestCase {
 
     // MARK: - Layout
 
-    /// All rows show without scrolling, also the ones added later.
+    /// All rows show without scrolling, also the ones added later – as far as
+    /// the screen allows (CI's is short).
     func testTheSheetMakesRoomForItsRows() throws {
         let editor = editor(TestHome.automation())
         let sheet = editor.makeSheet()
@@ -260,7 +261,9 @@ final class HomeAutomationEditorTests: XCTestCase {
             editor.add(choice, as: .trigger)
         }
         sheet.layoutIfNeeded()
-        XCTAssertGreaterThanOrEqual(scroll.frame.height, try XCTUnwrap(scroll.documentView).frame.height - 1)
+        let rows = try XCTUnwrap(scroll.documentView).frame.height, content = try XCTUnwrap(sheet.contentView).frame.height
+        let fits = scroll.frame.height >= rows - 1, atScreenLimit = content >= HomeAutomationEditorPanel.tallestContent(of: sheet) - 1
+        XCTAssertTrue(fits || atScreenLimit, "rows \(rows), shown \(scroll.frame.height), sheet \(content)")
     }
 
     /// Dragged larger, only the list of rows gets the space, and it stays that

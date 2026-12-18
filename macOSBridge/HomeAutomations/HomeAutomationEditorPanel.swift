@@ -106,10 +106,15 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
         content.layoutSubtreeIfNeeded()
         let missing = missingHeight
         guard missing > 0 || canShrink && missing < 0 else { return }
-        let top = window.sheetParent.map(\.frame.maxY) ?? NSScreen.main?.visibleFrame.maxY ?? 0
-        let available = top - (window.screen ?? NSScreen.main)!.visibleFrame.minY - 2 * SettingsStyle.paneInset
-        let height = min(content.frame.height + missing, max(available, content.frame.height))
+        let height = min(content.frame.height + missing, max(Self.tallestContent(of: window), content.frame.height))
         window.setContentSize(NSSize(width: Self.width, height: height))
+    }
+
+    /// The most a sheet's content can grow to: from its parent's top (or the
+    /// screen's) down to the bottom of the screen.
+    static func tallestContent(of window: NSWindow) -> CGFloat {
+        let top = window.sheetParent.map(\.frame.maxY) ?? NSScreen.main?.visibleFrame.maxY ?? 0
+        return top - (window.screen ?? NSScreen.main)!.visibleFrame.minY - 2 * SettingsStyle.paneInset
     }
 
     // MARK: - Layout

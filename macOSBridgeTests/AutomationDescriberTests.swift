@@ -29,6 +29,21 @@ private struct PlayedModel: DescriberModel {
 
 final class AutomationDescriberTests: XCTestCase {
 
+    private var savedUnit: String!
+
+    /// The sentences say degrees Celsius, whatever this Mac is set to (CI's is
+    /// US English, so Fahrenheit).
+    override func setUp() {
+        super.setUp()
+        savedUnit = PreferencesManager.shared.temperatureUnit
+        PreferencesManager.shared.temperatureUnit = "celsius"
+    }
+
+    override func tearDown() {
+        PreferencesManager.shared.temperatureUnit = savedUnit
+        super.tearDown()
+    }
+
     private let home = DescribeHomes.english
     private var words: HomeAutomationWords { HomeAutomationWords(data: home, macName: "Studio") }
 

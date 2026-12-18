@@ -192,7 +192,8 @@ final class DescribeEditorTests: XCTestCase {
         XCTAssertEqual(editor.session?.parts.map(\.words), ["at 7", "turn on the hall light"])
     }
 
-    /// The sheet makes room for a question, and takes it back afterwards.
+    /// The sheet makes room for a question, as far as the screen allows (CI's
+    /// is short), and takes it back afterwards.
     func testTheSheetFollowsTheQuestion() throws {
         let editor = editor()
         let sheet = editor.makeSheet()
@@ -201,7 +202,9 @@ final class DescribeEditorTests: XCTestCase {
         let height = sheet.frame.height, top = sheet.frame.maxY, name = editor.nameField.superview!.frame.height
         say("only if it rains", in: editor)
         sheet.layoutIfNeeded()
-        XCTAssertGreaterThan(sheet.frame.height, height + 30)
+        let content = try XCTUnwrap(sheet.contentView).frame.height
+        let grew = sheet.frame.height > height + 30, atScreenLimit = content >= HomeAutomationEditorPanel.tallestContent(of: sheet) - 1
+        XCTAssertTrue(grew || atScreenLimit, "from \(height) to \(sheet.frame.height)")
 
         try answer("Leave out", try XCTUnwrap(doubts(editor.conditionsCard).first))
         sheet.layoutIfNeeded()
