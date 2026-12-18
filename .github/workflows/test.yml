@@ -8,14 +8,14 @@ on:
 
 jobs:
   test:
-    runs-on: macos-15
+    # macOS 27 with Xcode 27, as the app is built and tested locally: 4.0 uses
+    # the macOS 26 SDK (SpeechAnalyzer), and the settings layout tests measure
+    # macOS 27's controls
+    runs-on: xcode-27
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Select Xcode 16.4
-        run: sudo xcode-select -s /Applications/Xcode_16.4.app
 
       - name: Install XcodeGen
         run: brew install xcodegen
