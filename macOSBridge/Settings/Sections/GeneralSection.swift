@@ -44,7 +44,8 @@ class GeneralSection: SettingsPane {
         addCard([
             SettingsRow(
                 title: String(localized: "settings.general.platform", defaultValue: "Smart home platform", bundle: .macOSBridge),
-                control: createPlatformPicker()
+                control: createPlatformPicker(),
+                controlOnTop: true
             )
         ])
 
@@ -66,27 +67,30 @@ class GeneralSection: SettingsPane {
     }
 
     private func createPlatformPicker() -> NSView {
-        let pluginBundle = Bundle(for: GeneralSection.self)
         let currentPlatform = PlatformManager.shared.selectedPlatform
-
-        let homeKitCard = PlatformCardButton(
-            icon: pluginBundle.image(forResource: "homekit"),
-            title: String(localized: "settings.general.homekit", defaultValue: "HomeKit", bundle: .macOSBridge),
-            isSelected: currentPlatform == .homeKit
-        )
-        homeKitCard.onSelect = { [weak self] in self?.platformCardTapped(.homeKit) }
-
-        let homeAssistantCard = PlatformCardButton(
-            icon: pluginBundle.image(forResource: "ha"),
-            title: String(localized: "settings.general.home_assistant", defaultValue: "Home Assistant", bundle: .macOSBridge),
-            isSelected: currentPlatform == .homeAssistant
-        )
-        homeAssistantCard.onSelect = { [weak self] in self?.platformCardTapped(.homeAssistant) }
-
-        return SettingsRow.controls([homeKitCard, homeAssistantCard])
+        let choices = [
+            PlatformChoiceView(
+                platform: .homeKit,
+                title: String(localized: "settings.general.homekit", defaultValue: "HomeKit", bundle: .macOSBridge),
+                style: .settings
+            ),
+            PlatformChoiceView(
+                platform: .homeAssistant,
+                title: String(localized: "settings.general.home_assistant", defaultValue: "Home Assistant", bundle: .macOSBridge),
+                style: .settings
+            )
+        ]
+        for choice in choices {
+            choice.isSelected = choice.platform == currentPlatform
+            choice.onSelect = { [weak self] in self?.platformPicked(choice.platform) }
+        }
+        let stack = SettingsRow.controls(choices)
+        stack.alignment = .top
+        stack.spacing = 16
+        return stack
     }
 
-    private func platformCardTapped(_ newPlatform: SelectedPlatform) {
+    private func platformPicked(_ newPlatform: SelectedPlatform) {
         let currentPlatform = PlatformManager.shared.selectedPlatform
 
         if newPlatform == currentPlatform {
@@ -110,7 +114,7 @@ class GeneralSection: SettingsPane {
             // Restart the app
             restartApp()
         }
-        // No need to revert - cards maintain their own state
+        // On Cancel the ring stays where it was: a click doesn't move it, the restart does
     }
 
     private func restartApp() {
@@ -381,117 +385,5 @@ class GeneralSection: SettingsPane {
 
     @objc private func restoreTapped() {
         Task { await ProManager.shared.restore() }
-    }
-}
-
-// MARK: - Platform card button
-
-class PlatformCardButton: NSView {
-
-    var onSelect: (() -> Void)?
-    var isSelected: Bool {
-        didSet { needsDisplay = true }
-    }
-
-    private let iconView = NSImageView()
-    private let titleLabel: NSTextField
-    private var isHovered = false
-    private var trackingArea: NSTrackingArea?
-
-    init(icon: NSImage?, title: String, isSelected: Bool) {
-        self.isSelected = isSelected
-        self.titleLabel = NSTextField(labelWithString: title)
-        super.init(frame: .zero)
-
-        // Icon
-        iconView.image = icon
-        iconView.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(iconView)
-
-        // Title
-        titleLabel.font = .systemFont(ofSize: 10, weight: .medium)
-        titleLabel.alignment = .center
-        titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(titleLabel)
-
-        translatesAutoresizingMaskIntoConstraints = false
-
-        NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: 95),
-            heightAnchor.constraint(equalToConstant: 68),
-            iconView.centerXAnchor.constraint(equalTo: centerXAnchor),
-            iconView.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -6),
-            iconView.widthAnchor.constraint(equalToConstant: 28),
-            iconView.heightAnchor.constraint(equalToConstant: 28),
-            titleLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 4),
-            titleLabel.centerXAnchor.constraint(equalTo: centerXAnchor)
-        ])
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let existing = trackingArea {
-            removeTrackingArea(existing)
-        }
-        trackingArea = NSTrackingArea(
-            rect: bounds,
-            options: [.mouseEnteredAndExited, .activeAlways],
-            owner: self,
-            userInfo: nil
-        )
-        addTrackingArea(trackingArea!)
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-
-        let bgColor: NSColor
-        if isHovered && !isSelected {
-            bgColor = isDark ? NSColor(white: 0.22, alpha: 1.0) : NSColor(white: 0.85, alpha: 1.0)
-        } else {
-            bgColor = isDark ? NSColor(white: 0.18, alpha: 1.0) : NSColor(white: 0.90, alpha: 1.0)
-        }
-
-        bgColor.setFill()
-        NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
-
-        if isSelected {
-            NSColor.controlAccentColor.setStroke()
-            let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 7, yRadius: 7)
-            ring.lineWidth = 2
-            ring.stroke()
-        }
-    }
-
-    override func mouseEntered(with event: NSEvent) {
-        isHovered = true
-        if !isSelected {
-            NSCursor.pointingHand.set()
-        }
-        needsDisplay = true
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        isHovered = false
-        NSCursor.arrow.set()
-        needsDisplay = true
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        if !isSelected {
-            alphaValue = 0.7
-        }
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        alphaValue = 1.0
-        let location = convert(event.locationInWindow, from: nil)
-        if bounds.contains(location) && !isSelected {
-            onSelect?()
-        }
     }
 }

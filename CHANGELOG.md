@@ -2,7 +2,13 @@
 
 ## 4.0.0
 
+- Your Mac as a sensor (Pro) – share whether the microphone, the camera or the Mac itself is in use with Apple Home or Home Assistant, and let automations react: a red light outside your office while you're on a call. Each sensor is off until you turn it on. The microphone sensor needs macOS 14.2 (#55, thanks @slyglif)
+- Home automations (Pro) – see, create, edit, duplicate and test what runs on your home hub in Settings → Automations: several triggers, conditions with "and" and "or", times, sun, people and devices, and turning things off again after up to a week. The list says which ones won't run and why. Automations from Apple Home and other apps are there too, and parts that Itsyhome can't show are kept
+- Describe it (Pro) – type or say what you want, like "when the front door opens after sunset, turn on the hall light for 5 minutes", and Itsyhome fills in the automation for you to check. It asks when something isn't clear. Nothing you type or say leaves your Mac. Needs macOS 27 and Apple Intelligence, in every app language except Russian and Polish
+- The automations that set a virtual sensor are now called sensor rules, and sit on the Sensors page. Yours stay as they were
+- Fix talking through a camera – the other side couldn't hear you
 - New settings window – it looks and works like System Settings: coloured icons in a grouped sidebar, the section's title and back/forward buttons in the toolbar, and the same cards, rows and pop-up buttons. In Settings → Home each section is one card, and the drag handle and "Add shortcut" show when you point at a row. Longer translations wrap instead of being cut off
+- HomeKit or Home Assistant is now picked from pictures, as System Settings picks Light or Dark – in Settings → General and in the welcome window on first launch
 - Settings regrouped – setup comes first, then what you see, then integrations. Advanced is now called Menu, since its options change what the menu shows. In Cameras, your cameras come right after the main switch, and closing the camera popup by itself is one choice, from never to 5 minutes. Clearing the sensor history asks first
 - HomeKit bridge is now called Sensors – one switch shares everything, and pairing is a window with the QR code that closes by itself once Apple Home is paired. Your switch, pairing and virtual sensors stay as they were
 - Find devices faster when creating or editing a group – search by name or room, or show only lights, switches, blinds and so on, or only what you've selected. The group's room is listed first, and a click anywhere on a row selects the device

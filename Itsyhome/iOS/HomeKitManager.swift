@@ -78,6 +78,16 @@ class HomeKitManager: NSObject, Mac2iOS, HMHomeManagerDelegate {
         // Initialize HomeManager
         homeManager = HMHomeManager()
         homeManager?.delegate = self
+
+        // The iPhone can make a scene for an automation before its name is here
+        NotificationCenter.default.addObserver(self, selector: #selector(cloudDidChange), name: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: NSUbiquitousKeyValueStore.default)
+        NSUbiquitousKeyValueStore.default.synchronize()
+    }
+
+    @objc private func cloudDidChange(_ notification: Notification) {
+        let changed = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String] ?? []
+        guard changed.contains(AutomationSceneRegistry.cloudKey) else { return }
+        DispatchQueue.main.async { self.fetchDataAndReloadMenu() }
     }
 
     // MARK: - Mac2iOS reload

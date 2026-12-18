@@ -13,6 +13,8 @@ struct HomeAutomationChoices {
     enum Choice: Equatable {
         case time, sun, people
         case device(id: String)
+        /// The devices of a group.
+        case devices(ids: [String])
         case scene(id: String)
     }
 
@@ -21,7 +23,7 @@ struct HomeAutomationChoices {
         let title: String
         /// The device's current state or reading.
         var detail = ""
-        /// Shown in the list; searching looks at the room too.
+        /// A group's. Devices are listed by theirs.
         var room = ""
     }
 
@@ -40,6 +42,10 @@ struct HomeAutomationChoices {
                 sections.append(Section(
                     title: String(localized: "menu.scenes", defaultValue: "Scenes", bundle: .macOSBridge),
                     items: data.scenes.map { Item(choice: .scene(id: $0.id), title: $0.name) }.sorted { Self.isBefore($0.title, $1.title) }
+                ))
+                sections.append(Section(
+                    title: String(localized: "settings.home.groups", defaultValue: "Groups", bundle: .macOSBridge),
+                    items: Self.groups(data, words)
                 ))
             } else {
                 sections.append(Section(title: Self.timeAndPeople, items: Self.general(use)))
@@ -68,7 +74,7 @@ struct HomeAutomationChoices {
         return all.compactMap { section in
             let items = section.items.filter { item in
                 words.allSatisfy { word in
-                    [item.title, section.title].contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+                    [item.title, item.room, section.title].contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
                 }
             }
             return items.isEmpty ? nil : Section(title: section.title, items: items)
@@ -90,6 +96,14 @@ struct HomeAutomationChoices {
             Item(choice: .sun, title: String(localized: "home_automations.pick.sun", defaultValue: "Sunrise or sunset", bundle: .macOSBridge)),
             Item(choice: .people, title: String(localized: "home_automations.pick.people", defaultValue: "Someone arrives or leaves", bundle: .macOSBridge))
         ]
+    }
+
+    /// With those of their devices that can do something.
+    private static func groups(_ data: HomeAutomationData, _ words: HomeAutomationWords) -> [Item] {
+        data.groups.compactMap { group -> Item? in
+            let devices = data.devices.filter { group.devices.contains($0.id) && !words.features(of: $0, for: .action).isEmpty }
+            return devices.isEmpty ? nil : Item(choice: .devices(ids: devices.map(\.id)), title: group.name, room: group.room ?? "")
+        }.sorted { isBefore($0.title, $1.title) }
     }
 
     private static func items(_ devices: [HomeAutomationData.Device], _ use: DeviceFeature.Uses, _ words: HomeAutomationWords, _ values: [String: Double]) -> [Item] {
@@ -258,7 +272,7 @@ final class HomeAutomationPickerController: NSViewController, NSSearchFieldDeleg
         case .item(let item):
             title.stringValue = item.title
             title.font = .systemFont(ofSize: 13)
-            detail.stringValue = item.detail
+            detail.stringValue = item.room.isEmpty ? item.detail : item.room
             cell.textField = title // turns white when selected
         }
         for view in [title, detail] {

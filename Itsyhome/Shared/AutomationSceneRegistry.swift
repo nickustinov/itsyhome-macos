@@ -15,7 +15,7 @@ final class AutomationSceneRegistry {
     static let shared = AutomationSceneRegistry()
 
     private static let localKey = "automationOwnedActionSetIds"
-    private static let cloudKey = "automationSceneNames"
+    static let cloudKey = "automationSceneNames"
 
     private let defaults: UserDefaults
     private let cloud: CloudKeyValueStore

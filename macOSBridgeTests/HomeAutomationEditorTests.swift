@@ -182,6 +182,31 @@ final class HomeAutomationEditorTests: XCTestCase {
         XCTAssertTrue(texts(editor.conditionsCard).contains("or"))
     }
 
+    /// An automation can't hold a group, so each of its devices gets a row.
+    func testAddingAGroup() {
+        let editor = editor(data: DescribeHomes.grouped)
+        editor.add(.devices(ids: ["s1", "s2", "s3"]), as: .action)
+        XCTAssertEqual(editor.draft.automation.actions, ["s1", "s2", "s3"].map { .set(characteristic: "\($0).on", value: 1) })
+        XCTAssertEqual(editor.actionsCard.rows.count, 4) // and "Add action"
+    }
+
+    /// Apple Home lists the scene that holds its actions. Said once there is
+    /// something to save, and only if saving makes one.
+    func testTheSceneItMakesIsMentioned() {
+        let editor = editor()
+        XCTAssertTrue(editor.sceneLabel.isHidden)
+        editor.add(.sun, as: .trigger)
+        editor.add(.scene(id: "evening"), as: .action)
+        XCTAssertTrue(editor.sceneLabel.isHidden)
+        editor.add(.device(id: "light"), as: .action)
+        XCTAssertFalse(editor.sceneLabel.isHidden)
+        XCTAssertTrue(editor.sceneLabel.stringValue.contains("“At sunset actions”"), editor.sceneLabel.stringValue)
+
+        // It has one already
+        XCTAssertTrue(self.editor(TestHome.automation()).sceneLabel.isHidden)
+        XCTAssertFalse(self.editor(TestHome.automation(actions: [.scene("evening")])).draft.makesScene)
+    }
+
     func testRemovingARow() throws {
         let editor = editor(TestHome.automation())
         let row = try XCTUnwrap(editor.actionsCard.rows.first as? EditorRow)
@@ -236,6 +261,24 @@ final class HomeAutomationEditorTests: XCTestCase {
         }
         sheet.layoutIfNeeded()
         XCTAssertGreaterThanOrEqual(scroll.frame.height, try XCTUnwrap(scroll.documentView).frame.height - 1)
+    }
+
+    /// Dragged larger, only the list of rows gets the space, and it stays that
+    /// large when a row goes.
+    func testALargerSheetKeepsItsSize() throws {
+        let editor = editor(TestHome.automation(triggers: [.sun(.sunset, offset: 0), .people(.firstArrives)]))
+        let sheet = editor.makeSheet()
+        sheet.layoutIfNeeded()
+        let name = editor.nameField.superview!.frame.height
+        sheet.setContentSize(NSSize(width: 620, height: sheet.contentView!.frame.height + 60))
+        sheet.layoutIfNeeded()
+        XCTAssertEqual(editor.nameField.superview!.frame.height, name)
+
+        let height = sheet.frame.height
+        try XCTUnwrap(editor.triggersCard.rows.first as? EditorRow).removeButton?.performClick(nil)
+        sheet.layoutIfNeeded()
+        XCTAssertEqual(sheet.frame.height, height)
+        XCTAssertEqual(editor.nameField.superview!.frame.height, name)
     }
 
     /// Long names wrap inside the sheet instead of widening it.
@@ -330,6 +373,25 @@ final class HomeAutomationChoicesTests: XCTestCase {
     /// A sensor can't be set.
     func testActionsAreScenesAndWhatCanBeSet() {
         XCTAssertEqual(choices(.action).sections.flatMap(\.items).map(\.title), ["Evening", "Hall light"])
+    }
+
+    /// For actions only, and only what of them can be set.
+    func testGroups() throws {
+        var data = DescribeHomes.grouped
+        data.devices.append(.init(id: "door", name: "Door", room: "Office", type: ServiceTypes.contactSensor, characteristics: [TestHome.characteristic("door.s", CharacteristicTypes.contactSensorState)]))
+        data.groups.append(.init(name: "Sensors", room: nil, devices: ["door"]))
+        data.groups.append(.init(name: "Desk", room: "Office", devices: ["desk", "door"]))
+        let words = HomeAutomationWords(data: data)
+        var choices = HomeAutomationChoices(.action, data: data, words: words, values: [:])
+        let groups = try XCTUnwrap(choices.sections.first { $0.title == "Groups" })
+        XCTAssertEqual(groups.items.map(\.title), ["Desk", "Mirror", "Office floor lamps", "Spots"])
+        XCTAssertEqual(groups.items.map(\.room), ["Office", "Bathroom", "", "Kitchen"])
+        XCTAssertEqual(groups.items[0].choice, .devices(ids: ["desk"]))
+
+        choices.query = "kitchen spots"
+        XCTAssertEqual(choices.sections.flatMap(\.items).map(\.title), ["Spots"])
+        XCTAssertFalse(HomeAutomationChoices(.trigger, data: data, words: words, values: [:]).sections.contains { $0.title == "Groups" })
+        XCTAssertFalse(HomeAutomationChoices(.action, data: data, words: words, values: [:], devicesOnly: true).sections.contains { $0.title == "Groups" })
     }
 
     func testSearchLooksAtRoomsToo() {

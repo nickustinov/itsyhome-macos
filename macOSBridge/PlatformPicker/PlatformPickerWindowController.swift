@@ -19,8 +19,10 @@ class PlatformPickerWindowController: NSWindowController {
     private let pickerView: PlatformPickerView
 
     init() {
+        pickerView = PlatformPickerView()
+        let size = NSSize(width: 500, height: pickerView.fittingSize.height)
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 500, height: 370),
+            contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless],
             backing: .buffered,
             defer: false
@@ -31,21 +33,18 @@ class PlatformPickerWindowController: NSWindowController {
         window.isMovableByWindowBackground = true
         window.level = .normal
 
-        pickerView = PlatformPickerView()
-
         super.init(window: window)
 
         window.contentView = pickerView
-        window.setContentSize(NSSize(width: 500, height: 370))
+        window.setContentSize(size)
 
-        pickerView.onHomeKitSelected = { [weak self] in
+        pickerView.onSelect = { [weak self] platform in
             self?.window?.close()
-            self?.delegate?.platformPickerDidSelectHomeKit()
-        }
-
-        pickerView.onHomeAssistantSelected = { [weak self] in
-            self?.window?.close()
-            self?.delegate?.platformPickerDidSelectHomeAssistant()
+            switch platform {
+            case .homeKit: self?.delegate?.platformPickerDidSelectHomeKit()
+            case .homeAssistant: self?.delegate?.platformPickerDidSelectHomeAssistant()
+            case .none: break
+            }
         }
     }
 
@@ -65,31 +64,13 @@ class PlatformPickerWindowController: NSWindowController {
 
 // MARK: - Platform picker view
 
+/// The app's icon and a welcome over the two platforms, shown as pictures
+/// the way Settings → General shows them.
 class PlatformPickerView: NSView {
 
-    var onHomeKitSelected: (() -> Void)?
-    var onHomeAssistantSelected: (() -> Void)?
-
-    private let titleLabel = NSTextField(labelWithString: String(localized: "onboarding.welcome", defaultValue: "Welcome to Itsyhome", bundle: .macOSBridge))
-    private let subtitleLabel = NSTextField(labelWithString: String(localized: "onboarding.choose_platform", defaultValue: "Choose your smart home platform", bundle: .macOSBridge))
-    private let homeKitCard: PlatformCard
-    private let homeAssistantCard: PlatformCard
-    private let footerLabel = NSTextField(labelWithString: String(localized: "onboarding.change_later", defaultValue: "You can change this later in Settings", bundle: .macOSBridge))
+    var onSelect: ((SelectedPlatform) -> Void)?
 
     override init(frame frameRect: NSRect) {
-        let pluginBundle = Bundle(for: PlatformPickerView.self)
-
-        homeKitCard = PlatformCard(
-            title: String(localized: "settings.general.homekit", defaultValue: "HomeKit", bundle: .macOSBridge),
-            subtitle: String(localized: "onboarding.homekit_subtitle", defaultValue: "Apple's built-in smart home framework", bundle: .macOSBridge),
-            icon: pluginBundle.image(forResource: "homekit") ?? NSImage()
-        )
-        homeAssistantCard = PlatformCard(
-            title: String(localized: "settings.general.home_assistant", defaultValue: "Home Assistant", bundle: .macOSBridge),
-            subtitle: String(localized: "onboarding.home_assistant_subtitle", defaultValue: "Open-source home automation", bundle: .macOSBridge),
-            icon: pluginBundle.image(forResource: "ha") ?? NSImage()
-        )
-
         super.init(frame: frameRect)
         wantsLayer = true
         layer?.cornerRadius = 16
@@ -109,177 +90,56 @@ class PlatformPickerView: NSView {
     }
 
     private func setupViews() {
-        // Title
-        titleLabel.font = NSFont.systemFont(ofSize: 26, weight: .bold)
-        titleLabel.textColor = .labelColor
-        titleLabel.alignment = .center
-        titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(titleLabel)
-
-        // Subtitle
-        subtitleLabel.font = NSFont.systemFont(ofSize: 14, weight: .regular)
-        subtitleLabel.textColor = .secondaryLabelColor
-        subtitleLabel.alignment = .center
-        subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(subtitleLabel)
-
-        // Cards container
-        let cardsStack = NSStackView(views: [homeKitCard, homeAssistantCard])
-        cardsStack.orientation = .horizontal
-        cardsStack.spacing = 20
-        cardsStack.distribution = .fillEqually
-        cardsStack.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(cardsStack)
-
-        // Card actions
-        homeKitCard.onClick = { [weak self] in
-            self?.onHomeKitSelected?()
-        }
-        homeAssistantCard.onClick = { [weak self] in
-            self?.onHomeAssistantSelected?()
-        }
-
-        // Footer
-        footerLabel.font = NSFont.systemFont(ofSize: 11, weight: .regular)
-        footerLabel.textColor = .tertiaryLabelColor
-        footerLabel.alignment = .center
-        footerLabel.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(footerLabel)
-
+        let icon = NSImageView(image: NSApp.applicationIconImage)
+        icon.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            // Title
-            titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 32),
-            titleLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
-
-            // Subtitle
-            subtitleLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 6),
-            subtitleLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
-
-            // Cards
-            cardsStack.topAnchor.constraint(equalTo: subtitleLabel.bottomAnchor, constant: 28),
-            cardsStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 32),
-            cardsStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -32),
-            cardsStack.heightAnchor.constraint(equalToConstant: 190),
-
-            // Footer
-            footerLabel.topAnchor.constraint(equalTo: cardsStack.bottomAnchor, constant: 20),
-            footerLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 64),
+            icon.heightAnchor.constraint(equalToConstant: 64)
         ])
-    }
-}
 
-// MARK: - Platform card
+        let title = NSTextField(labelWithString: String(localized: "onboarding.welcome", defaultValue: "Welcome to Itsyhome", bundle: .macOSBridge))
+        title.font = .systemFont(ofSize: 22, weight: .bold)
 
-class PlatformCard: NSView {
+        let subtitle = NSTextField(labelWithString: String(localized: "onboarding.choose_platform", defaultValue: "Choose your smart home platform", bundle: .macOSBridge))
+        subtitle.font = .systemFont(ofSize: 13)
+        subtitle.textColor = .secondaryLabelColor
 
-    var onClick: (() -> Void)?
+        let choices = NSStackView(views: [
+            choice(.homeKit,
+                   title: String(localized: "settings.general.homekit", defaultValue: "HomeKit", bundle: .macOSBridge),
+                   subtitle: String(localized: "onboarding.homekit_subtitle", defaultValue: "Apple's built-in smart home framework", bundle: .macOSBridge)),
+            choice(.homeAssistant,
+                   title: String(localized: "settings.general.home_assistant", defaultValue: "Home Assistant", bundle: .macOSBridge),
+                   subtitle: String(localized: "onboarding.home_assistant_subtitle", defaultValue: "Open-source home automation", bundle: .macOSBridge))
+        ])
+        choices.alignment = .top
+        choices.spacing = 24
 
-    private let iconView = NSImageView()
-    private let titleLabel: NSTextField
-    private let subtitleLabel: NSTextField
-    private var isHovered = false
-    private var trackingArea: NSTrackingArea?
+        let footer = NSTextField(labelWithString: String(localized: "onboarding.change_later", defaultValue: "You can change this later in Settings", bundle: .macOSBridge))
+        footer.font = .systemFont(ofSize: 11)
+        footer.textColor = .tertiaryLabelColor
 
-    init(title: String, subtitle: String, icon: NSImage) {
-        titleLabel = NSTextField(labelWithString: title)
-        subtitleLabel = NSTextField(labelWithString: subtitle)
-        super.init(frame: .zero)
-
-        wantsLayer = true
-        layer?.cornerRadius = 12
-
-        // Icon
-        iconView.image = icon
-        iconView.imageScaling = .scaleProportionallyUpOrDown
-        iconView.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(iconView)
-
-        // Title
-        titleLabel.font = NSFont.systemFont(ofSize: 15, weight: .semibold)
-        titleLabel.textColor = .labelColor
-        titleLabel.alignment = .center
-        titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(titleLabel)
-
-        // Subtitle
-        subtitleLabel.font = NSFont.systemFont(ofSize: 12, weight: .regular)
-        subtitleLabel.textColor = .secondaryLabelColor
-        subtitleLabel.alignment = .center
-        subtitleLabel.maximumNumberOfLines = 2
-        subtitleLabel.preferredMaxLayoutWidth = 140
-        subtitleLabel.lineBreakMode = .byWordWrapping
-        subtitleLabel.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(subtitleLabel)
+        let stack = NSStackView(views: [icon, title, subtitle, choices, footer])
+        stack.orientation = .vertical
+        stack.alignment = .centerX
+        stack.spacing = 0
+        stack.setCustomSpacing(14, after: icon)
+        stack.setCustomSpacing(4, after: title)
+        stack.setCustomSpacing(24, after: subtitle)
+        stack.setCustomSpacing(18, after: choices)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
 
         NSLayoutConstraint.activate([
-            iconView.centerXAnchor.constraint(equalTo: centerXAnchor),
-            iconView.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -24),
-            iconView.widthAnchor.constraint(equalToConstant: 64),
-            iconView.heightAnchor.constraint(equalToConstant: 64),
-
-            titleLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 12),
-            titleLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
-
-            subtitleLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 4),
-            subtitleLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
-            subtitleLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 140),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 32),
+            stack.centerXAnchor.constraint(equalTo: centerXAnchor),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -24)
         ])
     }
 
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let existing = trackingArea {
-            removeTrackingArea(existing)
-        }
-        trackingArea = NSTrackingArea(
-            rect: bounds,
-            options: [.mouseEnteredAndExited, .activeAlways],
-            owner: self,
-            userInfo: nil
-        )
-        addTrackingArea(trackingArea!)
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-
-        let bgColor: NSColor
-        if isHovered {
-            bgColor = isDark ? NSColor(white: 0.28, alpha: 1.0) : NSColor(white: 0.88, alpha: 1.0)
-        } else {
-            bgColor = isDark ? NSColor(white: 0.22, alpha: 1.0) : NSColor(white: 0.93, alpha: 1.0)
-        }
-
-        bgColor.setFill()
-        NSBezierPath(roundedRect: bounds, xRadius: 12, yRadius: 12).fill()
-    }
-
-    override func mouseEntered(with event: NSEvent) {
-        isHovered = true
-        NSCursor.pointingHand.set()
-        needsDisplay = true
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        isHovered = false
-        NSCursor.arrow.set()
-        needsDisplay = true
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        // Visual feedback
-        alphaValue = 0.7
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        alphaValue = 1.0
-        let location = convert(event.locationInWindow, from: nil)
-        if bounds.contains(location) {
-            onClick?()
-        }
+    private func choice(_ platform: SelectedPlatform, title: String, subtitle: String) -> PlatformChoiceView {
+        let view = PlatformChoiceView(platform: platform, title: title, subtitle: subtitle, style: .onboarding)
+        view.onSelect = { [weak self] in self?.onSelect?(platform) }
+        return view
     }
 }

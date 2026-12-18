@@ -13,23 +13,36 @@ struct HomeAutomationWords {
     typealias Characteristic = HomeAutomationData.Characteristic
 
     private let devices: [String: (device: Device, characteristic: Characteristic)]
-    private let scenes: [String: String]
+    private let scenes: [String: HomeAutomationData.Scene]
     /// The names Apple Home has for this Mac's own sensors.
     private let macSensorNames: [String: MacSensorKind]
+    /// Names that devices in several rooms have.
+    private let sharedNames: Set<String>
 
     init(data: HomeAutomationData, macName: String = MacDeviceIdentity.computerName) {
         devices = Dictionary(
             data.devices.flatMap { device in device.characteristics.map { ($0.id, (device, $0)) } },
             uniquingKeysWith: { first, _ in first }
         )
-        scenes = Dictionary(data.scenes.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        scenes = Dictionary(data.scenes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         macSensorNames = Dictionary(
             MacSensorKind.allCases.map { ($0.homeKitAccessoryName(macName: macName), $0) },
             uniquingKeysWith: { first, _ in first }
         )
+        sharedNames = Set(Dictionary(grouping: data.devices, by: \.name).filter { Set($0.value.map(\.room)).count > 1 }.keys)
     }
 
     // MARK: - Devices
+
+    /// With its room where another room has one of the same name.
+    func name(of device: Device) -> String {
+        guard sharedNames.contains(device.name), let room = device.room else { return device.name }
+        return "\(device.name) (\(room))"
+    }
+
+    func scene(_ id: String) -> HomeAutomationData.Scene? {
+        scenes[id]
+    }
 
     func find(_ characteristic: String) -> (device: Device, characteristic: Characteristic)? {
         devices[characteristic]
@@ -50,9 +63,9 @@ struct HomeAutomationWords {
     func name(_ characteristic: String) -> String {
         guard let found = devices[characteristic] else { return Self.missingDevice }
         guard let feature = feature(characteristic)?.name, !found.device.name.localizedCaseInsensitiveContains(feature) else {
-            return found.device.name
+            return name(of: found.device)
         }
-        return "\(found.device.name) – \(Self.inSentence(feature))"
+        return "\(name(of: found.device)) – \(Self.nameInSentence(feature))"
     }
 
     func isMissing(_ characteristic: String) -> Bool {
@@ -75,9 +88,12 @@ struct HomeAutomationWords {
         case .time(let time):
             return String(localized: "home_automations.at", defaultValue: "At \(Self.text(time))", bundle: .macOSBridge)
         case .sun(let event, let offset):
-            return offset == 0
-                ? String(localized: "home_automations.at", defaultValue: "At \(Self.text(event, offset: 0))", bundle: .macOSBridge)
-                : Self.text(event, offset: offset)
+            guard offset == 0 else { return Self.text(event, offset: offset) }
+            // Whole sentences: many languages say "at sunset" unlike "at 8:00", and join the words ("au coucher du soleil")
+            switch event {
+            case .sunrise: return String(localized: "home_automations.at_sunrise", defaultValue: "At sunrise", bundle: .macOSBridge)
+            case .sunset: return String(localized: "home_automations.at_sunset", defaultValue: "At sunset", bundle: .macOSBridge)
+            }
         case .people(let movement):
             return Self.text(movement)
         case .device(let characteristic, let change):
@@ -144,19 +160,29 @@ struct HomeAutomationWords {
         for action in actions {
             switch action {
             case .scene(let id):
-                order.append(scenes[id] ?? Self.missingScene)
+                order.append(scenes[id]?.name ?? Self.missingScene)
             case .set(let characteristic, let value):
-                let name = devices[characteristic]?.device.name ?? Self.missingDevice
+                let name = (devices[characteristic]?.device).map(name) ?? Self.missingDevice
                 if values[name] == nil { order.append(name) }
-                // Saturation goes without saying: its hue already said "colour"
-                if devices[characteristic]?.characteristic.type != CharacteristicTypes.saturation {
-                    values[name, default: []].append(Self.inSentence(self.value(value, of: characteristic)))
-                }
+                values[name, default: []] += [setting(characteristic, value)].compactMap { $0 }
             }
         }
         return order.map { name in
-            values[name].map { "\(name) \($0.joined(separator: ", "))" } ?? name
+            guard let said = values[name], !said.isEmpty else { return name }
+            return "\(name) \(said.joined(separator: Self.listSeparator))"
         }
+    }
+
+    /// Nil for what Itsyhome has no word for: "0" alone says nothing.
+    private func setting(_ characteristic: String, _ value: Double) -> String? {
+        guard let type = devices[characteristic]?.characteristic.type, let feature = DeviceFeature.known(type) else { return nil }
+        // Saturation goes without saying: its hue already said "colour"
+        if type == CharacteristicTypes.saturation { return nil }
+        if case .states = feature.kind, feature.state(value) == nil { return nil }
+        let word = self.value(value, of: characteristic)
+        // A colour is said by the feature's name
+        if case .color = feature.kind { return Self.nameInSentence(word) }
+        return Self.inSentence(word)
     }
 
     // MARK: - The whole
@@ -182,7 +208,7 @@ struct HomeAutomationWords {
         var parts = texts(automation.actions).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         if automation.keptActionCount > 0 { parts.append(Self.keptAction) }
         if let seconds = automation.turnOffAfter { parts.append(Self.text(turnOffAfter: seconds)) }
-        return parts.joined(separator: ", ")
+        return parts.joined(separator: Self.phraseSeparator)
     }
 
     // MARK: - Times
@@ -192,16 +218,18 @@ struct HomeAutomationWords {
         return date.formatted(date: .omitted, time: .shortened)
     }
 
-    /// "sunset", "30 min before sunset"
+    /// "sunset", "30 min before sunset". Whole sentences, as many languages
+    /// word "before sunrise" unlike "before sunset" ("prima dell'alba", "prima del tramonto").
     static func text(_ event: HomeAutomation.SunEvent, offset: Int) -> String {
-        let sun = event == .sunrise
-            ? String(localized: "home_automations.sunrise", defaultValue: "sunrise", bundle: .macOSBridge)
-            : String(localized: "home_automations.sunset", defaultValue: "sunset", bundle: .macOSBridge)
-        guard offset != 0 else { return sun }
         let length = duration(abs(offset) * 60)
-        return offset < 0
-            ? String(localized: "home_automations.before_sun", defaultValue: "\(length) before \(sun)", bundle: .macOSBridge)
-            : String(localized: "home_automations.after_sun", defaultValue: "\(length) after \(sun)", bundle: .macOSBridge)
+        switch (event, offset) {
+        case (.sunrise, 0): return String(localized: "home_automations.sunrise", defaultValue: "sunrise", bundle: .macOSBridge)
+        case (.sunset, 0): return String(localized: "home_automations.sunset", defaultValue: "sunset", bundle: .macOSBridge)
+        case (.sunrise, ..<0): return String(localized: "home_automations.length_before_sunrise", defaultValue: "\(length) before sunrise", bundle: .macOSBridge)
+        case (.sunrise, _): return String(localized: "home_automations.length_after_sunrise", defaultValue: "\(length) after sunrise", bundle: .macOSBridge)
+        case (.sunset, ..<0): return String(localized: "home_automations.length_before_sunset", defaultValue: "\(length) before sunset", bundle: .macOSBridge)
+        case (.sunset, _): return String(localized: "home_automations.length_after_sunset", defaultValue: "\(length) after sunset", bundle: .macOSBridge)
+        }
     }
 
     static func text(_ moment: HomeAutomation.Moment) -> String {
@@ -244,7 +272,7 @@ struct HomeAutomationWords {
             return String(localized: "home_automations.weekend", defaultValue: "Weekends", bundle: .macOSBridge)
         }
         let order = (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }
-        return order.filter(weekdays.contains).map { calendar.shortStandaloneWeekdaySymbols[$0 - 1] }.joined(separator: ", ")
+        return order.filter(weekdays.contains).map { calendar.shortStandaloneWeekdaySymbols[$0 - 1] }.joined(separator: listSeparator)
     }
 
     // MARK: - People
@@ -273,17 +301,27 @@ struct HomeAutomationWords {
 
     static let and = String(localized: "home_automations.and", defaultValue: " and ", bundle: .macOSBridge)
     static let or = String(localized: "home_automations.or", defaultValue: " or ", bundle: .macOSBridge)
+    /// Between short items: "Hall light on, 60%", "Mon, Wed". Chinese and Japanese list with "、"
+    static let listSeparator = String(localized: "home_automations.list_separator", defaultValue: ", ", bundle: .macOSBridge)
+    /// Between whole phrases: "Hall light on, 60%, Fan off". Chinese uses "，" here and "、" inside them.
+    static let phraseSeparator = String(localized: "home_automations.phrase_separator", defaultValue: ", ", bundle: .macOSBridge)
     static let missingDevice = String(localized: "home_automations.missing_device", defaultValue: "Missing device", bundle: .macOSBridge)
     static let missingScene = String(localized: "home_automations.missing_scene", defaultValue: "Missing scene", bundle: .macOSBridge)
     static let keptTrigger = String(localized: "home_automations.kept.trigger", defaultValue: "A trigger from another app", bundle: .macOSBridge)
     static let keptCondition = String(localized: "home_automations.kept.condition", defaultValue: "A condition from another app", bundle: .macOSBridge)
     static let keptAction = String(localized: "home_automations.kept.action", defaultValue: "An action from another app", bundle: .macOSBridge)
 
-    /// "Opens" after a device's name is "opens"; "CO₂" and "I" stay.
+    /// "Opens" after a device's name is "opens", and "A condition…" and
+    /// "S’allume" are "a condition…" and "s’allume"; "CO₂" and "I'm" stay.
     static func inSentence(_ text: String) -> String {
-        guard let first = text.first, first.isUppercase else { return text }
-        let next = text.dropFirst().first
-        guard let next, next.isLowercase else { return text }
-        return first.lowercased() + text.dropFirst()
+        guard let first = text.first, first.isUppercase, let next = text.dropFirst().first else { return text }
+        let isWord = next.isLowercase || (" ’'".contains(next) && first != "I")
+        return isWord ? first.lowercased() + text.dropFirst() : text
+    }
+
+    /// A feature's name inside a sentence: "Hall thermostat – humidity".
+    /// German keeps the capital, as it does for every noun.
+    static func nameInSentence(_ name: String, language: String? = Bundle.macOSBridge.preferredLocalizations.first) -> String {
+        language == "de" ? name : inSentence(name)
     }
 }

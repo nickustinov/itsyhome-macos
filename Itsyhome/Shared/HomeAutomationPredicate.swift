@@ -33,7 +33,12 @@ struct HomeAutomationPredicateReader {
     let constant: (Any) -> Constant?
 
     func condition(from predicate: NSPredicate?) -> Condition? {
-        predicate.map { read($0, at: []) }
+        predicate.map { read(regrouped($0), at: []) }
+    }
+
+    /// The tree that the places in `.kept` count in.
+    func regrouped(_ predicate: NSPredicate) -> NSPredicate {
+        predicate.pairingConditions(characteristic: keyPaths.characteristic, value: keyPaths.value)
     }
 
     // MARK: - Tree

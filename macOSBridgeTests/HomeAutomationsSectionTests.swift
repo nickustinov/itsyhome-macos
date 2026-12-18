@@ -28,7 +28,7 @@ final class HomeAutomationsSectionTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeSection() -> HomeAutomationsSection {
+    private func makeSection(groups: @escaping (MenuData) -> [DeviceGroup] = { _ in [] }) -> HomeAutomationsSection {
         HomeAutomationsSection(client: HomeAutomationClient(
             load: { self.data },
             save: { change, completion in
@@ -43,7 +43,7 @@ final class HomeAutomationsSectionTests: XCTestCase {
                 self.ran.append(actions)
                 completion(nil)
             }
-        ))
+        ), groups: groups)
     }
 
     private func rows(_ section: HomeAutomationsSection) -> [SettingsRow] {
@@ -63,6 +63,71 @@ final class HomeAutomationsSectionTests: XCTestCase {
         XCTAssertEqual(rows(section).map(\.titleLabel.stringValue), ["Fan", "Welcome"])
         XCTAssertEqual(rows(section)[1].subtitleLabel?.stringValue, "Front door opens\n→ Hall light on")
         XCTAssertTrue(section.hubCard.isHidden)
+    }
+
+    /// Without the card above it, it would only repeat the page's title.
+    func testTheListHasAHeadingBelowTheDescription() {
+        func headers(_ availability: DescribeIt.Availability) -> Int {
+            let client = HomeAutomationClient(load: { self.data }, save: { _, _ in }, delete: { _, _ in }, run: { _, _ in })
+            let section = HomeAutomationsSection(client: client, availability: availability, groups: { _ in [] })
+            return section.stackView.arrangedSubviews.filter { $0 is SettingsSectionHeader }.count
+        }
+        XCTAssertEqual(headers(.turnedOff), 1)
+        XCTAssertEqual(headers(.unsupported), 0)
+    }
+
+    /// The examples slide open while the field is typed in, so they aren't always in the way.
+    func testTheExamplesShowWhileTheFieldIsTypedIn() throws {
+        struct UnusedModel: DescriberModel {
+            func cut(_ sentence: String) async throws -> SentenceCut { throw DescriberRefusal() }
+            func choose(_ words: String, from options: [String], isAction: Bool) async throws -> String { throw DescriberRefusal() }
+        }
+        let client = HomeAutomationClient(load: { self.data }, save: { _, _ in }, delete: { _, _ in }, run: { _, _ in })
+        let section = HomeAutomationsSection(client: client, availability: .ready(UnusedModel()), groups: { _ in [] })
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 900), styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = section
+        window.layoutIfNeeded()
+        let field = try XCTUnwrap(section.describeField)
+        let drawer = section.examplesDrawer
+        XCTAssertFalse(section.examplesStack.arrangedSubviews.isEmpty)
+        XCTAssertFalse(drawer.isOpen)
+        XCTAssertEqual(drawer.frame.height, 0)
+
+        // Only the examples move: the field stays where it is while they slide
+        func fieldTop() -> CGFloat {
+            window.layoutIfNeeded()
+            return field.convert(field.bounds, to: nil).maxY
+        }
+        let top = fieldTop()
+        window.makeFirstResponder(field.field)
+        XCTAssertTrue(drawer.isOpen)
+        var heights: [CGFloat] = []
+        for _ in 0..<6 {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            XCTAssertEqual(fieldTop(), top, accuracy: 0.5)
+            heights.append(drawer.frame.height)
+        }
+        XCTAssertGreaterThan(heights.last ?? 0, 20)
+
+        window.makeFirstResponder(nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.35))
+        XCTAssertFalse(drawer.isOpen)
+        XCTAssertEqual(fieldTop(), top, accuracy: 0.5)
+        XCTAssertEqual(drawer.frame.height, 0, accuracy: 0.5)
+    }
+
+    /// They are kept on the Mac, and HomeKit's data comes without them.
+    func testGroupsAreAdded() {
+        let room = UUID()
+        let menuData = MenuData(homes: [], rooms: [RoomData(uniqueIdentifier: room, name: "Office")], accessories: [], scenes: [], selectedHomeId: nil)
+        let section = makeSection { _ in
+            [DeviceGroup(name: "Floor lamps", deviceIds: ["light"], roomId: room.uuidString), DeviceGroup(name: "Everywhere", deviceIds: ["desk"])]
+        }
+        XCTAssertEqual(section.data?.groups, [])
+        section.configure(with: menuData)
+        XCTAssertEqual(section.data?.groups, [
+            .init(name: "Floor lamps", room: "Office", devices: ["light"]), .init(name: "Everywhere", room: nil, devices: ["desk"])
+        ])
     }
 
     func testSwitchingOneOffSavesOnlyThat() throws {
@@ -133,7 +198,13 @@ final class HomeAutomationsSectionTests: XCTestCase {
         home.devices.append(.init(id: "alarm", name: "Alarm", room: nil, type: ServiceTypes.securitySystem, characteristics: [
             TestHome.characteristic("alarm.target", CharacteristicTypes.securitySystemTargetState, writable: true)
         ]))
+        home.scenes += [
+            .init(id: "unlocked", name: "Home unlocked", actions: [.set(characteristic: "light.on", value: 1), .set(characteristic: "lock.target", value: 0)]),
+            .init(id: "locked", name: "Home locked", actions: [.set(characteristic: "lock.target", value: 1)])
+        ]
         let words = HomeAutomationWords(data: home)
+        XCTAssertTrue(words.isSensitive(.scene("unlocked")))
+        XCTAssertFalse(words.isSensitive(.scene("locked")))
         XCTAssertTrue(words.isSensitive(.set(characteristic: "lock.target", value: 0)))
         XCTAssertFalse(words.isSensitive(.set(characteristic: "lock.target", value: 1)))
         XCTAssertTrue(words.isSensitive(.set(characteristic: "alarm.target", value: 3)))

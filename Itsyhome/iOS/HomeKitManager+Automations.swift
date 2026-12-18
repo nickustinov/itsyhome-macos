@@ -105,6 +105,14 @@ extension HMHome {
         actionSet.actionSetType == HMActionSetTypeTriggerOwned || isRegistered(actionSet)
     }
 
+    /// Whether another automation uses it too. Apple Home lists Itsyhome's as
+    /// scenes, so someone can pick one there.
+    func isShared(_ actionSet: HMActionSet, besides trigger: HMTrigger) -> Bool {
+        triggers.contains { other in
+            other.uniqueIdentifier != trigger.uniqueIdentifier && other.actionSets.contains { $0.uniqueIdentifier == actionSet.uniqueIdentifier }
+        }
+    }
+
     func isRegistered(_ actionSet: HMActionSet) -> Bool {
         AutomationSceneRegistry.shared.isRegistered(id: actionSet.uniqueIdentifier.uuidString, name: actionSet.name, home: name)
     }

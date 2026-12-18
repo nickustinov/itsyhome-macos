@@ -84,6 +84,43 @@ final class HomeAutomationPredicateTests: XCTestCase {
         ]))
     }
 
+    /// Apple Home can give the pairs of several devices back as one long list.
+    func testOneLongListIsReadAsPairs() {
+        let pairs = [device("window", .equalTo, 0), device("door", .equalTo, 0)]
+        let halves = pairs.flatMap { ($0 as! NSCompoundPredicate).subpredicates as! [NSPredicate] }
+        let window = compare(now, .between, NSExpression(forAggregate: [time(22), time(6, 30)]))
+        XCTAssertEqual(reader.condition(from: NSCompoundPredicate(andPredicateWithSubpredicates: [window] + halves)), .all([
+            .time(after: .clock(.init(hour: 22, minute: 0)), before: .clock(.init(hour: 6, minute: 30))),
+            .device(characteristic: "window", .equal, 0),
+            .device(characteristic: "door", .equal, 0)
+        ]))
+    }
+
+    func testAPairWithSwappedSides() {
+        let swapped = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            compare(NSExpression(forConstantValue: Stub(.characteristic("heater"))), .equalTo, NSExpression(forKeyPath: "characteristic")),
+            compare(NSExpression(forConstantValue: 21), .lessThan, NSExpression(forKeyPath: "characteristicValue"))
+        ])
+        XCTAssertEqual(reader.condition(from: swapped), .device(characteristic: "heater", .above, 21))
+    }
+
+    /// Which value belongs to which device can't be told, so nothing is guessed.
+    func testAnUnclearListIsKept() {
+        let parts = [device("window", .equalTo, 0), device("door", .equalTo, 1)].map { ($0 as! NSCompoundPredicate).subpredicates as! [NSPredicate] }
+        let unclear = NSCompoundPredicate(andPredicateWithSubpredicates: [parts[0][0], parts[1][0], parts[0][1], parts[1][1]])
+        XCTAssertEqual(reader.condition(from: unclear), .all([.kept([0]), .kept([1]), .kept([2]), .kept([3])]))
+    }
+
+    /// What is kept is found again by its place, so both have to see the same
+    /// list: a part moves up when the ones before it become pairs.
+    func testAKeptPartIsFoundInTheSameList() throws {
+        let strange = NSCompoundPredicate(notPredicateWithSubpredicate: device("a", .equalTo, 1))
+        let halves = (device("window", .equalTo, 0) as! NSCompoundPredicate).subpredicates as! [NSPredicate]
+        let original = NSCompoundPredicate(andPredicateWithSubpredicates: halves + [strange])
+        guard case .all(let parts)? = reader.condition(from: original), case .kept(let path)? = parts.last else { return XCTFail() }
+        XCTAssertEqual(reader.regrouped(original).part(at: path), strange)
+    }
+
     /// Reading "or" as "and" would change what it does.
     func testAnOrPairIsNotADevicesState() {
         let parts = (device("a", .equalTo, 1) as! NSCompoundPredicate).subpredicates as! [NSPredicate]

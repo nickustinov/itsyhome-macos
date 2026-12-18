@@ -47,6 +47,12 @@ struct HomeAutomationClient {
     private static let unavailable = String(localized: "home_automations.error.no_home", defaultValue: "Apple Home isn't available.", bundle: .macOSBridge)
 }
 
+extension HomeAutomationData.Group {
+    init(_ group: DeviceGroup, rooms: [RoomData]) {
+        self.init(name: group.name, room: rooms.first { $0.uniqueIdentifier == group.roomId }?.name, devices: group.deviceIds)
+    }
+}
+
 extension HomeAutomationChange {
     init(_ original: HomeAutomation?, _ edited: HomeAutomation) {
         self.init(

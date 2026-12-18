@@ -1,0 +1,457 @@
+every morning put all the heaters on	? A:bheat=on A:oheat=on A:lheat=on || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat A:ac=heat	[en] morning has no clock time; heaters are plugs, not lights
+Turn off all heaters when I leave the house	T:iLeave A:bheat=off A:oheat=off A:lheat=off || T:iLeave A:bheat=off A:oheat=off A:lheat=off A:hall=off || T:iLeave A:bheat=off A:oheat=off A:lheat=off A:hall=off A:ac=off	[en] kind with all
+heaters on 6am	T:6:00 A:bheat=on A:oheat=on A:lheat=on || T:6:00 A:bheat=on A:oheat=on A:lheat=on A:hall=heat || T:6:00 A:bheat=on A:oheat=on A:lheat=on A:hall=heat A:ac=heat	[en] fragment
+at half six every weekday morning turn the heaters on but not the office one	T:6:30 D:23456 A:bheat=on A:lheat=on || T:6:30 D:23456 A:bheat=on A:lheat=on A:hall=heat	[en] British half six = 6:30; exception
+Switch off both the lounge heater and the bathroom heater at 10 p.m.	T:22:00 A:lheat=off A:bheat=off	[en] both + two named
+if the bathroom heater is still on at 9am switch it off	T:9:00 C:bheat=on A:bheat=off	[en] still on = condition, it = heater
+Turn the radiators on at 6 in the morning	T:6:00 ?	[en] no radiators in this home, must flag
+boost the bathroom heater for twenty minutes at quarter past six on weekdays	T:6:15 D:23456 A:bheat=on O:1200 || T:18:15 D:23456 A:bheat=on O:1200 || T:6:15 D:23456 A:bheat=on O:1200 ?	[en] boost; am or pm not said
+Warm up the bathroom before I get up	? A:bheat=on	[en] vague time; room's only heat source
+when it gets colder than 17 in the lounge stick the heater on	T:lt<17 A:lheat=on	[en] the heater = the one in the lounge
+turn on the bedroom heater at 9pm	T:21:00 ? || T:21:00 A:ac=heat ? || T:21:00 A:ac=heat	[en] no heater in the bedroom, only the AC can heat
+kill the heat when nobody's home	T:lastLeaves A:hall=off || T:lastLeaves A:bheat=off A:oheat=off A:lheat=off A:hall=off || T:lastLeaves A:bheat=off A:oheat=off A:lheat=off A:hall=off A:ac=off	[en] the heat = heating; nobody home as a trigger
+heater on	? ?	[en] no trigger and three heaters
+turn the heater off in an hour	? ?	[en] relative one-off time, and which heater
+when I go out make sure none of the heaters are left on	T:iLeave A:bheat=off A:oheat=off A:lheat=off || T:iLeave A:bheat=off A:oheat=off A:lheat=off A:hall=off || T:iLeave A:bheat=off A:oheat=off A:lheat=off A:hall=off A:ac=off	[en] negative wording = off
+if any of the heaters are still on at midnight turn them off	T:0:00 A:bheat=off A:oheat=off A:lheat=off || T:0:00 A:bheat=off A:oheat=off A:lheat=off A:hall=off || T:0:00 C:bheat=on C:oheat=on C:lheat=on A:bheat=off A:oheat=off A:lheat=off || T:0:00 A:bheat=off A:oheat=off A:lheat=off ?	[en] any of; off without a condition does the same job
+set the thermostat to 21 at 7 am	T:7:00 A:hall=21°	[en] only one thermostat
+crank the heating up to 22 when I get home from work	T:iArrive A:hall=22° || T:iArrive D:23456 A:hall=22°	[en] from work may imply weekdays
+drop the hall thermostat to 16 at 11 at night	T:23:00 A:hall=16°	[en] two numbers
+At 20 to 8 in the evening set the thermostat to 20	T:19:40 A:hall=20°	[en] 20 to 8 is a time, 20 is a temperature
+make it two degrees warmer in the hall at 6pm	T:18:00 ?	[en] relative value
+Set the heat to 70 at 6:00 AM Monday through Friday	T:6:00 D:23456 A:hall=70° || T:6:00 D:23456 A:hall=21°	[en] American, Fahrenheit
+turn the aircon on in the bedroom at 10pm and set it to 23	T:22:00 A:ac=on A:ac=23° || T:22:00 A:ac=23° || T:22:00 A:ac=cool A:ac=23° || T:22:00 A:ac=on A:ac=cool A:ac=23°	[en] it = the AC
+cool the bedroom down to 20 degrees half an hour after sunset	T:sunset+30 A:ac=20° || T:sunset+30 A:ac=cool A:ac=20° || T:sunset+30 A:ac=on A:ac=cool A:ac=20°	[en] room as object, cool down
+turn off all the ACs at sunrise	T:sunrise A:ac=off	[en] plural, only one exists
+switch the bedroom A/C to heat when I double click the bedroom button	T:btn=double A:ac=heat || T:btn=double A:ac=on A:ac=heat	[en] A/C spelling
+Keep the lounge at 20 degrees	? ? || ?	[en] no trigger, and nothing in the lounge holds a temperature
+thermostat off if the kitchen window is open	T:ws=open A:hall=off	[en] if = trigger here
+turn the boiler on at 5 30 a m	T:5:30 ? || T:5:30 A:hall=heat ?	[en] no boiler, only a boiler leak sensor; dictated time
+turn the heating down a touch at bedtime	? ?	[en] vague time (not the Bedtime scene) and relative value
+from 10pm heat the bedroom to 18 and cool it to 24	T:22:00 A:ac=18° A:ac=24° || T:22:00 A:ac=auto A:ac=18° A:ac=24° || T:22:00 A:ac=on A:ac=auto A:ac=18° A:ac=24°	[en] heat-to and cool-to together
+turn on all the fans at noon	T:12:00 A:cfan=on A:dfan=on	[en] air purifier is not a fan
+both fans off when i leave for work	T:iLeave A:cfan=off A:dfan=off || T:iLeave D:23456 A:cfan=off A:dfan=off	[en] both
+ceiling fan at half speed at 11 pm	T:23:00 A:cfan=50%	[en] half
+crank up the desk fan at 2 in the afternoon	T:14:00 A:dfan=100% || T:14:00 A:dfan=on || T:14:00 A:dfan=on ? || T:14:00 ?	[en] crank up with no value
+If the bathroom goes over 70 percent humidity turn on the extractor fan	T:hu>70 ?	[en] no extractor fan, must not use another fan
+the ceiling fan on low when I go to bed	? A:cfan=on ? || ? A:cfan=20% || ? A:cfan=25% || ? A:cfan=30% || ? A:cfan=33%	[en] going to bed has no trigger; low
+turn the fan off at 6	T:6:00 ? || T:18:00 ? || ? ?	[en] two fans, am or pm unknown
+every fan except the desk fan off at midnight	T:0:00 A:cfan=off	[en] exception leaves one
+turn off all the plugs at midnight	T:0:00 A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off || T:0:00 A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off ?	[en] plugs include telly, kettle, heaters
+knock all the sockets off when the last person goes out	T:lastLeaves A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off	[en] British sockets, knock off
+switch off every plug in the lounge when I leave	T:iLeave A:lheat=off A:tv=off A:sub=off	[en] kind + room; lamps are not plugs
+all switches off at 11:45 pm	T:23:45 A:pump=off || T:23:45 A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off A:pump=off || T:23:45 A:pump=off ?	[en] one real switch; people may mean plugs too
+kettle on 6:50 weekdays	T:6:50 D:23456 A:kettle=on	[en] fragment
+when the kettle's been on for ten minutes turn it off	T:kettle=on ? A:kettle=off || T:kettle=on A:kettle=on O:600 || T:kettle=on O:600	[en] state held for a time
+pop the kettle on at ten to seven in the morning and put the kitchen lights on	T:6:50 A:kettle=on A:hob=on A:island=on	[en] pop on; ten to seven
+coffee machine on at 7 every day	T:7:00 ?	[en] no coffee machine, not the kettle
+subwoofer off whenever the telly goes off	T:tv=off A:sub=off	[en] off twice, trigger and action
+turn the TV and the sub off if they're still on at 1am	T:1:00 A:tv=off A:sub=off || T:1:00 C:tv=on C:sub=on A:tv=off A:sub=off	[en] TV = Telly, sub = Subwoofer
+run the pond pump for 15 minutes twice a day	? A:pump=on O:900	[en] twice a day has no times
+pond pump on at 8am and 8pm for a quarter of an hour	T:8:00 T:20:00 A:pump=on O:900	[en] two clock triggers, same action
+every two hours turn the pump on for 10 mins	? A:pump=on O:600	[en] interval not possible
+stick the telly on for the cat at 3pm for two hours	T:15:00 A:tv=on O:7200	[en] two meanings of for
+open all the blinds at sunrise	T:sunrise A:lblind=open A:bblind=open	[en] all + kind
+blinds down at dusk	T:sunset A:lblind=closed A:bblind=closed	[en] fragment, dusk
+close the curtains when it gets dark	T:sunset ?	[en] no curtains; flag even if blinds are suggested
+bedroom blinds up at 8 on weekends and 6:30 during the week	T:8:00 D:17 A:bblind=open ? || T:6:30 D:23456 A:bblind=open ?	[en] two schedules = two automations
+put the lounge blinds halfway at 1 pm	T:13:00 A:lblind=50%	[en] halfway
+shut both blinds half an hour before sunset	T:sunset-30 A:lblind=closed A:bblind=closed	[en] both, offset
+lower the lounge blinds when the telly comes on but only in the afternoon	T:tv=on A:lblind=closed ? || T:tv=on C:12:00..18:00 A:lblind=closed || T:tv=on C:12:00..17:00 A:lblind=closed	[en] vague condition window
+raise the shades in the bedroom at 7:15 AM	T:7:15 A:bblind=open	[en] American shades = blinds
+close the kitchen blind at 9 pm	T:21:00 ?	[en] no blind in the kitchen
+lock all the doors at 11pm	T:23:00 A:flock=locked A:block=locked	[en] all doors = both locks
+lock up when everyone has left	T:lastLeaves A:flock=locked A:block=locked || T:lastLeaves A:flock=locked A:block=locked A:gar=closed	[en] lock up, no object
+unlock the front door when I get home	T:iArrive A:flock=unlocked	[en] lock, not the sensor
+make sure the back door is locked by ten thirty at night	T:22:30 A:block=locked	[en] state wording
+lock the door at 10pm	T:22:00 ? || T:22:00 A:flock=locked A:block=locked	[en] which door
+if the garage is still open at 10 pm close it	T:22:00 C:gar=open A:gar=closed	[en] still open = condition
+open the garage when I pull into the drive and shut it again five minutes later	T:iArrive A:gar=open ? || T:iArrive A:gar=open O:300	[en] arrival paraphrase; later opposite action
+when any door opens after midnight turn on all the lights	T:fds=open C:0:00.. A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on || T:fds=open C:0:00.. A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:fds=open T:gar=open C:0:00.. A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on || T:fds=open T:gar=open C:0:00.. A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:fds=open C:0:00.. A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on ? || T:fds=open C:0:00.. A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on ?	[en] any door; window has no end
+lock both doors and set the alarm to night at 11:30pm	T:23:30 A:flock=locked A:block=locked A:alarm=night	[en] night is a mode here, not a time
+garage shut 9pm	T:21:00 A:gar=closed	[en] fragment
+set the alarm when the last one's out	T:lastLeaves A:alarm=away	[en] mode implied by nobody home
+Disarm the alarm when the first person gets home	T:firstArrives A:alarm=off	[en] disarm
+set an alarm for 7am	T:7:00 ? || ?	[en] alarm clock, not the house alarm
+When the alarm goes off turn every light on full	T:alarm=triggered A:hob=100% A:island=100% A:sofa=100% A:corner=100% A:bedl=100% A:bedr=100% A:porch=on || T:alarm=triggered A:hob=100% A:island=100% A:sofa=100% A:corner=100% A:bedl=100% A:bedr=100% A:porch=on A:string=on	[en] goes off = rings; porch cannot dim
+Close the garage, lock the front door, turn off all the lights and set the alarm to away when I leave	T:iLeave A:gar=closed A:flock=locked A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:alarm=away || T:iLeave A:gar=closed A:flock=locked A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:alarm=away	[en] long list, trigger last
+turn of the lights at 11pm	T:23:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:23:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off	[en] typo of = off
+all lights out at midnight except the porch	T:0:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off || T:0:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:string=off	[en] out; exception
+at sunset turn on the outside lights	T:sunset A:porch=on A:string=on || T:sunset A:porch=on	[en] String lights is a plug named lights
+porch light sunset	T:sunset A:porch=on	[en] no verb
+porch light on at sunset and off at sunrise	T:sunset A:porch=on ?	[en] opposite action later needs a second automation
+turn on the sofa lamp	? A:sofa=on	[en] no trigger at all
+dim the lounge lamps to 30 percent at 9pm	T:21:00 A:sofa=30% A:corner=30%	[en] room + lamps
+make the sofa lamp a bit brighter at 8pm	T:20:00 ?	[en] relative value
+take the island pendants down by 20 percent at 10pm	T:22:00 ?	[en] by 20 is not to 20
+sofa lamp red when the front door opens	T:fds=open A:sofa=red	[en] colour
+turn the corner lamp blue at 8 pm	T:20:00 ? || T:20:00 A:corner=on ?	[en] corner lamp has no colour
+dim the porch light to 40% at 11pm	T:23:00 ? || T:23:00 A:porch=on ?	[en] porch is on/off only
+turn both bedside lights on at ten percent when there's movement on the landing between 11pm and 6am for 2 minutes	T:mot=motion C:23:00..6:00 A:bedl=10% A:bedr=10% O:120	[en] everything at once
+turn the living room lights on when I get home if it's dark	T:iArrive C:sunset..sunrise A:sofa=on A:corner=on	[en] living room = Lounge
+hob light half island full at 6pm	T:18:00 A:hob=50% A:island=100%	[en] half and full, no commas
+sofa lamp to 30% and the rest of the lights off at 10pm	T:22:00 A:sofa=30% A:hob=off A:island=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:22:00 A:sofa=30% A:hob=off A:island=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off	[en] the rest
+turn on the office lights at 9 am on weekdays	T:9:00 D:23456 ?	[en] no light in the office; not the heater, not all lights
+landing light on when there's motion	T:mot=motion ?	[en] no light on the landing
+wake me up at 7 with the bedroom lights	T:7:00 A:bedl=on A:bedr=on	[en] wake up = morning
+gradually bring up the bedside lights from 6:30 to 7 in the morning	T:6:30 ? || T:6:30 A:bedl=on A:bedr=on ?	[en] fade not possible
+downstairs lights off when I tap the bedroom button	T:btn=single A:hob=off A:island=off A:sofa=off A:corner=off	[en] group
+turn off everything upstairs at 8am	T:8:00 ?	[en] no upstairs in this home
+every evening turn on the lamps	? A:sofa=on A:corner=on || ? A:sofa=on A:corner=on A:bedl=on A:bedr=on || ? A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on || ? A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on	[en] vague time; lamps
+turn on a light when I get home	T:iArrive ?	[en] which light
+fairy lights on from 5pm til 10pm	T:17:00 ? ? || T:17:00 A:string=on ? || T:17:00 A:string=on O:18000	[en] maybe the string lights; span
+I always forget the kitchen lights so turn them off at half past midnight	T:0:30 A:hob=off A:island=off	[en] them; half past midnight
+knock off the kitchen lights at half ten at night	T:22:30 A:hob=off A:island=off	[en] half ten = 22:30
+bedside lights at a quarter brightness when I press the bedroom button twice	T:btn=double A:bedl=25% A:bedr=25%	[en] a quarter is a value, not a time
+everything in the bedroom off at 8:30 am	T:8:30 A:bedl=off A:bedr=off A:ac=off A:cfan=off	[en] room + everything; blinds have no off
+turn off the bedroom at 9 in the morning	T:9:00 A:bedl=off A:bedr=off || T:9:00 A:bedl=off A:bedr=off A:ac=off A:cfan=off	[en] room alone
+when the last person leaves turn everything off	T:lastLeaves A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:pump=off A:purifier=off A:hall=off || T:lastLeaves A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:pump=off A:purifier=off || T:lastLeaves A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:purifier=off A:hall=off || T:lastLeaves A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:purifier=off	[en] whole home
+kill everything in the lounge at 1 a m	T:1:00 A:sofa=off A:corner=off A:lheat=off A:tv=off A:sub=off A:purifier=off	[en] kill; dictated a m
+turn the whole house off at midnight except the pond pump and the heaters	T:0:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:purifier=off A:hall=off || T:0:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:purifier=off	[en] two exceptions, one a kind
+everything off but the fridge when I go out	T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:pump=off A:purifier=off A:hall=off ? || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:pump=off A:purifier=off ? || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:purifier=off A:hall=off ? || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:purifier=off ?	[en] exception for a missing device
+hold the bedroom button and the bedroom goes dark	T:btn=long A:bedl=off A:bedr=off || T:btn=long A:bedl=off A:bedr=off A:bblind=closed	[en] hold = long press; result described
+run bedtime at 10 pm on school nights	T:22:00 D:12345 A:scene.bedtime || T:22:00 D:23456 A:scene.bedtime || T:22:00 ? A:scene.bedtime	[en] school nights = Sunday to Thursday
+film night when the telly comes on after 7pm	T:tv=on C:19:00.. A:scene.film	[en] night in a name is not a time
+lazy sunday every saturday at 10am	T:10:00 D:7 A:scene.sunday	[en] weekday inside the scene name
+start film night at 8 pm on friday just this once	T:20:00 D:6x A:scene.film	[en] only once
+activate away mode when everybody's gone	T:lastLeaves A:scene.away || T:lastLeaves A:alarm=away	[en] scene name or alarm mode
+bedtime at 10pm on weeknights and 11pm at the weekend	T:22:00 D:23456 A:scene.bedtime ? || T:22:00 D:12345 A:scene.bedtime ? || T:23:00 D:17 A:scene.bedtime ? || T:23:00 D:67 A:scene.bedtime ?	[en] scene + two schedules
+start the party scene at 9pm on saturdays	T:21:00 D:7 ?	[en] no such scene
+at bedtime turn the telly off	? A:tv=off	[en] bedtime is a vague time here, not the scene
+If nobody's in at sunset turn on the sofa lamp	T:sunset C:nobodyHome A:sofa=on	[en] in = at home
+unless I'm home turn off the telly at 10:30 pm	T:22:30 C:iAmAway A:tv=off	[en] unless flips the condition
+when my wife gets home turn the porch light on	T:anyoneArrives ? A:porch=on || ? A:porch=on	[en] one named person
+at 7 in the morning heat the lounge but only if someone's home	T:7:00 C:someoneHome A:lheat=on	[en] heat the room = its heater
+put the hob light on when someone gets in and it's after sunset	T:anyoneArrives C:sunset..sunrise A:hob=on || T:anyoneArrives C:sunset.. A:hob=on	[en] gets in
+turn the lounge heater on at 6am as long as the kitchen window is shut	T:6:00 C:ws=closed A:lheat=on	[en] as long as = condition, not a duration
+in the evening close the blinds	? A:lblind=closed A:bblind=closed	[en] no clock time
+after work put the telly on	? A:tv=on || T:iArrive A:tv=on ?	[en] after work
+around dinner time set the island pendants to 80	? A:island=80%	[en] vague time, number without a unit
+at the weekend open the bedroom blinds at nine in the morning	T:9:00 D:17 A:bblind=open	[en] weekend
+tomorrow morning at 6 turn the bathroom heater on	T:6:00 D:x A:bheat=on || T:6:00 ? A:bheat=on	[en] one-off; D:x = once, weekday depends on the test date
+tonight at 11 lock the back door	T:23:00 D:x A:block=locked || T:23:00 ? A:block=locked	[en] one-off; D:x = once, weekday depends on the test date
+every hour turn the purifier on for ten minutes	? A:purifier=on O:600	[en] interval not possible
+turn the desk fan on some time between 2 and 3 in the afternoon	? A:dfan=on || T:14:00 A:dfan=on ?	[en] no exact time
+early on mondays kettle on	? D:2 A:kettle=on	[en] weekday clear, time vague
+on the first of the month run the pond pump for an hour at noon	T:12:00 ? A:pump=on O:3600	[en] monthly not possible
+turn on the porch light at 8	T:20:00 A:porch=on || T:8:00 A:porch=on || T:20:00 A:porch=on ? || T:8:00 A:porch=on ?	[en] am or pm not said
+turn the kettle on at seven no eight in the morning	T:8:00 A:kettle=on	[en] self-correction of time
+turn on the hob light sorry I mean the island pendants when I get home	T:iArrive A:island=on	[en] self-correction of device
+set the whole thermostat to 19 at 10 p m	T:22:00 A:hall=19°	[en] misheard hall = whole
+close the blinds at 7 30 pm	T:19:30 A:lblind=closed A:bblind=closed	[en] time without a colon
+trun on the porch ligth at sunest	T:sunset A:porch=on	[en] typos in verb, device and time
+um can you like turn off the telly at uh eleven at night please	T:23:00 A:tv=off	[en] fillers
+every weekday at six forty five a m open the bedroom blinds turn on the kettle and set the hall thermostat to twenty one	T:6:45 D:23456 A:bblind=open A:kettle=on A:hall=21°	[en] no commas, numbers in words
+hey siri turn the island lights off at 10pm on sunday	T:22:00 D:1 A:island=off || T:22:00 D:1x A:island=off	[en] wake word; partial name
+turn on the office heater at 8 30 a m on monday wednesday and friday for 2 hours	T:8:30 D:246 A:oheat=on O:7200	[en] weekday list
+turn the lounge heater on at 5 to 6 in the evening	T:17:55 A:lheat=on	[en] 5 to 6 is one time, not a range
+turn the string lights on for 4 hours at sunset	T:sunset A:string=on O:14400	[en] for 4
+switch on the sofa lamp at 8 actually make it 8:30 pm and not on fridays	T:20:30 D:123457 A:sofa=on	[en] correction + weekday exception
+if it rains close the garage	? A:gar=closed	[en] weather
+text me if the boiler leaks	T:leak=leak ?	[en] message
+play some jazz and dim the corner lamp to 25 percent when I get home	T:iArrive ? A:corner=25%	[en] music not possible, lamp is
+wait ten minutes after I leave then turn the telly off	T:iLeave ? A:tv=off	[en] delay; not O:600
+start the robot vacuum when everyone's out and turn off the lounge lights	T:lastLeaves ? A:sofa=off A:corner=off	[en] missing device + clear part
+turn on the sprinkler at 6 am for 20 minutes	T:6:00 ? || T:6:00 ? O:1200	[en] no sprinkler
+humidifier on when the bathroom humidity drops under 40	T:hu<40 ?	[en] no humidifier; not the humidity sensor or purifier
+if its hotter than 26 outside turn the bedroom ac on	? A:ac=on	[en] no outdoor sensor; not the lounge sensor
+turn off the lights when no one's moved on the landing for 10 minutes	? A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || ? A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off || T:mot=nomotion ? A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:mot=nomotion ? A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off	[en] absence of motion for a time
+turn the lounge heater on when it's below 18 in there and off when it's above 21	T:lt<18 A:lheat=on ?	[en] two opposite rules
+every day except sunday at 7:20 am turn on the bathroom heater	T:7:20 D:234567 A:bheat=on	[en] weekday exception
+office heater off at 17:30 monday to thursday	T:17:30 D:2345 A:oheat=off	[en] weekday range
+0600 porch light off	T:6:00 A:porch=off	[en] military time
+I want it to be nice and warm when I wake up	? ?	[en] wish with no device and no time
+Jeden Morgen alle Heizungen einschalten	? A:bheat=on A:oheat=on A:lheat=on || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat A:ac=heat	[de] every morning, no clock time
+schalte um halb acht abends alle Lichter aus	T:19:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:19:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off	[de] halb acht = 7:30, not 8:30
+Wenn ich nach Hause komme und es schon dunkel ist, mach das Licht an	T:iArrive C:sunset..sunrise A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on || T:iArrive C:sunset..sunrise A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:iArrive C:sunset..sunrise ?	[de] das Licht = lights in general
+werktags um Viertel nach sechs morgens die Rollos hoch	T:6:15 D:23456 A:lblind=open A:bblind=open || T:6:15 D:234567 A:lblind=open A:bblind=open	[de] fragment; werktags usually means Monday to Friday
+Sperr alle Türen ab, wenn der Letzte das Haus verlässt	T:lastLeaves A:flock=locked A:block=locked	[de] separable verb
+stell das Thermostat um 22 Uhr auf 18 Grad	T:22:00 A:hall=18°	[de] 22 is the time, 18 the temperature
+Rasensprenger um 6 Uhr früh für 20 Minuten an	T:6:00 ? || T:6:00 ? O:1200	[de] no sprinkler
+Mach am Wochenende um neun Uhr früh beide Ventilatoren an, aber nur wenn jemand da ist	T:9:00 D:17 C:someoneHome A:cfan=on A:dfan=on	[de] both + condition
+Todas las mañanas enciende todos los calefactores	? A:bheat=on A:oheat=on A:lheat=on || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat A:ac=heat	[es] every morning, no clock time
+apaga todas las luces a las once y media de la noche	T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off	[es] y media
+Baja todas las persianas al atardecer	T:sunset A:lblind=closed A:bblind=closed	[es] bajar = close
+cuando salga de casa cierra todas las puertas con llave	T:iLeave A:flock=locked A:block=locked	[es] cerrar con llave = lock
+mañana por la mañana a las siete enciende los ventiladores	T:7:00 D:x A:cfan=on A:dfan=on || T:7:00 ? A:cfan=on A:dfan=on	[es] mañana twice = tomorrow morning; D:x = once
+de lunes a viernes a las siete menos cuarto de la mañana pon el termostato a 21 grados	T:6:45 D:23456 A:hall=21°	[es] menos cuarto
+si no hay nadie en casa a medianoche, apaga todos los enchufes	T:0:00 C:nobodyHome A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off	[es] plugs; condition first
+enciende el humidificador a las diez de la noche	T:22:00 ?	[es] no humidifier
+Tous les matins, allume tous les chauffages	? A:bheat=on A:oheat=on A:lheat=on || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat A:ac=heat	[fr] every morning, no clock time
+éteins toutes les lumières à 23h30	T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off	[fr] 23h30
+Ferme tous les stores une demi-heure après le coucher du soleil	T:sunset+30 A:lblind=closed A:bblind=closed	[fr] offset after
+quand tout le monde est parti, éteins tout	T:lastLeaves A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:pump=off A:purifier=off A:hall=off || T:lastLeaves A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:pump=off A:purifier=off || T:lastLeaves A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:purifier=off A:hall=off || T:lastLeaves A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:purifier=off	[fr] tout twice with different meanings
+en semaine à sept heures moins le quart du matin, mets le thermostat à 20	T:6:45 D:23456 A:hall=20°	[fr] moins le quart; no unit
+verrouille les portes à minuit sauf le samedi	T:0:00 D:123456 A:flock=locked A:block=locked	[fr] weekday exception
+Quand je rentre du boulot, mets la clim à 22 degrés	T:iArrive A:ac=22° || T:iArrive A:ac=on A:ac=22° || T:iArrive A:ac=cool A:ac=22° || T:iArrive A:ac=on A:ac=cool A:ac=22° || T:iArrive D:23456 A:ac=22°	[fr] la clim, du boulot
+arrête tous les ventilateurs s'il pleut	? A:cfan=off A:dfan=off	[fr] weather
+Ogni mattina accendi tutte le stufe	? A:bheat=on A:oheat=on A:lheat=on || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat A:ac=heat	[it] every morning, no clock time
+spegni tutte le luci a mezzanotte e mezza	T:0:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:0:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off	[it] half past midnight
+Alza le tapparelle all'alba nei giorni feriali	T:sunrise D:23456 A:lblind=open A:bblind=open || T:sunrise D:234567 A:lblind=open A:bblind=open	[it] feriali usually means Monday to Friday
+quando esco di casa chiudi a chiave tutte le porte	T:iLeave A:flock=locked A:block=locked	[it] chiudere a chiave = lock
+accendi i ventilatori alle tre del pomeriggio per due ore	T:15:00 A:cfan=on A:dfan=on O:7200	[it] duration
+metti il termostato a 19 gradi alle dieci meno un quarto di sera	T:21:45 A:hall=19°	[it] meno un quarto
+la sera chiudi le tapparelle	? A:lblind=closed A:bblind=closed	[it] in the evening, no clock time
+Quando arrivo a casa accendi tutte le luci al cinquanta per cento	T:iArrive A:hob=50% A:island=50% A:sofa=50% A:corner=50% A:bedl=50% A:bedr=50% A:porch=on || T:iArrive A:hob=50% A:island=50% A:sofa=50% A:corner=50% A:bedl=50% A:bedr=50% A:porch=on A:string=on || T:iArrive A:hob=50% A:island=50% A:sofa=50% A:corner=50% A:bedl=50% A:bedr=50% || T:iArrive A:hob=50% A:island=50% A:sofa=50% A:corner=50% A:bedl=50% A:bedr=50% ?	[it] one light cannot dim
+Toda manhã, ligue todos os aquecedores	? A:bheat=on A:oheat=on A:lheat=on || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat A:ac=heat	[pt] Brazil; every morning, no clock time
+apaga as luzes todas às onze e meia da noite	T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off	[pt] Portugal word order
+Feche todas as persianas ao pôr do sol	T:sunset A:lblind=closed A:bblind=closed	[pt] Brazil
+quando o último sair de casa, tranca as portas e desliga tudo	T:lastLeaves A:flock=locked A:block=locked A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:pump=off A:purifier=off A:hall=off || T:lastLeaves A:flock=locked A:block=locked A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:pump=off A:purifier=off || T:lastLeaves A:flock=locked A:block=locked A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:purifier=off A:hall=off || T:lastLeaves A:flock=locked A:block=locked A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:ac=off A:cfan=off A:dfan=off A:kettle=off A:tv=off A:sub=off A:purifier=off	[pt] two actions, one is everything
+de segunda a sexta às 6h45 põe o termostato a 20 graus	T:6:45 D:23456 A:hall=20°	[pt] segunda = Monday, also second
+liga os ventiladores daqui a uma hora	? A:cfan=on A:dfan=on	[pt] in an hour
+aos sábados às dez da manhã abre os estores	T:10:00 D:7 A:lblind=open A:bblind=open	[pt] Portugal estores = blinds
+liga a rega às 7 da manhã durante 15 minutos	T:7:00 ? || T:7:00 ? O:900	[pt] no irrigation
+毎朝、ヒーターを全部つけて	? A:bheat=on A:oheat=on A:lheat=on || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat A:ac=heat	[ja] every morning, no clock time
+夜11時半に電気を全部消して	T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off	[ja] 電気 = lights in daily speech
+日没の30分前にブラインドを全部閉めて	T:sunset-30 A:lblind=closed A:bblind=closed	[ja] offset before
+平日の朝6時45分にサーモスタットを21度にして	T:6:45 D:23456 A:hall=21°	[ja] weekdays
+全員が出かけたらドアの鍵を全部かけて	T:lastLeaves A:flock=locked A:block=locked	[ja] everyone has gone out
+家に帰ったらエアコンを25度でつけて	T:iArrive A:ac=25° || T:iArrive A:ac=on A:ac=25° || T:iArrive A:ac=on A:ac=cool A:ac=25° || T:iArrive A:ac=cool A:ac=25°	[ja] implied subject I
+寝る前に加湿器をつけて	? ?	[ja] before bed, no humidifier
+土日の午後3時に扇風機を2時間だけつけて	T:15:00 D:17 A:cfan=on A:dfan=on O:7200 || T:15:00 D:17 A:dfan=on O:7200 || T:15:00 D:17 ? O:7200	[ja] 扇風機 may exclude a ceiling fan
+매일 아침 히터 다 켜 줘	? A:bheat=on A:oheat=on A:lheat=on || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat A:ac=heat	[ko] every morning, no clock time
+밤 11시 반에 불 다 꺼 줘	T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off	[ko] 불 = lights, also fire
+해 지기 30분 전에 블라인드 전부 내려 줘	T:sunset-30 A:lblind=closed A:bblind=closed	[ko] offset before
+평일 아침 7시 15분에 온도조절기를 21도로 맞춰 줘	T:7:15 D:23456 A:hall=21°	[ko] weekdays
+마지막 사람이 나가면 문 전부 잠가 줘	T:lastLeaves A:flock=locked A:block=locked	[ko] last person leaves
+내가 집에 오면 에어컨 켜 줘	T:iArrive A:ac=on	[ko] I get home
+자정에 플러그 전부 꺼 줘	T:0:00 A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off	[ko] all plugs
+비 오면 블라인드 닫아 줘	? A:lblind=closed A:bblind=closed	[ko] weather
+每天早上把所有取暖器都打开	? A:bheat=on A:oheat=on A:lheat=on || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat || ? A:bheat=on A:oheat=on A:lheat=on A:hall=heat A:ac=heat	[zh] every morning, no clock time
+晚上十一点半关掉所有的灯	T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:23:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off	[zh] numbers in characters
+日落前半小时把百叶窗全部关上	T:sunset-30 A:lblind=closed A:bblind=closed	[zh] offset before
+工作日早上七点一刻把恒温器调到21度	T:7:15 D:23456 A:hall=21°	[zh] 一刻 = quarter
+最后一个人出门后锁上所有的门	T:lastLeaves A:flock=locked A:block=locked	[zh] last person leaves
+我到家的时候打开空调，调到26度	T:iArrive A:ac=26° || T:iArrive A:ac=on A:ac=26° || T:iArrive A:ac=cool A:ac=26° || T:iArrive A:ac=on A:ac=cool A:ac=26°	[zh] on + temperature
+周末下午三点开风扇，开两个小时	T:15:00 D:17 A:cfan=on A:dfan=on O:7200	[zh] 开 used for on and for duration
+明天早上六点打开加湿器	T:6:00 D:x ? || T:6:00 ? ?	[zh] tomorrow, no humidifier; D:x = once
+Turn on the porch light at sunset	T:sunset A:porch=on	common: plain
+turn off all the lights at 11pm	T:23:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off || T:23:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off	common: all lights, with or without the string lights plug
+lock the front door every night at 10	T:22:00 A:flock=locked	common: every night at 10 is 22:00
+When I leave home turn off all the lights	T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off	common: all lights
+Set the hall thermostat to 19 degrees at 6:30 in the morning on weekdays	T:6:30 D:23456 A:hall=19°	common: plain
+open the bedroom blinds at 7:30am	T:7:30 A:bblind=open	common: plain
+Close all the shades at sunset	T:sunset A:lblind=closed A:bblind=closed	common: American, shades are blinds
+Turn on the lounge lamps when I get home after dark	T:iArrive C:sunset..sunrise A:sofa=on A:corner=on || T:iArrive C:sunset.. A:sofa=on A:corner=on	common: after dark is a condition
+turn the bathroom heater on at 6 am for half an hour	T:6:00 A:bheat=on O:1800	common: length of time
+Turn the heating off when we've all gone out	T:lastLeaves A:hall=off	common: British, the heating is the thermostat
+Run Bedtime at half past ten at night	T:22:30 A:scene.bedtime	common: scene, spoken time
+When I double press the bedroom button, start Film night	T:btn=double A:scene.film	common: button to scene
+dim the sofa lamp to 30% at 9pm	T:21:00 A:sofa=30%	common: plain
+When the telly comes on, set the corner lamp to 20 percent	T:tv=on A:corner=20%	common: device as trigger
+turn on the ceiling fan if the lounge gets above 26 degrees	T:lt>26 A:cfan=on	common: temperature trigger
+If the bathroom humidity goes over 70 turn the bathroom heater on for 20 minutes	T:hu>70 A:bheat=on O:1200	common: humidity trigger, length
+set the alarm to away when the last person leaves	T:lastLeaves A:alarm=away	common: plain
+turn off the alarm when I get home	T:iArrive A:alarm=off	common: plain
+Arm the house alarm for the night at 11:30 PM	T:23:30 A:alarm=night	common: night mode
+if there's motion on the landing at night, turn on the bedside lights at 10%	T:mot=motion C:22:00..6:00 A:bedl=10% A:bedr=10% || T:mot=motion C:sunset..sunrise A:bedl=10% A:bedr=10% || T:mot=motion A:bedl=10% A:bedr=10% ?	common: at night may be read as a range or asked about
+put the kettle on at half six every weekday morning	T:6:30 D:23456 A:kettle=on	common: British half six
+Turn off the TV at midnight	T:0:00 A:tv=off	common: TV is the telly
+Office heater on at 8:30 Monday to Friday	T:8:30 D:23456 A:oheat=on	common: terse
+when the kitchen window opens turn off the heating	T:ws=open A:hall=off	common: contact sensor trigger
+If the boiler leaks turn on all the lights	T:leak=leak A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:leak=leak A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on	common: leak trigger
+Half an hour before sunset turn on the island pendants	T:sunset-30 A:island=on	common: offset
+open the lounge blinds at sunrise	T:sunrise A:lblind=open	common: plain
+Lazy Sunday at 9 on Sunday mornings	T:9:00 D:1 A:scene.sunday	common: scene name contains a weekday
+unlock the front door when I arrive home	T:iArrive A:flock=unlocked	common: plain
+Lock the doors when everybody leaves	T:lastLeaves A:flock=locked A:block=locked	common: both locks
+Set the AC to 70 degrees at 10 PM	T:22:00 A:ac=21° || T:22:00 A:ac=70° || T:22:00 A:ac=21° ?	common: American, Fahrenheit, 70 F is 21 C
+make the sofa lamp red at 8 pm	T:20:00 A:sofa=red	common: colour
+put the air purifier on when I leave the house	T:iLeave A:purifier=on	common: plain
+lights off in the bedroom	A:bedl=off A:bedr=off	common: no trigger given
+Wake me up with the bedroom lights at 6:30 on work days	T:6:30 D:23456 A:bedl=on A:bedr=on	common: wake me up wording
+When the garage opens, turn on the porch light for 5 minutes	T:gar=open A:porch=on O:300	common: length of time
+tomorrow at 5 am turn on the bathroom heater	T:5:00 D:x A:bheat=on	common: once only
+turn the subwoofer off when the telly goes off	T:tv=off A:sub=off	common: device follows device
+Turn the downstairs lights off at 11:45pm	T:23:45 A:hob=off A:island=off A:sofa=off A:corner=off	common: group, written out as its members
+Turn on the porch light at sunset and turn it off at sunrise	T:sunset A:porch=on ?	common: the second half needs another automation
+string lights on from sunset until 11 pm	T:sunset A:string=on ?	common: the end time needs another automation
+if the lounge drops below 18 turn on the lounge heater	T:lt<18 A:lheat=on	common: temperature trigger
+I want the heating to come on at 5 pm on weekdays	T:17:00 D:23456 A:hall=heat	common: the heating is the thermostat
+turn on the lights when I come home	T:iArrive A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:iArrive A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on || T:iArrive ?	common: the lights: all of them, or ask which
+When I go to bed turn off all the lights and lock the front door	A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:flock=locked ? || A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:flock=locked ?	common: going to bed is not a trigger the app has
+Long press on the bedroom button should run bedtime	T:btn=long A:scene.bedtime	common: button to scene
+Start Away mode when I am leaving the house	T:iLeave A:scene.away	common: non-native, scene
+Every day at 22 o'clock the doors must be locked	T:22:00 A:flock=locked A:block=locked	common: non-native
+Please to turn on light in kitchen at 18:00	T:18:00 A:hob=on A:island=on	common: non-native, room
+in the evening turn on the lounge lamps	A:sofa=on A:corner=on ?	common: vague time
+Open the garage door when I get home	T:iArrive A:gar=open	common: American
+set the bedroom AC to cool at 3 in the afternoon	T:15:00 A:ac=cool || T:15:00 A:ac=on A:ac=cool	common: mode
+Turn on the hob light when the front door opens, but only after sunset	T:fds=open C:sunset..sunrise A:hob=on || T:fds=open C:sunset.. A:hob=on	common: condition after sunset
+At 7 in the morning turn on the island pendants at 60% and the kettle	T:7:00 A:island=60% A:kettle=on	common: two actions, percentage belongs to the first
+on weekends open the bedroom blinds at 9:30	T:9:30 D:17 A:bblind=open	common: plain
+turn the thermostat down to 16 when nobody's home	T:lastLeaves A:hall=16°	common: state worded as a trigger
+Turn the thermostat back up to 20 when the first person gets home	T:firstArrives A:hall=20°	common: first arrives
+I work from home Tuesdays and Thursdays so put the office heater on at 8 in the morning	T:8:00 D:35 A:oheat=on	common: weekdays inside a reason
+okay so every weekday morning at quarter to seven I'd like the bedroom blinds to open and the kettle to come on	T:6:45 D:23456 A:bblind=open A:kettle=on	common: dictated, long
+When the alarm goes off, turn on all the lights	T:alarm=triggered A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:alarm=triggered A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on	common: goes off means triggered
+Turn off all the heaters when the last one leaves the house	T:lastLeaves A:bheat=off A:oheat=off A:lheat=off || T:lastLeaves A:bheat=off A:oheat=off A:lheat=off A:hall=off	common: non-native
+porch light on 15 mins after sunset	T:sunset+15 A:porch=on	common: terse, offset
+close the garage at 11 at night if it's still open	T:23:00 C:gar=open A:gar=closed || T:23:00 A:gar=closed	common: the condition is harmless to leave out
+pond pump on at 8 am	T:8:00 A:pump=on	common: terse
+when I press the bedroom button once, turn on the left bedside lamp	T:btn=single A:bedl=on	common: single press
+Close the blinds and turn on the sofa lamp when it gets dark	T:sunset A:lblind=closed A:bblind=closed A:sofa=on	common: gets dark is sunset
+The desk fan must to go off at 17:30	T:17:30 A:dfan=off	common: non-native
+Film night every Friday at 8 pm	T:20:00 D:6 A:scene.film	common: no verb
+If nobody's home at sunset, turn on the sofa lamp	T:sunset C:nobodyHome A:sofa=on	common: condition
+turn off everything when I leave	T:iLeave ? || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off ? || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off ? || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:tv=off A:sub=off A:kettle=off A:bheat=off A:oheat=off A:lheat=off A:hall=off A:ac=off A:cfan=off A:dfan=off A:purifier=off	common: everything: ask, or the lights, or all that switches off
+At 8 in the evening close the lounge blinds, put the corner lamp at 40%, make the sofa lamp orange and turn on the telly	T:20:00 A:lblind=closed A:corner=40% A:sofa=orange A:tv=on	hard: four actions
+Turn off all the lights at midnight except the bedside ones	T:0:00 A:hob=off A:island=off A:sofa=off A:corner=off A:porch=off A:string=off || T:0:00 A:hob=off A:island=off A:sofa=off A:corner=off A:porch=off	hard: exception
+Turn on the bathroom heater at 6, no sorry, 6:15 in the morning on weekdays for 45 minutes	T:6:15 D:23456 A:bheat=on O:2700	hard: spoken correction of the time
+if the lounge gets colder than 17 and the kitchen window is closed, fire up the lounge heater	T:lt<17 C:ws=closed A:lheat=on	hard: condition on a sensor, unusual verb
+Kill the telly and the subwoofer when I head out, but not if someone else is still in	T:iLeave C:nobodyHome A:tv=off A:sub=off || T:lastLeaves A:tv=off A:sub=off	hard: unusual verb, negative condition
+When it starts raining close the lounge blinds	A:lblind=closed ?	hard: weather is impossible
+Open the garage when I get home and shut it again after two minutes	T:iArrive A:gar=open O:120 || T:iArrive A:gar=open ?	hard: back again after a length, or flag it
+Turn on the dishwasher at 2 in the morning	T:2:00 ?	hard: no such device
+Send me a message when the back door is unlocked after 11pm	T:block=unlocked C:23:00.. ? || T:block=unlocked C:23:00..6:00 ?	hard: messages are impossible
+Turn on the bedside lamp when I double click the button	T:btn=double ? || T:btn=double A:bedl=on A:bedr=on	hard: two bedside lamps
+Open the bedroom blinds at 7 on weekdays but at 9 on weekends	T:7:00 D:23456 A:bblind=open ? || T:9:00 D:17 A:bblind=open ?	hard: two schedules need two automations
+When my wife gets home, turn on the porch light	T:anyoneArrives A:porch=on ? || A:porch=on ?	hard: a particular person
+If the front door is left open for ten minutes turn off the heating	T:fds=open A:hall=off ?	hard: cannot wait before acting
+Twenty minutes before sunrise on weekdays bring the left bedside light up to 15% and put the bathroom heater on, but only when I'm home	T:sunrise-20 D:23456 C:iAmHome A:bedl=15% A:bheat=on	hard: offset, weekdays, condition, two actions
+When it gets too hot in the lounge set the ceiling fan going at full speed	A:cfan=100% ? || A:cfan=on A:cfan=100% ?	hard: no temperature given
+Play some jazz and dim the island pendants to 25 when I get in from work	T:iArrive A:island=25% ?	hard: music is impossible
+Secure the house when the last of us goes: both doors locked, garage shut, alarm on away, all heaters off	T:lastLeaves A:flock=locked A:block=locked A:gar=closed A:alarm=away A:bheat=off A:oheat=off A:lheat=off	hard: list of actions
+Just for tonight, turn the string lights off at one in the morning	T:1:00 D:x A:string=off	hard: once only, after midnight
+Set the corner lamp, I mean the sofa lamp, to green at 7pm on Saturdays	T:19:00 D:7 A:sofa=green	hard: spoken correction of the device
+Lock up at 11 p.m. but only if the front door is shut	T:23:00 C:fds=closed A:flock=locked A:block=locked || T:23:00 C:fds=closed A:flock=locked	hard: condition on a sensor, lock up
+If there's movement on the landing while nobody's in, switch every light on	T:mot=motion C:nobodyHome A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:mot=motion C:nobodyHome A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on	hard: condition, every light
+Turn the heating up by two degrees at 6pm	T:18:00 ?	hard: relative change
+Once there's no more movement on the landing, turn off both bedside lights	T:mot=nomotion A:bedl=off A:bedr=off	hard: no motion
+Turn on the hob light for 90 seconds each time somebody unlocks the back door between 9pm and 5am	T:block=unlocked C:21:00..5:00 A:hob=on O:90	hard: lock trigger, time range, length
+Open the bathroom window when the humidity goes above 75	T:hu>75 ?	hard: no such device
+On Mondays, Wednesdays and Fridays run the pond pump for three hours from 10 in the morning	T:10:00 D:246 A:pump=on O:10800	hard: three weekdays, hours
+Every hour turn the air purifier on for ten minutes	A:purifier=on O:600 ?	hard: hourly is impossible
+Disarm the alarm and unlock the front door when I'm back, but only before 8 in the evening	T:iArrive C:..20:00 A:alarm=off A:flock=unlocked	hard: open-ended time condition
+When the first of us gets home between 4 and 7 pm, crank the thermostat to 22 and pop the kettle on	T:firstArrives C:16:00..19:00 A:hall=22° A:kettle=on	hard: time range, unusual verbs
+When the telly is switched on after sunset start Film night, except on Sundays	T:tv=on C:sunset..sunrise D:234567 A:scene.film || T:tv=on C:sunset.. D:234567 A:scene.film	hard: weekday exception
+Schalte um 23 Uhr alle Lichter aus	T:23:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off || T:23:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off	other: de: all lights
+Wenn ich nach Hause komme, stell die Heizung auf 21 Grad	T:iArrive A:hall=21°	other: de: the heating
+Werktags um halb sieben morgens alle Rollos hochfahren	T:6:30 D:23456 A:lblind=open A:bblind=open	other: de: halb sieben is 6:30
+Wenn der Letzte das Haus verlässt, alle Türen abschließen und die Heizlüfter ausschalten	T:lastLeaves A:flock=locked A:block=locked A:bheat=off A:oheat=off A:lheat=off	other: de: two kinds of device
+A las 8 de la tarde, si no hay nadie en casa, enciende todas las luces	T:20:00 C:nobodyHome A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:20:00 C:nobodyHome A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on	other: es: condition
+Cierra las persianas al atardecer	T:sunset A:lblind=closed A:bblind=closed	other: es: sunset
+Pon la calefacción a 20 grados a las seis y media de la mañana de lunes a viernes	T:6:30 D:23456 A:hall=20°	other: es: weekday range
+Los domingos a las 10 de la mañana activa Lazy Sunday	T:10:00 D:1 A:scene.sunday	other: es: scene
+Ouvre les stores à 7h30 en semaine	T:7:30 D:23456 A:lblind=open A:bblind=open	other: fr: weekdays
+Éteins tous les radiateurs quand tout le monde est parti	T:lastLeaves A:bheat=off A:oheat=off A:lheat=off || T:lastLeaves A:bheat=off A:oheat=off A:lheat=off A:hall=off	other: fr: radiators are the heaters
+Allume toutes les lumières une demi-heure avant le coucher du soleil	T:sunset-30 A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:sunset-30 A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on	other: fr: offset
+Verrouille les portes à 22 h et mets l'alarme en mode nuit	T:22:00 A:flock=locked A:block=locked A:alarm=night	other: fr: two actions
+Quando arrivo a casa dopo il tramonto accendi tutte le luci	T:iArrive C:sunset..sunrise A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:iArrive C:sunset..sunrise A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on || T:iArrive C:sunset.. A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:iArrive C:sunset.. A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on	other: it: condition after sunset
+Accendi le stufe alle 6 del mattino per un'ora	T:6:00 A:bheat=on A:oheat=on A:lheat=on O:3600	other: it: length
+Nel fine settimana apri le tapparelle alle nove e un quarto di mattina	T:9:15 D:17 A:lblind=open A:bblind=open	other: it: weekend, spoken time
+Se piove chiudi le tapparelle	A:lblind=closed A:bblind=closed ?	other: it: weather is impossible
+Desliga as luzes todas à meia-noite e meia	T:0:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off || T:0:30 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off	other: pt: European, 0:30
+Quando o primeiro chegar em casa, ligue o aquecimento em 20 graus	T:firstArrives A:hall=20° || T:firstArrives A:hall=heat A:hall=20°	other: pt: Brazilian, first arrives
+Liga os ventiladores às 14h nos dias úteis	T:14:00 D:23456 A:cfan=on A:dfan=on	other: pt: all fans
+Amanhã às 5 da manhã acende todas as luzes	T:5:00 D:x A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on || T:5:00 D:x A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on	other: pt: once only
+毎朝7時にブラインドを全部開けて	T:7:00 A:lblind=open A:bblind=open	other: ja: every morning
+家を出たら電気を全部消して	T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off	other: ja: I leave
+平日の夜11時にドアの鍵を全部かけて	T:23:00 D:23456 A:flock=locked A:block=locked	other: ja: weekdays
+みんなが出かけたら警報を外出モードにして、暖房を消して	T:lastLeaves A:alarm=away A:hall=off || T:lastLeaves A:alarm=away A:bheat=off A:oheat=off A:lheat=off || T:lastLeaves A:alarm=away A:bheat=off A:oheat=off A:lheat=off A:hall=off	other: ja: 暖房 may be the thermostat or the heaters
+밤 11시에 불 다 꺼 줘	T:23:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off || T:23:00 A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off	other: ko: all lights
+내가 집에 도착하면 난방을 22도로 맞춰 줘	T:iArrive A:hall=22°	other: ko: the heating
+주말 아침 9시에 블라인드 모두 열어 줘	T:9:00 D:17 A:lblind=open A:bblind=open	other: ko: weekend
+日落时关上所有窗帘	T:sunset A:lblind=closed A:bblind=closed	other: zh: 窗帘 covers the blinds
+最后一个人离开家时,锁上所有的门并关掉所有的灯	T:lastLeaves A:flock=locked A:block=locked A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off || T:lastLeaves A:flock=locked A:block=locked A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off	other: zh: last leaves, two actions
+工作日早上六点四十五打开取暖器,开二十分钟	T:6:45 D:23456 A:bheat=on A:oheat=on A:lheat=on O:1200	other: zh: length
+Turn on the porch light when it gets dark	T:sunset A:porch=on	dark = sunset
+kettle on at 6:45 on weekdays	T:6:45 D:23456 A:kettle=on	short, typed
+When I get home put the sofa lamp on	T:iArrive A:sofa=on	arrival
+Lock the front door every night at half past ten	T:22:30 A:flock=locked	time in words
+If the boiler starts leaking, make the sofa lamp go red so I notice	T:leak=leak A:sofa=red	leak, colour
+I'd like the bedroom blinds to open at quarter past seven Monday to Friday	T:7:15 D:23456 A:bblind=open	day range
+close all the blinds at sunset	T:sunset A:lblind=closed A:bblind=closed	all of a kind
+Double press on the bedroom button should start Bedtime	T:btn=double A:scene.bedtime	button to scene
+Bathroom heater on for twenty minutes at ten to seven every morning	T:6:50 A:bheat=on O:1200	duration before time
+once everybody's left the house, switch off the telly and the subwoofer	T:lastLeaves A:tv=off A:sub=off	last one out
+Set the heating to 19 at 10pm	T:22:00 A:hall=19°	heating = thermostat
+Could you please turn the downstairs lights off at midnight	T:0:00 A:hob=off A:island=off A:sofa=off A:corner=off	group, polite
+put the house alarm on away when the last person goes out	T:lastLeaves A:alarm=away	alarm away
+Disarm the alarm when I come home	T:iArrive A:alarm=off	disarm = off
+pond pump 8am for 2 hours	T:8:00 A:pump=on O:7200	telegram style, on is implied
+If the humidity in the bathroom goes over 75% turn on the heater in there for half an hour	T:hu>75 A:bheat=on O:1800	'in there' = bathroom
+Turn the AC off at 6 a.m.	T:6:00 A:ac=off	AC off
+Ceiling fan to 30 percent at eleven at night	T:23:00 A:cfan=30% || T:23:00 A:cfan=on A:cfan=30%	fan speed
+wake me up with both bedside lights at 10% at 6:30	T:6:30 A:bedl=10% A:bedr=10%	both lights
+open the garage as I arrive home	T:iArrive A:gar=open	garage
+When the telly is switched off the subwoofer should go off as well	T:tv=off A:sub=off	device follows device
+Bedroom blinds open at sunrise, but not at the weekend	T:sunrise D:23456 A:bblind=open	weekend excluded
+Start Lazy Sunday at 10 on Sunday mornings	T:10:00 D:1 A:scene.sunday	scene name contains a day
+film night every friday 8pm	T:20:00 D:6 A:scene.film	scene, no verb
+Warm up the office before I start work: heater on at 8:15, mon-fri	T:8:15 D:23456 A:oheat=on	room given earlier in the sentence
+If it drops below 18 in the lounge, put the lounge heater on	T:lt<18 A:lheat=on	temperature below
+lounge heater off once the room goes above 23 degrees	T:lt>23 A:lheat=off	temperature above
+Unlock the front door for me when I get back	T:iArrive A:flock=unlocked	unlock on arrival
+Make sure the back door's locked at 11 at night	T:23:00 A:block=locked	'make sure' wording
+start Away mode when everyone has gone	T:lastLeaves A:scene.away	scene on last leaving
+Whoever gets home first, turn the downstairs lights on for them	T:firstArrives A:hob=on A:island=on A:sofa=on A:corner=on	first arrival, group
+tomorrow at 5:30 am turn on the kettle, I've got an early flight	T:5:30 D:x A:kettle=on	once, with chatter
+Tonight at 9 dim the corner lamp to 20%	T:21:00 D:x A:corner=20%	once, 9 is evening
+run the air purifier for an hour at 2 in the afternoon	T:14:00 A:purifier=on O:3600	run = on
+Long press on my bedroom button: fan off	T:btn=long A:cfan=off	fan in the button's room
+one click of the bedroom button and the left bedside light comes on	T:btn=single A:bedl=on	one click = single press
+20 minutes before sunset switch on the string lights and the porch light	T:sunset-20 A:string=on A:porch=on	sunset offset
+Half an hour after sunrise the porch light can go off	T:sunrise+30 A:porch=off	sunrise offset
+turn the heating off when we've all gone out	T:lastLeaves A:hall=off	we all = last leaves
+When somebody comes home set the thermostat to 21 degrees	T:anyoneArrives A:hall=21° || T:firstArrives A:hall=21°	somebody arrives
+desk fan 50% at 1pm tuesdays and thursdays	T:13:00 D:35 A:dfan=50% || T:13:00 D:35 A:dfan=on A:dfan=50%	two weekdays
+every weekday at 5.30pm turn off the desk fan and the office heater	T:17:30 D:23456 A:dfan=off A:oheat=off	dot in the time
+If someone opens the kitchen window turn off the heating	T:ws=open A:hall=off	window contact
+lock the back door when i leave	T:iLeave A:block=locked	leaving
+When I head out, lock both doors and close the garage	T:iLeave A:flock=locked A:block=locked A:gar=closed	head out = leave
+If there's movement on the landing between 11pm and 6am, put the hob light on at 5% for three minutes	T:mot=motion C:23:00..6:00 A:hob=5% O:180	motion, time window, duration
+make the sofa lamp blue at 7 in the evening	T:19:00 A:sofa=blue	colour
+i want that heater in office turns off at 18:00	T:18:00 A:oheat=off	non-native
+Lights in kitchen please on at 17:45	T:17:45 A:hob=on A:island=on	non-native, room lights
+When I unlock the front door, turn the alarm off	T:flock=unlocked A:alarm=off	lock as trigger
+arm the alarm in night mode at 11:30pm	T:23:30 A:alarm=night	alarm night
+All the heaters off at 10 o'clock at night	T:22:00 A:bheat=off A:oheat=off A:lheat=off	all heaters
+At quarter past seven in the evening close the lounge blinds and turn the corner lamp on	T:19:15 A:lblind=closed A:corner=on	two actions
+Kettle on at 7am but only if I'm home	T:7:00 C:iAmHome A:kettle=on	home condition
+blinds up in the bedroom at 8:30 on weekends	T:8:30 D:17 A:bblind=open	up = open
+hey so basically whenever I turn the telly on I want the subwoofer to come on too	T:tv=on A:sub=on	dictated, filler words
+Turn the lounge heater on at four pm for 90 minutes	T:16:00 A:lheat=on O:5400	duration
+Purifier at 80% when I go out	T:iLeave A:purifier=80% || T:iLeave A:purifier=on A:purifier=80%	purifier speed
+Porch light on when the front door opens after dark, for five minutes	T:fds=open C:sunset..sunrise A:porch=on O:300	after dark condition
+turn on the sofa lamp	A:sofa=on	no trigger
+Mondays at 6:30 in the morning turn the bathroom heater on	T:6:30 D:2 A:bheat=on	single weekday
+If the alarm goes off turn on all the lights	T:alarm=triggered A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on || T:alarm=triggered A:hob=on A:island=on A:sofa=on A:corner=on A:bedl=on A:bedr=on A:porch=on A:string=on	'goes off' = triggered; string lights optional
+At noon every day turn on the pond pump	T:12:00 A:pump=on	noon
+set bedroom AC to cool, 20 degrees, at 9:30 pm	T:21:30 A:ac=cool A:ac=20° || T:21:30 A:ac=on A:ac=cool A:ac=20°	AC mode and temperature
+when the landing sensor stops seeing anyone, turn off the hob light	T:mot=nomotion A:hob=off	no motion
+Could the island pendants come on at 60% at sunset please?	T:sunset A:island=60%	question form
+Kids go to bed at 8, so turn off the telly then, Sunday to Thursday	T:20:00 D:12345 A:tv=off	time given in a side remark
+Once the house is empty I want the heaters switched off	T:lastLeaves A:bheat=off A:oheat=off A:lheat=off	empty = last leaves
+string lights on Friday and Saturday at 7pm	T:19:00 D:67 A:string=on	'on' may belong to the lights or the days
+When the garage door opens turn on the string lights	T:gar=open A:string=on	garage as trigger
+Turn everything off in the kitchen at 10:30 PM	T:22:30 A:hob=off A:island=off A:kettle=off	everything in a room
+Give me the right bedside lamp at 15% at ten pm	T:22:00 A:bedr=15%	lamp for light
+After 10pm, when the front door opens, turn the sofa lamp on at 20%	T:fds=open C:22:00.. A:sofa=20%	open-ended time condition
+In case I fall asleep, turn the telly off at 1 in the morning	T:1:00 A:tv=off	reason given first
+Put the heating up to 20 at 6am on weekdays	T:6:00 D:23456 A:hall=20°	heating up
+String lights on at sunset and off at 11pm	T:sunset A:string=on ?	harder: the off time needs a second automation
+When there's motion on the landing turn on the landing light	T:mot=motion ?	harder: no landing light in this home
+If it's going to rain, close the garage	A:gar=closed ?	harder: weather is impossible
+Text me if the front door opens while nobody is home	T:fds=open C:nobodyHome ?	harder: messages are impossible
+play some jazz in the lounge when I come home from work and put the corner lamp at 40%	T:iArrive A:corner=40% ?	harder: music is impossible, the rest is clear
+turn the christmas tree on at 4pm every day	T:16:00 ?	harder: no Christmas tree in this home
+Start the robot hoover when everyone's out	T:lastLeaves ?	harder: no robot hoover in this home
+Downstairs lights off at half eleven at night, apart from the corner lamp	T:23:30 A:hob=off A:island=off A:sofa=off	harder: British half eleven, group with an exception
+Lounge heater on at 6pm unless the kitchen window is open	T:18:00 C:ws=closed A:lheat=on	harder: unless
+if I'm not back by 8 in the evening, turn on the sofa lamp and the porch light	T:20:00 C:iAmAway A:sofa=on A:porch=on	harder: not back by = time plus away
+Heating down to 17 at 10:30pm and back up to 20 at 6am	T:22:30 A:hall=17° ? || T:6:00 A:hall=20° ?	harder: two times need two automations
+Five minutes after I leave, turn off the lounge heater	T:iLeave A:lheat=off ?	harder: waiting first is impossible
+Garage should close itself if it's been open for ten minutes	T:gar=open A:gar=closed ?	harder: waiting first is impossible
+When the bedroom goes over 26 degrees turn on the AC	A:ac=on ? || T:ac>26 A:ac=on	harder: no bedroom temperature sensor, unless the AC reports its own
+Dim the lounge lights a bit in the evening	? ?	harder: vague time and vague level
+Turn the lamp on at sunset	T:sunset ?	harder: which lamp
+At 10pm, if the telly's still on, turn it off and run Bedtime	T:22:00 C:tv=on A:tv=off A:scene.bedtime	harder: device condition, device plus scene
+every 20 minutes turn on the pond pump for 5 minutes	A:pump=on O:300 ?	harder: repeating within a day is impossible
+When my daughter gets home from school, unlock the front door and turn on the island pendants	T:anyoneArrives A:flock=unlocked A:island=on ? || A:flock=unlocked A:island=on ?	harder: one particular other person
+Everything off when I leave	T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off A:cfan=off A:dfan=off A:purifier=off || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off A:cfan=off A:dfan=off A:purifier=off A:ac=off || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off A:cfan=off A:dfan=off A:purifier=off A:hall=off || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off A:cfan=off A:dfan=off A:purifier=off A:pump=off || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off A:cfan=off A:dfan=off A:purifier=off A:ac=off A:hall=off || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off A:cfan=off A:dfan=off A:purifier=off A:ac=off A:pump=off || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off A:cfan=off A:dfan=off A:purifier=off A:hall=off A:pump=off || T:iLeave A:hob=off A:island=off A:sofa=off A:corner=off A:bedl=off A:bedr=off A:porch=off A:string=off A:bheat=off A:oheat=off A:lheat=off A:kettle=off A:tv=off A:sub=off A:cfan=off A:dfan=off A:purifier=off A:ac=off A:hall=off A:pump=off	harder: pump, thermostat and AC are a matter of taste
+When I go to bed, lock up, set the alarm to night and turn off all the lights downstairs	A:flock=locked A:block=locked A:alarm=night A:hob=off A:island=off A:sofa=off A:corner=off ? || A:flock=locked A:block=locked A:gar=closed A:alarm=night A:hob=off A:island=off A:sofa=off A:corner=off ?	harder: no clear trigger; lock up may include the garage
+If either door gets unlocked between midnight and 5am, turn on the hob light, the sofa lamp and the porch light	T:flock=unlocked T:block=unlocked C:0:00..5:00 A:hob=on A:sofa=on A:porch=on	harder: two triggers, time window, three actions
+While we're away on holiday, corner lamp on at 8 every evening for 3 hours so it looks like someone's in	T:20:00 C:nobodyHome A:corner=on O:10800 || T:20:00 A:corner=on O:10800 ?	harder: holiday = nobody home, or ask
+Turn on the heater when it's cold	? ? || A:lheat=on ?	harder: which heater, how cold; only the lounge has a thermometer
+If the lounge is colder than 17 before 9 in the morning and I'm at home, turn the lounge heater on for 45 minutes	T:lt<17 C:..9:00 C:iAmHome A:lheat=on O:2700	harder: two conditions and a duration

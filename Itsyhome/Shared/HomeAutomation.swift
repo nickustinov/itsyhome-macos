@@ -116,6 +116,8 @@ struct HomeAutomationData: Codable, Equatable {
     struct Scene: Codable, Equatable {
         let id: String
         let name: String
+        /// What it sets, as far as it can be read.
+        var actions: [HomeAutomation.Action] = []
     }
 
     /// A HomeKit service.
@@ -142,6 +144,14 @@ struct HomeAutomationData: Codable, Equatable {
         var isWritable = false
     }
 
+    /// Devices that go by one name in Itsyhome. An automation can only hold the
+    /// devices themselves.
+    struct Group: Codable, Equatable {
+        let name: String
+        let room: String?
+        let devices: [String]
+    }
+
     enum Hub: String, Codable {
         case connected, disconnected, missing
     }
@@ -149,6 +159,8 @@ struct HomeAutomationData: Codable, Equatable {
     var automations: [HomeAutomation] = []
     var devices: [Device] = []
     var scenes: [Scene] = []
+    /// Added by the Mac side, which keeps them.
+    var groups: [Group] = []
     /// HomeKit lets only administrators change automations.
     var canEdit = false
     var hub = Hub.missing

@@ -11,6 +11,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
 
     private static let width: CGFloat = 620
     private static let shortestForm: CGFloat = 240
+    private static let stretches = NSLayoutConstraint.Priority(1)
 
     private(set) var draft: HomeAutomationDraft
     private let client: HomeAutomationClient
@@ -18,15 +19,26 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
     /// The devices' states, kept up to date while the sheet is open.
     private var values: [String: Double]
 
+    /// Nil where automations can't be described in words.
+    let session: DescribeSession?
+    private(set) var describeField: DescribeField?
+    let sentenceView = DescribedSentenceView()
+    private var sentenceRow: NSStackView?
+    private var describing: Task<Void, Never>?
+
     let nameField = NSTextField()
     private let form = SettingsPane()
     private let formScroll = NSScrollView()
     private(set) var triggersCard: SettingsCardView!
     private(set) var conditionsCard: SettingsCardView!
     private(set) var actionsCard: SettingsCardView!
+    private var whenHeader: EditorHeader!
     private var matchHeader: EditorHeader!
+    private var thenHeader: EditorHeader!
     let summaryLabel = NSTextField(wrappingLabelWithString: "")
     let nowLabel = NSTextField(labelWithString: "")
+    /// Tells of the scene that saving will make.
+    let sceneLabel = NSTextField(wrappingLabelWithString: "")
     private let missingLabel = NSTextField(labelWithString: "")
     private(set) var saveButton: NSButton!
     private var testButton: NSButton!
@@ -42,14 +54,20 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
     /// Called once it's saved.
     var onSave: (() -> Void)?
 
-    init(draft: HomeAutomationDraft, client: HomeAutomationClient) {
+    /// - Parameter writer: nil where the Mac can't listen.
+    init(draft: HomeAutomationDraft, client: HomeAutomationClient, session: DescribeSession? = nil, writer: SpeechWriter? = nil) {
         self.draft = draft
         self.client = client
+        self.session = session
         values = Dictionary(
             draft.data.devices.flatMap(\.characteristics).compactMap { characteristic in characteristic.value.map { (characteristic.id, $0) } },
             uniquingKeysWith: { first, _ in first }
         )
         super.init(frame: .zero)
+        if session != nil {
+            describeField = DescribeField(placeholder: "", hint: Self.describeHint, writer: writer)
+            describeField?.onSubmit = { [weak self] in self?.describe($0) }
+        }
         setupContent()
         showRows()
         NotificationCenter.default.addObserver(self, selector: #selector(characteristicChanged(_:)), name: .homeCharacteristicDidChange, object: nil)
@@ -71,18 +89,23 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
         let sheet = makeSheet(title: title, width: Self.width, isResizable: true)
         sheet.contentMinSize.width = Self.width
         sheet.contentMaxSize.width = Self.width
-        sheet.initialFirstResponder = nameField
-        growSheet()
+        sheet.initialFirstResponder = draft.original == nil ? describeField?.field ?? nameField : nameField
+        fitSheet()
         return sheet
     }
 
-    /// Makes room for all the rows, as far as the screen allows. Never shrinks
-    /// it: buttons that move away under the pointer are annoying.
-    private func growSheet() {
+    /// What the rows need more than they have; negative when there's room left.
+    private var missingHeight: CGFloat {
+        max(form.frame.height, Self.shortestForm) - formScroll.frame.height
+    }
+
+    /// Makes room for all the rows, as far as the screen allows.
+    /// - Parameter canShrink: not when the user has made it larger.
+    private func fitSheet(canShrink: Bool = false) {
         guard let window, let content = window.contentView else { return }
         content.layoutSubtreeIfNeeded()
-        let missing = form.frame.height - formScroll.frame.height
-        guard missing > 0 else { return }
+        let missing = missingHeight
+        guard missing > 0 || canShrink && missing < 0 else { return }
         let top = window.sheetParent.map(\.frame.maxY) ?? NSScreen.main?.visibleFrame.maxY ?? 0
         let available = top - (window.screen ?? NSScreen.main)!.visibleFrame.minY - 2 * SettingsStyle.paneInset
         let height = min(content.frame.height + missing, max(available, content.frame.height))
@@ -94,6 +117,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
     private func setupContent() {
         stackView.distribution = .fill
         addSheetTitle(title)
+        setupDescription()
 
         nameField.stringValue = draft.automation.name
         nameField.delegate = self
@@ -104,15 +128,17 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
             width: 400
         )])
 
-        form.addFullWidth(EditorHeader(
+        whenHeader = EditorHeader(
             String(localized: "home_automations.editor.when", defaultValue: "When", bundle: .macOSBridge),
             detail: secondary(String(localized: "home_automations.editor.when_any", defaultValue: "any of these happens", bundle: .macOSBridge))
-        ))
+        )
+        form.addFullWidth(whenHeader)
         triggersCard = form.addCard([])
         matchHeader = EditorHeader(String(localized: "home_automations.editor.only_if", defaultValue: "Only if", bundle: .macOSBridge))
         form.addFullWidth(matchHeader)
         conditionsCard = form.addCard([])
-        form.addFullWidth(EditorHeader(String(localized: "home_automations.editor.then", defaultValue: "Then", bundle: .macOSBridge)))
+        thenHeader = EditorHeader(String(localized: "home_automations.editor.then", defaultValue: "Then", bundle: .macOSBridge))
+        form.addFullWidth(thenHeader)
         actionsCard = form.addCard([])
 
         let document = EditorDocumentView()
@@ -125,7 +151,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
         formScroll.drawsBackground = false
         addFullWidth(formScroll)
         let height = formScroll.heightAnchor.constraint(equalTo: form.heightAnchor)
-        height.priority = .init(NSLayoutConstraint.Priority.windowSizeStayPut.rawValue - 1)
+        height.priority = Self.stretches
         NSLayoutConstraint.activate([
             form.topAnchor.constraint(equalTo: document.topAnchor),
             form.leadingAnchor.constraint(equalTo: document.leadingAnchor),
@@ -138,14 +164,24 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
 
         setupSummary()
         setupButtons()
+
+        // Nothing but the rows gets the space of a larger sheet
+        for view in stackView.arrangedSubviews where view != formScroll {
+            let lowest = view.heightAnchor.constraint(equalToConstant: 0)
+            lowest.priority = .init(Self.stretches.rawValue + 1)
+            lowest.isActive = true
+        }
     }
 
     private func setupSummary() {
         summaryLabel.isSelectable = false
         summaryLabel.font = .systemFont(ofSize: 12, weight: .medium)
-        nowLabel.font = .systemFont(ofSize: 12)
-        nowLabel.textColor = .secondaryLabelColor
-        let texts = NSStackView(views: [summaryLabel, nowLabel])
+        sceneLabel.isSelectable = false
+        for label in [nowLabel, sceneLabel] {
+            label.font = .systemFont(ofSize: 12)
+            label.textColor = .secondaryLabelColor
+        }
+        let texts = NSStackView(views: [summaryLabel, nowLabel, sceneLabel])
         texts.orientation = .vertical
         texts.alignment = .leading
         texts.spacing = 4
@@ -160,7 +196,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
             texts.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: inset),
             texts.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -inset)
         ])
-        summaryLabel.preferredMaxLayoutWidth = Self.width - 2 * (SettingsStyle.paneInset + inset)
+        for label in [summaryLabel, sceneLabel] { label.preferredMaxLayoutWidth = Self.width - 2 * (SettingsStyle.paneInset + inset) }
         addFullWidth(box)
     }
 
@@ -207,15 +243,17 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
     }
 
     private func showRows() {
+        let isFitted = missingHeight > -1
         liveLabels = []
-        triggersCard.setRows(draft.automation.triggers.indices.map(triggerRow) + [addTriggerRow])
-        conditionsCard.setRows(draft.conditions.indices.flatMap(conditionRows) + [addConditionRow])
+        triggersCard.setRows(draft.automation.triggers.indices.map(triggerRow) + doubtRows(.triggers) + [addTriggerRow])
+        conditionsCard.setRows(draft.conditions.indices.flatMap(conditionRows) + doubtRows(.conditions) + [addConditionRow])
         actionsCard.setRows(draft.actionRows.map(actionRow)
             + (draft.automation.keptActionCount > 0 ? [EditorRow([secondary(HomeAutomationWords.keptAction)])] : [])
-            + [addActionRow])
+            + doubtRows(.actions) + [addActionRow])
+        showDescription()
         matchHeader.detail = draft.conditions.count > 1 ? matchWord : nil
         refresh()
-        growSheet()
+        fitSheet(canShrink: isFitted)
     }
 
     /// Everything that isn't a row.
@@ -228,15 +266,20 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
             ? String(localized: "home_automations.editor.nothing_yet", defaultValue: "Add what starts it and what it should do.", bundle: .macOSBridge)
             : "\(when.isEmpty ? "…" : when)\n→ \(then.isEmpty ? "…" : then)"
 
-        let missing = draft.missing
-        saveButton.isEnabled = missing == nil
+        let missing = draft.missing, hasDoubts = session?.doubts.isEmpty == false
+        saveButton.isEnabled = missing == nil && !hasDoubts
         testButton.isEnabled = !edited.actions.isEmpty
         switch missing {
+        case _ where hasDoubts: missingLabel.stringValue = String(localized: "describe.settle", defaultValue: "Answer the orange questions to save", bundle: .macOSBridge)
         case .trigger: missingLabel.stringValue = String(localized: "home_automations.editor.missing_trigger", defaultValue: "Add a trigger to save", bundle: .macOSBridge)
         case .action: missingLabel.stringValue = String(localized: "home_automations.editor.missing_action", defaultValue: "Add an action to save", bundle: .macOSBridge)
         case .device: missingLabel.stringValue = String(localized: "home_automations.editor.missing_device", defaultValue: "Remove the missing device to save", bundle: .macOSBridge)
         case nil: missingLabel.stringValue = ""
         }
+        // Apple Home lists it like any other, and it looks like a leftover
+        let scene = draft.change.actionsName
+        sceneLabel.stringValue = String(localized: "home_automations.editor.makes_scene", defaultValue: "Apple Home will also list a scene called “\(scene)”. It belongs to this automation.", bundle: .macOSBridge)
+        sceneLabel.isHidden = !draft.makesScene || missing != nil
         refreshNow()
     }
 
@@ -278,7 +321,8 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
 
     private func reading(_ characteristic: String) -> String? {
         values[characteristic].map {
-            String(localized: "home_automations.editor.now", defaultValue: "Now \(HomeAutomationWords.inSentence(words.value($0, of: characteristic)))", bundle: .macOSBridge)
+            // A state can be a noun, such as "Motion", which German keeps capitalised
+            String(localized: "home_automations.editor.now", defaultValue: "Now \(HomeAutomationWords.nameInSentence(words.value($0, of: characteristic)))", bundle: .macOSBridge)
         }
     }
 
@@ -293,6 +337,109 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
                 : String(localized: "home_automations.editor.not_now", defaultValue: "Not true now", bundle: .macOSBridge)
         }
         return Status(text: isTrue ? "✓ \(text)" : text, color: isTrue ? .systemGreen : .secondaryLabelColor)
+    }
+
+    // MARK: - In words
+
+    private static let describeHint = String(localized: "describe.hint", defaultValue: "Read on this Mac with Apple Intelligence. Nothing leaves it.", bundle: .macOSBridge)
+
+    private func setupDescription() {
+        guard let describeField else { return }
+        let undo = TextButton(String(localized: "describe.undo", defaultValue: "Undo", bundle: .macOSBridge)) { [weak self] _ in self?.undoDescription() }
+        undo.setContentHuggingPriority(.required, for: .horizontal)
+        let row = NSStackView(views: [sentenceView, undo])
+        row.alignment = .top
+        row.spacing = 10
+        sentenceRow = row
+
+        addFullWidth(DescribeCard([row, describeField]))
+    }
+
+    private func showDescription() {
+        guard let session, let describeField else { return }
+        describeField.placeholder = draft.isEmpty && session.doubts.isEmpty
+            ? String(localized: "describe.placeholder", defaultValue: "Describe an automation…", bundle: .macOSBridge)
+            : String(localized: "describe.placeholder.change", defaultValue: "Say what to change, like “only on weekdays”", bundle: .macOSBridge)
+        sentenceRow?.isHidden = session.sentence.isEmpty
+        sentenceView.show(session.sentence, parts: session.parts, doubts: session.doubts)
+        // The same colours as in the sentence
+        let sections = Set(session.parts.map(\.section))
+        for (header, section) in [(whenHeader, DescribedPart.Section.triggers), (matchHeader, .conditions), (thenHeader, .actions)] {
+            header?.dotColor = sections.contains(section) ? section.color : nil
+        }
+    }
+
+    func describe(_ sentence: String) {
+        guard let session, let describeField else { return }
+        describing?.cancel()
+        describeField.setText(sentence)
+        describeField.state = .reading
+        describing = Task { @MainActor [weak self, draft] in
+            do {
+                let contents = try await session.say(sentence, about: draft)
+                describeField.setText("")
+                self?.change { $0.apply(contents) }
+            } catch is CancellationError {
+                return
+            } catch {
+                describeField.showError(error.localizedDescription)
+            }
+            describeField.state = .idle
+            self?.window?.makeFirstResponder(describeField.field)
+        }
+    }
+
+    /// Back to how it was, with the sentence to say differently.
+    private func undoDescription() {
+        guard let (before, sentence) = session?.undo() else { return }
+        draft = before
+        showRows()
+        describeField?.setText(sentence)
+        window?.makeFirstResponder(describeField?.field)
+    }
+
+    private func doubtRows(_ section: DescribedPart.Section) -> [NSView] {
+        session?.doubts.filter { $0.section == section }.map { doubt in
+            DoubtRow(words.text(doubt), answers: answers(doubt))
+        } ?? []
+    }
+
+    private func answers(_ doubt: DescribedPart) -> [(title: String, handler: () -> Void)] {
+        func take(_ contents: [DescribedPart.Content]) -> () -> Void {
+            { [weak self] in
+                self?.session?.settle(doubt, isLeftOut: contents.isEmpty && !doubt.isNote)
+                self?.change { $0.apply(contents) }
+            }
+        }
+        if doubt.isNote {
+            return [(String(localized: "common.ok", defaultValue: "OK", bundle: .macOSBridge), take([]))]
+        }
+        var answers = doubt.choices.map { (title: $0.label, handler: take($0.contents)) }
+        if doubt.doubt == .ambiguous, doubt.choices.count > 1 {
+            answers.append((String(localized: "describe.answer.all", defaultValue: "All of them", bundle: .macOSBridge), take(doubt.choices.flatMap(\.contents))))
+        }
+        if let content = doubt.content { answers.append((words.text([content]), take([content]))) }
+        switch doubt.doubt {
+        case .guess?, .missing?, .notUnderstood?, .timeMissing?: answers.append((String(localized: "describe.answer.choose", defaultValue: "Choose…", bundle: .macOSBridge), { [weak self] in self?.choose(for: doubt) }))
+        default: break
+        }
+        answers.append((String(localized: "describe.answer.leave_out", defaultValue: "Leave out", bundle: .macOSBridge), take([])))
+        return answers
+    }
+
+    private func choose(for doubt: DescribedPart) {
+        let (use, card): (DeviceFeature.Uses, SettingsCardView) = {
+            switch doubt.section {
+            case .triggers: return (.trigger, triggersCard)
+            case .conditions: return (.condition, conditionsCard)
+            case .actions: return (.action, actionsCard)
+            }
+        }()
+        let row = card.rows.first { ($0 as? DoubtRow)?.messageLabel.stringValue == words.text(doubt) } ?? card
+        pick(use, from: row) { [weak self] choice in
+            self?.session?.settle(doubt)
+            self?.add(choice, as: use)
+        }
     }
 
     // MARK: - Choosing
@@ -312,7 +459,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
         case .sun: return .sun(.sunset, offset: 0)
         case .people: return .people(.firstArrives)
         case .device(let id): return device(id).flatMap(words.firstTrigger)
-        case .scene: return nil
+        case .scene, .devices: return nil
         }
     }
 
@@ -321,7 +468,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
         case .time: return .time(after: .sun(.sunset, offset: 0), before: .sun(.sunrise, offset: 0))
         case .people: return .people(.someoneHome)
         case .device(let id): return device(id).flatMap(words.firstCondition)
-        case .sun, .scene: return nil
+        case .sun, .scene, .devices: return nil
         }
     }
 
@@ -332,6 +479,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
             case (.condition, _): condition(for: choice).map { draft.addCondition($0) }
             case (_, .scene(let id)): draft.addScene(id)
             case (_, .device(let id)): device(id).map { draft.addDevice($0) }
+            case (_, .devices(let ids)): ids.compactMap(device).forEach { draft.addDevice($0) }
             default: break
             }
         }
@@ -544,7 +692,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
 
     /// The device's name, which opens the list to choose another one.
     private func deviceWords(_ characteristic: String, use: DeviceFeature.Uses, onPick: @escaping (String) -> Void) -> [NSView] {
-        let name = words.find(characteristic)?.device.name ?? HomeAutomationWords.missingDevice
+        let name = (words.find(characteristic)?.device).map(words.name) ?? HomeAutomationWords.missingDevice
         return [WordButton(name) { [weak self] view in
             self?.pick(use, devicesOnly: true, from: view) { if case .device(let id) = $0 { onPick(id) } }
         }]
@@ -565,7 +713,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
             words.triggerOptions(device),
             selected: (characteristic, words.kind(of: change, characteristic: characteristic)),
             current: words.text(change, of: characteristic)
-        ) { [words] in set(words.trigger($0, numbers: [edges().0, edges().1].compactMap { $0 })) }, label: device.name)
+        ) { [words] in set(words.trigger($0, numbers: [edges().0, edges().1].compactMap { $0 })) }, label: words.name(of: device))
 
         guard case .within(let min, let max) = change else { return [menu] }
         let keep: (Double?, Double?) -> Void = { [weak self] min, max in
@@ -630,7 +778,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
                 ) { [weak self, words] option in
                     guard case .device(_, _, let number)? = self?.draft.condition(at: place) else { return }
                     set(words.condition(option, number: number))
-                }, label: device.name))
+                }, label: words.name(of: device)))
                 if case .compare = kind {
                     parts.append(number(value, of: characteristic) { keep(.device(characteristic: characteristic, comparison, $0)) })
                 }
@@ -722,7 +870,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
             guard let device = device(id) else {
                 return EditorRow([secondary(HomeAutomationWords.missingDevice)], removeLabel: HomeAutomationWords.missingDevice, onRemove: remove)
             }
-            let name = WordButton(device.name) { [weak self] view in
+            let name = WordButton(words.name(of: device)) { [weak self] view in
                 self?.pick(.action, devicesOnly: true, from: view) { choice in
                     guard case .device(let newId) = choice, newId != id, let new = self?.device(newId) else { return }
                     self?.change { draft in
@@ -738,7 +886,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
                     Status(text: String(localized: "home_automations.editor.sensitive", defaultValue: "Happens without asking you", bundle: .macOSBridge), color: .systemOrange)
                 } : nil,
                 accessories: [settingsMenu(device, settings)].compactMap { $0 },
-                removeLabel: device.name,
+                removeLabel: words.name(of: device),
                 onRemove: remove
             )
         }
@@ -746,7 +894,7 @@ final class HomeAutomationEditorPanel: SettingsPane, NSTextFieldDelegate {
 
     private func settingWords(_ setting: HomeAutomationDraft.Setting, among settings: [HomeAutomationDraft.Setting]) -> [NSView] {
         guard let found = words.find(setting.characteristic), let feature = words.feature(setting.characteristic) else { return [] }
-        let name = feature.name.map { [SentenceView.text(HomeAutomationWords.inSentence($0))] } ?? []
+        let name = feature.name.map { [SentenceView.text(HomeAutomationWords.nameInSentence($0))] } ?? []
         let id = setting.characteristic
         switch feature.kind {
         case .states(let states):
@@ -848,10 +996,33 @@ private final class EditorDocumentView: NSView {
     override var isFlipped: Bool { true }
 }
 
+private final class DotView: NSView {
+
+    var color: NSColor? {
+        didSet { needsDisplay = true }
+    }
+
+    override var intrinsicContentSize: NSSize { NSSize(width: 9, height: 9) }
+
+    override func draw(_ dirtyRect: NSRect) {
+        color?.setFill()
+        NSBezierPath(ovalIn: bounds).fill()
+    }
+}
+
 /// Section title with something after it: "When any of these happens".
 private final class EditorHeader: NSView {
 
     private let row: NSStackView
+    private let dot = DotView()
+
+    /// The colour that the words of this section have in the sentence.
+    var dotColor: NSColor? {
+        didSet {
+            dot.color = dotColor
+            dot.isHidden = dotColor == nil
+        }
+    }
 
     var detail: NSView? {
         didSet {
@@ -863,8 +1034,9 @@ private final class EditorHeader: NSView {
     init(_ title: String, detail: NSView? = nil) {
         let label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: 13, weight: .bold)
-        row = NSStackView(views: [label])
+        row = NSStackView(views: [dot, label])
         super.init(frame: .zero)
+        dot.isHidden = true
         row.spacing = 5
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)

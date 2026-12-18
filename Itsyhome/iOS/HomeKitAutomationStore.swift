@@ -37,7 +37,7 @@ final class HomeKitAutomationStore: HomeAutomationStore {
         self.trigger = trigger
         let event = (trigger ?? original) as? HMEventTrigger
         keptEvents = event?.events ?? []
-        keptPredicate = event?.predicate
+        keptPredicate = event?.predicate.map(HomeKitAutomationReader.predicateReader.regrouped)
         keptEnds = event?.endEvents.filter { !($0 is HMDurationEvent) } ?? []
     }
 
@@ -83,7 +83,7 @@ final class HomeKitAutomationStore: HomeAutomationStore {
 
     func remove() async throws {
         guard let trigger else { return } // it was never added
-        let holders = trigger.actionSets.filter(home.isRegistered)
+        let holders = trigger.actionSets.filter { home.isRegistered($0) && !home.isShared($0, besides: trigger) }
         try await home.removeTrigger(trigger)
         self.trigger = nil
         for holder in holders {
@@ -273,6 +273,9 @@ final class HomeKitAutomationStore: HomeAutomationStore {
         }
 
         let holders = trigger.actionSets.filter(home.holdsActions)
+        // One that another automation uses stays as it is, and this one gets
+        // its own
+        let shared = holders.filter { home.isShared($0, besides: trigger) }
         let attached = trigger.actionSets.filter { !home.holdsActions($0) }
         for actionSet in attached where !sceneIds.contains(actionSet.uniqueIdentifier.uuidString) {
             try await trigger.removeActionSet(actionSet)
@@ -282,7 +285,10 @@ final class HomeKitAutomationStore: HomeAutomationStore {
             try await trigger.addActionSet(scene)
         }
 
-        try await set(settings, in: holders, of: trigger)
+        try await set(settings, in: holders.filter { !shared.contains($0) }, of: trigger)
+        for actionSet in shared {
+            try await trigger.removeActionSet(actionSet)
+        }
     }
 
     private func set(_ settings: [(HMCharacteristic, NSNumber)], in holders: [HMActionSet], of trigger: HMTrigger) async throws {

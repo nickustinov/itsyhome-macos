@@ -54,6 +54,16 @@ final class HomeAutomationWordsTests: XCTestCase {
 
     private let words = TestHome.words
 
+    /// Two rooms have a "Floor Lamp".
+    func testASharedNameComesWithItsRoom() {
+        let words = HomeAutomationWords(data: DescribeHomes.grouped)
+        XCTAssertEqual(
+            words.texts([.set(characteristic: "lfloor.on", value: 1), .set(characteristic: "bfloor.on", value: 1), .set(characteristic: "bfloor.bri", value: 40), .set(characteristic: "hall.on", value: 1)]),
+            ["Floor Lamp (Living room) on", "Floor Lamp (Bedroom) on, 40%", "Hall light on"]
+        )
+        XCTAssertEqual(words.text(.device(characteristic: "bfloor.on", .becomes(0))), "Floor Lamp (Bedroom) turns off")
+    }
+
     func testTriggers() {
         let automation = TestHome.automation(triggers: [
             .device(characteristic: "door.contact", .becomes(1)),
@@ -77,6 +87,7 @@ final class HomeAutomationWordsTests: XCTestCase {
 
     func testSunAndOffsets() {
         XCTAssertEqual(words.text(.sun(.sunset, offset: 0)), "At sunset")
+        XCTAssertEqual(words.text(.sun(.sunrise, offset: 0)), "At sunrise")
         XCTAssertTrue(words.text(.sun(.sunset, offset: -30)).hasSuffix("before sunset"))
         XCTAssertTrue(words.text(.sun(.sunrise, offset: 90)).hasSuffix("after sunrise"))
     }
@@ -112,10 +123,43 @@ final class HomeAutomationWordsTests: XCTestCase {
         XCTAssertEqual(words.actions(automation), "An action from another app")
     }
 
+    /// "0" alone says nothing. The editor still shows it, with its name.
+    func testSettingsWithoutWordsAreLeftOut() {
+        var data = TestHome.data
+        data.devices.append(.init(id: "ac", name: "Kitchen AC", room: "Kitchen", type: ServiceTypes.heaterCooler, characteristics: [
+            TestHome.characteristic("ac.swing", CharacteristicTypes.swingMode, writable: true), TestHome.characteristic("ac.on", CharacteristicTypes.active, writable: true),
+            TestHome.characteristic("ac.mode", CharacteristicTypes.targetHeaterCoolerState, writable: true)
+        ]))
+        let words = HomeAutomationWords(data: data, macName: "Studio")
+        XCTAssertEqual(words.texts([.set(characteristic: "ac.swing", value: 0), .set(characteristic: "ac.on", value: 1), .set(characteristic: "ac.mode", value: 9)]), ["Kitchen AC on"])
+        XCTAssertEqual(words.texts([.set(characteristic: "ac.swing", value: 0)]), ["Kitchen AC"])
+        XCTAssertEqual(words.texts([.set(characteristic: "gone", value: 1)]), [HomeAutomationWords.missingDevice])
+    }
+
     func testDeviceNamesKeepTheirCapitals() {
         XCTAssertEqual(HomeAutomationWords.inSentence("Opens"), "opens")
         XCTAssertEqual(HomeAutomationWords.inSentence("CO₂"), "CO₂")
         XCTAssertEqual(HomeAutomationWords.inSentence("I arrive"), "I arrive")
+    }
+
+    /// "Only if a condition from another app", "à noite" – but "I" stays.
+    func testAOneLetterFirstWordIsLowercasedToo() {
+        XCTAssertEqual(HomeAutomationWords.inSentence("A condition from another app"), "a condition from another app")
+        XCTAssertEqual(HomeAutomationWords.inSentence("À noite"), "à noite")
+        XCTAssertEqual(HomeAutomationWords.inSentence("I arrive"), "I arrive")
+        XCTAssertEqual(HomeAutomationWords.inSentence("A"), "A")
+        // French and Italian join a short word with an apostrophe
+        XCTAssertEqual(HomeAutomationWords.inSentence("S’allume"), "s’allume")
+        XCTAssertEqual(HomeAutomationWords.inSentence("L'allarme"), "l'allarme")
+        XCTAssertEqual(HomeAutomationWords.inSentence("I'm home"), "I'm home")
+    }
+
+    /// German writes every noun with a capital: "Flurthermostat – Luftfeuchtigkeit"
+    func testGermanNamesKeepTheirCapitals() {
+        XCTAssertEqual(HomeAutomationWords.nameInSentence("Humidity", language: "en"), "humidity")
+        XCTAssertEqual(HomeAutomationWords.nameInSentence("Humedad", language: "es"), "humedad")
+        XCTAssertEqual(HomeAutomationWords.nameInSentence("Luftfeuchtigkeit", language: "de"), "Luftfeuchtigkeit")
+        XCTAssertEqual(HomeAutomationWords.nameInSentence("CO₂", language: "en"), "CO₂")
     }
 }
 

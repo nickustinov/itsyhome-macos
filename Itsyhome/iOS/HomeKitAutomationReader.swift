@@ -16,7 +16,7 @@ struct HomeKitAutomationReader {
         HomeAutomationData(
             automations: home.triggers.compactMap(automation),
             devices: home.accessories.flatMap(devices),
-            scenes: home.actionSets.filter(isScene).map { .init(id: $0.uniqueIdentifier.uuidString, name: $0.name) },
+            scenes: home.actionSets.filter(isScene).map { .init(id: $0.uniqueIdentifier.uuidString, name: $0.name, actions: $0.actions.compactMap(write)) },
             canEdit: home.homeAccessControl(for: home.currentUser).isAdministrator,
             hub: hub
         )
@@ -201,7 +201,7 @@ struct HomeKitAutomationReader {
                 id: service.uniqueIdentifier.uuidString,
                 name: service.name.isEmpty ? accessory.name : service.name,
                 room: accessory.room?.name,
-                type: service.serviceType,
+                type: service.shownType,
                 characteristics: characteristics
             )
         }
@@ -225,6 +225,16 @@ struct HomeKitAutomationReader {
             notifies: notifies,
             isWritable: isWritable
         )
+    }
+}
+
+extension HMService {
+
+    /// What it is to people. A switch or an outlet that the Home app was told
+    /// to show as a light or a fan keeps that in associatedServiceType.
+    var shownType: String {
+        guard serviceType == HMServiceTypeSwitch || serviceType == HMServiceTypeOutlet else { return serviceType }
+        return associatedServiceType ?? serviceType
     }
 }
 

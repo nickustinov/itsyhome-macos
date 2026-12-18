@@ -1,0 +1,409 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Itsyhome"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "NSCameraUsageDescription" : {
+      "comment" : "Privacy - Camera usage description, shown by macOS when asking for access.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome prüft, ob eine andere App deine Kamera verwendet, damit dein Smart Home darauf reagieren kann. Dabei wird nie Video aufgenommen oder aufgezeichnet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itsyhome checks whether another app is using your camera so your smart home can react. It never records or captures video."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome comprueba si otra app está usando tu cámara para que tu hogar inteligente pueda reaccionar. Nunca graba ni captura vídeo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome vérifie si une autre app utilise votre caméra pour que votre maison connectée puisse réagir. Aucune vidéo n’est jamais enregistrée ni capturée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome controlla se un’altra app sta usando la fotocamera, così la tua casa intelligente può reagire. Non registra né acquisisce mai video."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "スマートホームが反応できるよう、ほかのアプリがカメラを使用中かどうかを確認します。映像を録画したり取得したりすることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome은 스마트 홈이 반응할 수 있도록 다른 앱이 카메라를 사용 중인지 확인합니다. 영상은 절대 녹화하거나 캡처하지 않습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome sprawdza, czy inna aplikacja używa kamery, aby Twój inteligentny dom mógł zareagować. Nigdy nie nagrywa ani nie przechwytuje obrazu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O Itsyhome verifica se outro app está usando a câmera para que sua casa inteligente possa reagir. Ele nunca grava nem captura vídeo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome проверяет, использует ли камеру другое приложение, чтобы умный дом мог на это реагировать. Видео при этом никогда не записывается и не снимается."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome 会检查是否有其他 App 正在使用您的摄像头，以便您的智能家居做出响应。它绝不会录制或捕获视频。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome 會檢查是否有其他 App 正在使用您的攝影機，讓您的智慧家庭能做出反應。它絕不會錄製或擷取影片。"
+          }
+        }
+      }
+    },
+    "NSHomeKitUsageDescription" : {
+      "comment" : "Privacy - HomeKit usage description, shown by macOS when asking for access.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome benötigt Zugriff auf HomeKit, um deine Smart-Home-Geräte über die Menüleiste zu steuern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itsyhome needs access to HomeKit to control your smart home devices from the menu bar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome necesita acceso a HomeKit para controlar los dispositivos de tu hogar inteligente desde la barra de menús."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome a besoin d’accéder à HomeKit pour contrôler les appareils de votre maison connectée depuis la barre de menus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome necessita dell’accesso a HomeKit per controllare i dispositivi domotici dalla barra dei menu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "メニューバーからスマートホームデバイスを操作するには、HomeKitへのアクセスが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome이 메뉴 막대에서 스마트 홈 기기를 제어하려면 HomeKit 접근 권한이 필요합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome potrzebuje dostępu do HomeKit, aby sterować urządzeniami Twojego inteligentnego domu z paska menu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O Itsyhome precisa de acesso ao HomeKit para controlar os dispositivos da sua casa inteligente pela barra de menus."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Приложению Itsyhome нужен доступ к HomeKit, чтобы управлять устройствами умного дома из строки меню."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome 需要访问 HomeKit，才能从菜单栏控制您的智能家居设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome 需要存取 HomeKit，才能從選單列控制您的智慧家庭裝置。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Privacy - Local network usage description, shown by macOS when asking for access.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome verwendet das lokale Netzwerk, um seine HomeKit-Bridge mit virtuellen Sensoren zu veröffentlichen und Webhook-Anfragen von deinen Geräten zu beantworten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itsyhome uses the local network to publish its HomeKit bridge with virtual sensors and to serve webhook requests from your devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome usa la red local para publicar su puente de HomeKit con sensores virtuales y para responder a las solicitudes de webhook de tus dispositivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome utilise le réseau local pour publier son pont HomeKit avec des capteurs virtuels et pour répondre aux requêtes webhook de vos appareils."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome usa la rete locale per pubblicare il proprio bridge HomeKit con i sensori virtuali e per rispondere alle richieste webhook dei tuoi dispositivi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "仮想センサーを含むHomeKitブリッジを公開し、デバイスからのWebhookリクエストに応答するために、ローカルネットワークを使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome은 로컬 네트워크를 사용하여 가상 센서가 포함된 HomeKit 브리지를 게시하고 사용자 기기의 웹훅 요청을 처리합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome korzysta z sieci lokalnej, aby publikować swój mostek HomeKit z wirtualnymi czujnikami i obsługiwać żądania webhooków z Twoich urządzeń."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O Itsyhome usa a rede local para publicar a ponte HomeKit com os sensores virtuais e para responder a solicitações de webhook dos seus dispositivos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome использует локальную сеть, чтобы публиковать свой мост HomeKit с виртуальными датчиками и отвечать на запросы вебхуков с ваших устройств."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome 使用本地网络来发布带有虚拟传感器的 HomeKit 桥接器，并响应来自您设备的 Webhook 请求。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome 使用本地網路來發布含有虛擬感應器的 HomeKit 橋接器，並回應來自您裝置的 Webhook 請求。"
+          }
+        }
+      }
+    },
+    "NSLocationUsageDescription" : {
+      "comment" : "Privacy - Location usage description, shown by macOS when asking for access.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome verwendet deinen Standort, um dein WLAN zu erkennen und automatisch das Zuhause oder den Server zu wechseln."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itsyhome uses your location to detect your WiFi network and automatically switch between homes or servers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome usa tu ubicación para detectar tu red WiFi y cambiar automáticamente de hogar o servidor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome utilise votre position pour détecter votre réseau WiFi et changer automatiquement de domicile ou de serveur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome usa la tua posizione per rilevare la rete WiFi e cambiare automaticamente casa o server."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "接続中のWiFiネットワークを検出し、ホームやサーバーを自動で切り替えるために、位置情報を使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome은 사용자의 위치를 사용하여 WiFi 네트워크를 감지하고 집 또는 서버를 자동으로 전환합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome używa Twojej lokalizacji, aby rozpoznać sieć WiFi i automatycznie przełączać dom lub serwer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O Itsyhome usa sua localização para detectar a rede WiFi e trocar automaticamente de casa ou servidor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome использует геопозицию, чтобы определять сеть WiFi и автоматически переключаться между домами или серверами."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome 使用您的位置来检测所连接的 WiFi 网络，并自动在家庭或服务器之间切换。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome 使用您的位置來偵測所連接的 WiFi 網路，並自動在家庭或伺服器之間切換。"
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Privacy - Microphone usage description, shown by macOS when asking for access. 'Talk through your camera' is two-way audio with a HomeKit doorbell or camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome benötigt Zugriff auf das Mikrofon, damit du über deine Kamera sprechen und Automationen per Sprache beschreiben kannst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itsyhome needs microphone access to talk through your camera, and to write down automations you describe by voice."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome necesita acceso al micrófono para que puedas hablar a través de tu cámara y para transcribir las automatizaciones que describas con la voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome a besoin d’accéder au micro pour que vous puissiez parler à travers votre caméra, et pour transcrire les automatisations que vous décrivez à voix haute."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome necessita dell’accesso al microfono per permetterti di parlare attraverso la telecamera e per trascrivere le automazioni che descrivi a voce."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "カメラを通して会話したり、声で説明したオートメーションを書き起こしたりするには、マイクへのアクセスが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "카메라를 통해 대화하고 음성으로 설명한 자동화를 받아 적으려면 Itsyhome에 마이크 접근 권한이 필요합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome potrzebuje dostępu do mikrofonu, aby umożliwić mówienie przez kamerę i spisywać automatyzacje, które opisujesz głosem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O Itsyhome precisa de acesso ao microfone para você falar pela câmera e para transcrever as automações que você descreve por voz."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Приложению Itsyhome нужен доступ к микрофону для разговора через камеру и для записи автоматизаций, описанных голосом."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome 需要访问麦克风，以便您通过摄像头对讲，并将您用语音描述的自动化转写为文字。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itsyhome 需要存取麥克風，才能讓您透過攝影機對講，並將您以語音描述的自動化轉寫成文字。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.3"
+}

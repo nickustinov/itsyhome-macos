@@ -7,12 +7,20 @@
 
 import AppKit
 
-final class HomeAutomationsSection: SettingsPane, NSSearchFieldDelegate {
+final class HomeAutomationsSection: SettingsPane, HomeDataPane, NSSearchFieldDelegate {
 
     private let client: HomeAutomationClient
+    private let groups: (MenuData) -> [DeviceGroup]
+    private var menuData: MenuData?
     private(set) var data: HomeAutomationData?
     private(set) var list = HomeAutomationList()
     private var words = HomeAutomationWords(data: .init())
+
+    private let availability: DescribeIt.Availability
+    private(set) var describeField: DescribeField?
+    let examplesStack = NSStackView()
+    /// Slides open while the field is typed in, so the examples aren't always in the way.
+    private(set) lazy var examplesDrawer = DrawerView(examplesStack, gap: 8)
 
     let searchField = NSSearchField()
     let filterPopUp = SettingsPopUpButton()
@@ -26,8 +34,14 @@ final class HomeAutomationsSection: SettingsPane, NSSearchFieldDelegate {
         ProStatusCache.shared.isPro && data?.canEdit == true
     }
 
-    init(client: HomeAutomationClient = .homeKit { SettingsWindowController.shared.homeKitBridge }) {
+    init(
+        client: HomeAutomationClient = .homeKit { SettingsWindowController.shared.homeKitBridge },
+        availability: DescribeIt.Availability = DescribeIt.availability,
+        groups: @escaping (MenuData) -> [DeviceGroup] = PreferencesManager.shared.groupsIncludingHidden
+    ) {
         self.client = client
+        self.availability = availability
+        self.groups = groups
         super.init(frame: .zero)
         setupContent()
         reload()
@@ -45,6 +59,7 @@ final class HomeAutomationsSection: SettingsPane, NSSearchFieldDelegate {
     private func setupContent() {
         addProBannerIfNeeded()
 
+        setupDescription()
         hubRow = noteRow("")
         hubCard = addCard([hubRow])
 
@@ -61,6 +76,60 @@ final class HomeAutomationsSection: SettingsPane, NSSearchFieldDelegate {
 
         listCard = addCard([])
         addFooter(String(localized: "home_automations.run_on_hub", defaultValue: "These run on your home hub, also while this Mac is asleep or off.", bundle: .macOSBridge))
+    }
+
+    /// The field to describe one in, or what it would take, and a heading for
+    /// the list below. Nothing where this Mac can't do it at all.
+    private func setupDescription() {
+        let text: String
+        switch availability {
+        case .unsupported:
+            return
+        case .turnedOff:
+            text = String(localized: "describe.turned_off", defaultValue: "With Apple Intelligence turned on, you can describe an automation in your own words. Turn it on in System Settings → Apple Intelligence & Siri.", bundle: .macOSBridge)
+            addCard([noteRow(text)])
+        case .preparing:
+            text = String(localized: "describe.model_loading", defaultValue: "Soon you can describe an automation in your own words. Apple Intelligence is still being downloaded.", bundle: .macOSBridge)
+            addCard([noteRow(text)])
+        case .ready:
+            let field = DescribeField(
+                placeholder: String(localized: "describe.placeholder", defaultValue: "Describe an automation…", bundle: .macOSBridge),
+                hint: String(localized: "describe.hint", defaultValue: "Read on this Mac with Apple Intelligence. Nothing leaves it.", bundle: .macOSBridge),
+                writer: DescribeIt.speechWriter()
+            )
+            field.onSubmit = { [weak self] sentence in
+                self?.describeField?.setText("")
+                self?.openEditor(nil, sentence: sentence)
+            }
+            field.onFocusChange = { [weak self] in self?.describeFocusChanged($0) }
+            describeField = field
+            examplesStack.orientation = .vertical
+            examplesStack.alignment = .leading
+            examplesStack.spacing = 5
+            addFullWidth(DescribeCard([field, examplesDrawer], spacing: 0))
+        }
+        addHeader(String(localized: "home_automations.yours", defaultValue: "Your automations", bundle: .macOSBridge))
+    }
+
+    /// Stays open while the focus is on an example: with keyboard navigation
+    /// on, Tab or a click moves it there. Where it went is known only after.
+    private func describeFocusChanged(_ isFocused: Bool) {
+        guard !isFocused else { return examplesDrawer.setOpen(true) }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if let focused = window?.firstResponder as? NSView, focused.isDescendant(of: examplesDrawer) { return }
+            examplesDrawer.setOpen(false)
+        }
+    }
+
+    private func showExamples() {
+        guard let describeField else { return }
+        describeField.isEnabled = isActive
+        examplesStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guard let data, isActive else { return }
+        for example in DescribeIt.examples(data, words) {
+            examplesStack.addArrangedSubview(ExampleButton(example) { [weak self] in self?.openEditor(nil, sentence: example) })
+        }
     }
 
     private func addFooter(_ text: String) {
@@ -94,8 +163,15 @@ final class HomeAutomationsSection: SettingsPane, NSSearchFieldDelegate {
         DispatchQueue.main.async { [weak self] in self?.reload() }
     }
 
+    /// For the groups, which HomeKit's automations don't know.
+    func configure(with data: MenuData) {
+        menuData = data
+        reload()
+    }
+
     func reload() {
-        let loaded = client.load()
+        var loaded = client.load()
+        if let menuData { loaded?.groups = groups(menuData).map { .init($0, rooms: menuData.rooms) } }
         guard loaded != data || listCard.rows.isEmpty else { return }
         data = loaded
         words = HomeAutomationWords(data: loaded ?? .init())
@@ -103,6 +179,7 @@ final class HomeAutomationsSection: SettingsPane, NSSearchFieldDelegate {
         list.query = self.list.query
         list.filter = self.list.filter
         self.list = list
+        showExamples()
         showHub()
         showList()
     }
@@ -202,14 +279,20 @@ final class HomeAutomationsSection: SettingsPane, NSSearchFieldDelegate {
         openEditor(nil)
     }
 
-    private func openEditor(_ automation: HomeAutomation?, isCopy: Bool = false) {
+    /// - Parameter sentence: describes a new one.
+    private func openEditor(_ automation: HomeAutomation?, isCopy: Bool = false, sentence: String? = nil) {
         guard let data, let window else { return }
+        var session: DescribeSession?
+        if case .ready(let model) = availability { session = DescribeSession(model: model) }
         let editor = HomeAutomationEditorPanel(
             draft: HomeAutomationDraft(automation, isCopy: isCopy, data: data, words: words),
-            client: client
+            client: client,
+            session: session,
+            writer: DescribeIt.speechWriter()
         )
         editor.onSave = { [weak self] in self?.finish(nil) }
         window.beginSheet(editor.makeSheet())
+        sentence.map(editor.describe)
     }
 
     // MARK: - Search and filter
@@ -323,11 +406,14 @@ enum HomeAutomationTest {
 
 extension HomeAutomationWords {
 
-    /// Unlocking, opening a garage or gate, and switching off an alarm.
+    /// Unlocking, opening a garage or gate, and switching off an alarm. Also a
+    /// scene that does.
     func isSensitive(_ action: HomeAutomation.Action) -> Bool {
-        guard case .set(let id, let value) = action, let type = find(id)?.characteristic.type else { return false }
-        switch type {
+        if case .scene(let id) = action { return scene(id)?.actions.contains(where: isSensitive) ?? false }
+        guard case .set(let id, let value) = action, let found = find(id) else { return false }
+        switch found.characteristic.type {
         case CharacteristicTypes.lockTargetState, CharacteristicTypes.targetDoorState: return value == 0
+        case CharacteristicTypes.targetPosition: return found.device.type == ServiceTypes.door && value > 0
         case CharacteristicTypes.securitySystemTargetState: return value == 3
         default: return false
         }

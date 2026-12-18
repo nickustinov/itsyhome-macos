@@ -120,8 +120,10 @@ struct DeviceFeature {
             return .init(name: nil, kind: .states(Words.smoke), uses: .sensing)
         case CharacteristicTypes.leakDetected:
             return .init(name: nil, kind: .states(Words.leak), uses: .sensing)
-        case CharacteristicTypes.carbonMonoxideDetected, CharacteristicTypes.carbonDioxideDetected:
-            return .init(name: nil, kind: .states(Words.gas), uses: .sensing)
+        case CharacteristicTypes.carbonMonoxideDetected:
+            return .init(name: nil, kind: .states(Words.gas(clear: String(localized: "sensor.state.carbon_monoxide.off", defaultValue: "Clear", bundle: .macOSBridge))), uses: .sensing)
+        case CharacteristicTypes.carbonDioxideDetected:
+            return .init(name: nil, kind: .states(Words.gas(clear: String(localized: "sensor.state.carbon_dioxide.off", defaultValue: "Clear", bundle: .macOSBridge))), uses: .sensing)
         case AutomationCharacteristicTypes.buttonPress:
             return .init(name: nil, kind: .states(Words.presses), uses: .trigger)
         case CharacteristicTypes.airQuality:
@@ -287,20 +289,23 @@ private enum Words {
     ]
 
     /// Carbon monoxide and dioxide; the sensor's name tells which.
-    static let gas = [
-        State(
-            value: 1,
-            change: String(localized: "home_automations.change.level_gets_high", defaultValue: "Level gets too high", bundle: .macOSBridge),
-            condition: String(localized: "home_automations.state.level_high", defaultValue: "Level is too high", bundle: .macOSBridge),
-            word: String(localized: "home_automations.state.level_high", defaultValue: "Level is too high", bundle: .macOSBridge)
-        ),
-        State(
-            value: 0,
-            change: String(localized: "home_automations.change.level_gets_normal", defaultValue: "Level gets back to normal", bundle: .macOSBridge),
-            condition: String(localized: "home_automations.state.level_normal", defaultValue: "Level is normal", bundle: .macOSBridge),
-            word: String(localized: "sensor.state.carbon_dioxide.off", defaultValue: "Clear", bundle: .macOSBridge)
-        )
-    ]
+    /// - Parameter clear: the menu's word for each gas, which some languages name ("Brak CO₂").
+    static func gas(clear: String) -> [State] {
+        [
+            State(
+                value: 1,
+                change: String(localized: "home_automations.change.level_gets_high", defaultValue: "Level gets too high", bundle: .macOSBridge),
+                condition: String(localized: "home_automations.state.level_high", defaultValue: "Level is too high", bundle: .macOSBridge),
+                word: String(localized: "home_automations.state.level_high", defaultValue: "Level is too high", bundle: .macOSBridge)
+            ),
+            State(
+                value: 0,
+                change: String(localized: "home_automations.change.level_gets_normal", defaultValue: "Level gets back to normal", bundle: .macOSBridge),
+                condition: String(localized: "home_automations.state.level_normal", defaultValue: "Level is normal", bundle: .macOSBridge),
+                word: clear
+            )
+        ]
+    }
 
     static let presses = [
         press(0, String(localized: "home_automations.change.single_press", defaultValue: "Single press", bundle: .macOSBridge)),

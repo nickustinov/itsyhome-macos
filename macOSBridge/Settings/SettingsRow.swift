@@ -40,7 +40,10 @@ final class SettingsRow: HoverRowView {
     ///   - badge: shown after the title ("PRO").
     ///   - footer: shown under the text, such as a link.
     ///   - control: a value, a control, or a stack of them.
-    init(icon: NSView? = nil, title: String, badge: NSView? = nil, subtitle: String? = nil, footer: NSView? = nil, control: NSView? = nil) {
+    ///   - controlOnTop: a tall control, such as pictures to pick from, starts
+    ///     level with the title instead of centring on it, as Appearance does
+    ///     in System Settings.
+    init(icon: NSView? = nil, title: String, badge: NSView? = nil, subtitle: String? = nil, footer: NSView? = nil, control: NSView? = nil, controlOnTop: Bool = false) {
         titleLabel = Self.wrappingLabel(title, size: 13, color: .labelColor)
         self.control = control
         super.init(frame: .zero)
@@ -123,7 +126,9 @@ final class SettingsRow: HoverRowView {
                 control.trailingAnchor.constraint(equalTo: trailing.trailingAnchor),
                 control.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: margin),
                 control.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -margin),
-                control.centerYAnchor.constraint(equalTo: titleLabel.topAnchor, constant: 8)
+                controlOnTop
+                    ? control.topAnchor.constraint(equalTo: titleLabel.topAnchor, constant: -2)
+                    : control.centerYAnchor.constraint(equalTo: titleLabel.topAnchor, constant: 8)
             ])
         } else {
             trailing.widthAnchor.constraint(equalToConstant: 0).isActive = true

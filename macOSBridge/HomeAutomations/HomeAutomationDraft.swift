@@ -76,12 +76,27 @@ struct HomeAutomationDraft {
         return change
     }
 
+    /// Whether saving it makes a scene. HomeKit lets apps set devices only
+    /// through one, and an automation keeps the one it has.
+    var makesScene: Bool {
+        func setsDevices(_ automation: HomeAutomation) -> Bool {
+            automation.keptActionCount > 0 || automation.actions.contains { $0.characteristic != nil }
+        }
+        guard setsDevices(automation) else { return false }
+        guard let original, setsDevices(original) else { return true }
+        return HomeAutomationSaver.needsReplacing(original, with: edited)
+    }
+
     var condition: Condition? {
         switch conditions.count {
         case 0: return nil
         case 1: return conditions[0]
         default: return match == .all ? .all(conditions) : .any(conditions)
         }
+    }
+
+    var isEmpty: Bool {
+        automation.triggers.isEmpty && automation.actions.isEmpty && automation.keptActionCount == 0 && conditions.isEmpty
     }
 
     var hasChanges: Bool {

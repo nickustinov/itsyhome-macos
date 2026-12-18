@@ -94,6 +94,65 @@ final class SettingsRowTests: XCTestCase {
 
         XCTAssertLessThanOrEqual(subtitle.convert(subtitle.bounds, to: host).maxX, control.convert(control.bounds, to: host).minX)
     }
+
+    /// Pictures to pick from start level with the title, as Appearance does
+    /// in System Settings, and the title stays at the top.
+    func testATallControlStartsLevelWithTheTitle() {
+        let control = PlatformChoiceView(platform: .homeKit, title: "HomeKit", style: .settings)
+        let row = SettingsRow(title: "Smart home platform", control: control, controlOnTop: true)
+        let host = laidOut(row)
+        func top(_ view: NSView) -> CGFloat { host.bounds.height - view.convert(view.bounds, to: host).maxY }
+
+        XCTAssertEqual(top(row.titleLabel), SettingsStyle.cardPadding, accuracy: 0.5)
+        XCTAssertEqual(top(control), SettingsStyle.cardPadding - 2, accuracy: 0.5)
+        XCTAssertEqual(row.frame.height, control.frame.height + 2 * 8, accuracy: 0.5)
+    }
+}
+
+final class PlatformChoiceViewTests: XCTestCase {
+
+    private func choice() -> PlatformChoiceView {
+        PlatformChoiceView(platform: .homeAssistant, title: "Home Assistant", subtitle: "Open-source home automation", style: .onboarding)
+    }
+
+    func testVoiceOverReadsItAsARadioButton() {
+        let view = choice()
+        XCTAssertEqual(view.accessibilityRole(), .radioButton)
+        XCTAssertEqual(view.accessibilityLabel(), "Home Assistant")
+        XCTAssertEqual(view.accessibilityValue() as? Bool, false)
+
+        view.isSelected = true
+        XCTAssertEqual(view.accessibilityValue() as? Bool, true)
+    }
+
+    func testVoiceOverPicksIt() {
+        let view = choice()
+        var picked = 0
+        view.onSelect = { picked += 1 }
+
+        XCTAssertTrue(view.accessibilityPerformPress())
+        XCTAssertEqual(picked, 1)
+    }
+
+    func testTheSpaceBarPicksIt() {
+        let view = choice()
+        var picked = 0
+        view.onSelect = { picked += 1 }
+        let space = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49)!
+
+        view.keyDown(with: space)
+        XCTAssertEqual(picked, 1)
+    }
+
+    /// The ring around the picture fits inside the view, so nothing clips it.
+    func testThereIsRoomForTheRing() {
+        let view = choice()
+        view.layoutSubtreeIfNeeded()
+        let size = view.fittingSize
+
+        XCTAssertGreaterThanOrEqual(size.width, PlatformChoiceView.Style.onboarding.picture.width + 10)
+        XCTAssertGreaterThan(size.height, PlatformChoiceView.Style.onboarding.picture.height + 10)
+    }
 }
 
 /// Clicking a row's text opens what it's about.
