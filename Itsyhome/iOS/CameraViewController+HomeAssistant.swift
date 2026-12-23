@@ -176,13 +176,13 @@ extension CameraViewController {
         // Show HA stream overlays
         updateHAStreamOverlays(cameraId: cameraId)
 
-        Task { @MainActor in
+        haStreamTask = Task { @MainActor in
             if Self.preferHLSOverWebRTC {
                 let hlsSuccess = await tryHLSStream(entityId: entityId)
-                if !hlsSuccess {
+                if !hlsSuccess, !Task.isCancelled {
                     logger.info("HLS failed, trying WebRTC for \(entityId)")
                     let webrtcSuccess = await tryWebRTCStream(entityId: entityId)
-                    if !webrtcSuccess {
+                    if !webrtcSuccess, !Task.isCancelled {
                         if !self.trySnapshotStream(entityId: entityId) {
                             self.streamSpinner.stopAnimating()
                             self.backToGrid()
@@ -191,10 +191,10 @@ extension CameraViewController {
                 }
             } else {
                 let webrtcSuccess = await tryWebRTCStream(entityId: entityId)
-                if !webrtcSuccess {
+                if !webrtcSuccess, !Task.isCancelled {
                     logger.info("WebRTC failed, trying HLS for \(entityId)")
                     let hlsSuccess = await tryHLSStream(entityId: entityId)
-                    if !hlsSuccess {
+                    if !hlsSuccess, !Task.isCancelled {
                         if !self.trySnapshotStream(entityId: entityId) {
                             self.streamSpinner.stopAnimating()
                             self.backToGrid()
@@ -217,13 +217,15 @@ extension CameraViewController {
                 logger.info("WebRTC client config unavailable, proceeding without data channel")
                 dataChannelLabel = nil
             }
+            try Task.checkCancellation()
 
             let client = WebRTCStreamClient()
             self.webrtcClient = client
 
-            client.onDisconnect = { [weak self] in
+            client.onDisconnect = { [weak self, weak client] in
                 DispatchQueue.main.async {
-                    guard let self = self else { return }
+                    // A client that was replaced has nothing left to fall back from
+                    guard let self = self, let client, self.webrtcClient === client else { return }
                     if self.hlsPlayer != nil { return }
                     // Try snapshot polling fallback before giving up
                     if let entityId = self.activeHAEntityId {
@@ -241,6 +243,7 @@ extension CameraViewController {
             }
 
             try await client.connect(entityId: entityId, signaling: signaling, dataChannelLabel: dataChannelLabel)
+            try Task.checkCancellation()
 
             self.streamSpinner.stopAnimating()
 
@@ -264,6 +267,9 @@ extension CameraViewController {
             return true
 
         } catch {
+            // Whoever cancelled has cleaned up, and the stream properties may
+            // already belong to the next camera
+            guard !Task.isCancelled else { return false }
             logger.warning("WebRTC failed: \(error.localizedDescription)")
             webrtcClient?.disconnect()
             webrtcClient = nil
@@ -285,6 +291,7 @@ extension CameraViewController {
 
             logger.info("[HLS \(elapsed())] Requesting stream URL...")
             let hlsURL = try await signaling.getHLSStreamURL(entityId: entityId)
+            try Task.checkCancellation()
 
             var fullURL = hlsURL
             if hlsURL.host == nil, let serverURL = HAAuthManager.shared.serverURL {
@@ -300,10 +307,11 @@ extension CameraViewController {
                 self?.streamSpinner.stopAnimating()
             }
 
-            player.onError = { [weak self] error in
+            player.onError = { [weak self, weak player] error in
                 logger.error("[HLS \(elapsed())] Error: \(error.localizedDescription)")
                 DispatchQueue.main.async {
-                    self?.backToGrid()
+                    guard let self, let player, self.hlsPlayer === player else { return }
+                    self.backToGrid()
                 }
             }
 
@@ -336,6 +344,7 @@ extension CameraViewController {
             return true
 
         } catch {
+            guard !Task.isCancelled else { return false }
             logger.warning("[HLS \(elapsed())] Failed: \(error.localizedDescription)")
             hlsPlayer?.stop()
             hlsPlayer = nil
@@ -346,6 +355,9 @@ extension CameraViewController {
     }
 
     private func cleanupExistingHAStream() {
+        haStreamTask?.cancel()
+        haStreamTask = nil
+
         if let videoView = webrtcClient?.videoView {
             videoView.removeFromSuperview()
         }
@@ -476,6 +488,8 @@ extension CameraViewController {
             }
 
             DispatchQueue.main.async {
+                // The camera may have been left while this was loading
+                guard self.activeHAEntityId == entityId else { return }
                 self.snapshotStreamImageView?.image = image
                 self.streamSpinner.stopAnimating()
 
@@ -490,6 +504,10 @@ extension CameraViewController {
     private func createHASignaling() async throws -> HACameraSignaling {
         let signaling = HACameraSignaling()
         try await signaling.connect()
+        if Task.isCancelled {
+            signaling.disconnect()
+            throw CancellationError()
+        }
         self.haSignaling = signaling
         return signaling
     }

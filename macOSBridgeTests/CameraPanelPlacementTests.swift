@@ -72,4 +72,18 @@ final class CameraPanelPlacementTests: XCTestCase {
         let grid = CameraPanelPlacement.gridFrame(following: camera, gridSize: CGSize(width: 900, height: 600))
         XCTAssertEqual(grid, CGRect(x: 2100, y: 348, width: 900, height: 600))
     }
+
+    // MARK: - Arrow keys
+
+    func testTheNextCameraKeepsTheOpenOnesCornerAndWidth() {
+        let open = CGRect(x: 100, y: 400, width: 800, height: 450)
+        let frame = CameraPanelPlacement.steppedStreamFrame(from: open, aspectRatio: 2, widths: 400...1200, screens: [laptop])
+        XCTAssertEqual(frame, CGRect(x: 100, y: 450, width: 800, height: 400))
+    }
+
+    func testAPortraitCameraFitsTheScreen() {
+        let open = CGRect(x: 100, y: 400, width: 800, height: 450)
+        let frame = CameraPanelPlacement.steppedStreamFrame(from: open, aspectRatio: 0.5, widths: 400...1200, screens: [laptop])
+        XCTAssertEqual(frame, CGRect(x: 100, y: 0, width: 472, height: 944))
+    }
 }

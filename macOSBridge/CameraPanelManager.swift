@@ -82,6 +82,14 @@ final class CameraPanelManager {
     private var liveResizeObserver: NSObjectProtocol?
     private var autoCloseTimer: DispatchWorkItem?
     private var autoCloseClickMonitor: Any?
+    private var arrowKeyMonitor: Any?
+    /// Where the open camera was when the arrow keys were first used, or
+    /// where the user has put the window since. Every camera they lead to
+    /// opens here instead of at its own place, until the grid is back.
+    private var stepAnchor: NSRect?
+    /// The window is being moved by a step, not by the user, so the camera's
+    /// own place stays as it was.
+    private var isPlacingStep = false
 
     weak var delegate: CameraPanelManagerDelegate?
 
@@ -189,6 +197,7 @@ final class CameraPanelManager {
     func dismissCameraPanel() {
         cancelAutoCloseTimer()
         activeCameraId = nil
+        stepAnchor = nil
         isStreamPinned = false
         isPoppedOut = false
         isAutoOpenMode = false
@@ -259,6 +268,7 @@ final class CameraPanelManager {
             activeCameraId = cameraId
         }
         isAutoOpenMode = true
+        stepAnchor = nil
 
         if let existing = cameraPanelWindow, existing.isVisible {
             // Panel already visible — just pin it and reposition
@@ -332,19 +342,20 @@ final class CameraPanelManager {
             lastGridSize = cameraPanelSize
         }
         guard let window = cameraPanelWindow else { return }
+        let minWidth: CGFloat = 400
+        let maxWidth: CGFloat = 1200
 
         if isStreamMode {
             window.styleMask.insert(.resizable)
             window.isMovable = true
             window.isMovableByWindowBackground = true
             // Use the camera's detected aspect ratio for window constraints
-            let minWidth: CGFloat = 400
-            let maxWidth: CGFloat = 1200
             window.minSize = NSSize(width: minWidth, height: minWidth / aspectRatio)
             window.maxSize = NSSize(width: maxWidth, height: maxWidth / aspectRatio)
             window.aspectRatio = NSSize(width: aspectRatio, height: 1)
         } else {
             activeCameraId = nil
+            stepAnchor = nil
             isAutoOpenMode = false
             isStreamPinned = false
             // Freely resizable by its corners – the grid content reflows to
@@ -377,7 +388,14 @@ final class CameraPanelManager {
         }
 
         guard window.isVisible else { return }
-        if isPoppedOut {
+        if isStreamMode, let anchor = stepAnchor {
+            isPlacingStep = true
+            window.setFrame(CameraPanelPlacement.steppedStreamFrame(
+                from: anchor, aspectRatio: aspectRatio, widths: minWidth...maxWidth,
+                screens: NSScreen.screens.map(\.visibleFrame)
+            ), display: true, animate: animated)
+            isPlacingStep = false
+        } else if isPoppedOut {
             let grid = poppedOutGridFrame(for: window)
             let frame = isStreamMode
                 ? CameraPanelPlacement.streamFrame(size: NSSize(width: width, height: height), anchoredTo: grid,
@@ -389,6 +407,19 @@ final class CameraPanelManager {
         } else {
             positionCameraPanelWithSize(window, width: width, height: height, animate: animated)
         }
+    }
+
+    private func stepCamera(_ step: CameraStep) {
+        guard let window = cameraPanelWindow else { return }
+        cancelAutoCloseTimer()
+        if stepAnchor == nil {
+            stepAnchor = window.frame
+        }
+        NotificationCenter.default.post(
+            name: .cameraPanelStep,
+            object: nil,
+            userInfo: [CameraStep.userInfoKey: step.rawValue]
+        )
     }
 
     // MARK: - Status Item Action
@@ -530,8 +561,12 @@ final class CameraPanelManager {
             object: cameraWindow,
             queue: .main
         ) { [weak self] _ in
-            self?.cancelAutoCloseTimer()
-            self?.rememberWindowPlace()
+            guard let self = self, !self.isPlacingStep else { return }
+            self.cancelAutoCloseTimer()
+            self.rememberWindowPlace()
+            if self.stepAnchor != nil {
+                self.stepAnchor = cameraWindow.frame
+            }
         }
         resizeObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didEndLiveResizeNotification,
@@ -542,6 +577,9 @@ final class CameraPanelManager {
             self.cancelAutoCloseTimer()
             if self.isStreamModeActive {
                 self.rememberWindowPlace()
+                if self.stepAnchor != nil {
+                    self.stepAnchor = cameraWindow.frame
+                }
             } else if let window = self.cameraPanelWindow {
                 // A corner drag in grid mode becomes the new grid size – the
                 // pinned grid's own, or the dropdown's
@@ -584,6 +622,19 @@ final class CameraPanelManager {
                 self.cancelAutoCloseTimer()
             }
             return event
+        }
+
+        // Left and right arrow go through the cameras while one is open. Not
+        // one of the dismiss monitors: it works in a pinned window too.
+        arrowKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self = self, event.window == cameraWindow, self.isStreamModeActive,
+                  event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]),
+                  let step = CameraStep(keyCode: event.keyCode) else { return event }
+            // One camera per press: each one may have to start a stream
+            if !event.isARepeat {
+                self.stepCamera(step)
+            }
+            return nil
         }
 
         // Window stays hidden — will be shown by showCameraPanel() on user click
