@@ -129,6 +129,36 @@ extension CameraViewController {
         }
     }
 
+    // MARK: - Arrow keys
+
+    /// Left or right arrow while a camera is open: opens the previous or next
+    /// one in the grid's order, skipping cameras that can't stream.
+    @objc func handleStep(_ notification: Notification) {
+        guard panelVisible,
+              let rawValue = notification.userInfo?[CameraStep.userInfoKey] as? Int,
+              let step = CameraStep(rawValue: rawValue) else { return }
+
+        if isHomeAssistant {
+            let streamable = haCameras.filter { $0.entityId != nil }
+            guard let current = activeHACameraId,
+                  let target = step.target(from: current, in: streamable.compactMap { UUID(uuidString: $0.uniqueIdentifier) }),
+                  let entityId = streamable.first(where: { UUID(uuidString: $0.uniqueIdentifier) == target })?.entityId else { return }
+            zoomScrollView.setZoomScale(1.0, animated: false)
+            startHAStream(cameraId: target, entityId: entityId)
+        } else {
+            let streamable = cameraAccessories.filter { streamEngine.canStream($0) }
+            guard let current = activeStreamAccessory?.uniqueIdentifier,
+                  let target = step.target(from: current, in: streamable.map { $0.uniqueIdentifier }),
+                  let accessory = streamable.first(where: { $0.uniqueIdentifier == target }) else { return }
+            zoomScrollView.setZoomScale(1.0, animated: false)
+            startStream(for: accessory)
+            // Without a live grid nothing else shows the camera just left
+            if !liveGridEnabled {
+                streamEngine.stopStreams(notIn: [target])
+            }
+        }
+    }
+
     @objc func backToGrid() {
         if isDoorbellMode {
             isDoorbellMode = false
@@ -181,6 +211,9 @@ extension CameraViewController {
         // in the engine and is released by the panel-hide grace if unused.
         releaseDetailLiveView()
         activeStreamAccessory = nil
+
+        haStreamTask?.cancel()
+        haStreamTask = nil
 
         // HA WebRTC cleanup
         if let videoView = webrtcClient?.videoView {

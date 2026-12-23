@@ -174,6 +174,9 @@ class CameraViewController: UIViewController {
     var haSignaling: HACameraSignaling?
     var activeHACameraId: UUID?
     var activeHAEntityId: String?
+    /// Connects the open camera. Cancelled whenever that camera is left, so
+    /// a slow connection can't take over the one opened after it.
+    var haStreamTask: Task<Void, Never>?
     var snapshotStreamImageView: UIImageView?
     var snapshotStreamTimer: Timer?
 
@@ -272,6 +275,12 @@ class CameraViewController: UIViewController {
             self,
             selector: #selector(pointerDidChange(_:)),
             name: .cameraPanelPointerDidChange,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleStep(_:)),
+            name: .cameraPanelStep,
             object: nil
         )
     }
@@ -750,6 +759,8 @@ class CameraViewController: UIViewController {
         streamEngine.stopAll()
         activeStreamAccessory = nil
         activeLiveView = nil
+        haStreamTask?.cancel()
+        haStreamTask = nil
         webrtcClient?.disconnect()
         webrtcClient = nil
         hlsPlayer?.stop()
