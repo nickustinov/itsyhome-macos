@@ -444,6 +444,12 @@ final class CameraPanelManager {
         }
     }
 
+    /// The camera scene's window. The settings window has the same title
+    /// while its Cameras section is open.
+    private static func isCameraPanel(_ window: NSWindow) -> Bool {
+        window.title == "Cameras" && !(window.windowController is SettingsWindowController)
+    }
+
     private func setupCameraPanelWindow() {
         // Register notification observer to catch window as early as possible
         cameraWindowObserver = NotificationCenter.default.addObserver(
@@ -453,7 +459,7 @@ final class CameraPanelManager {
         ) { [weak self] notification in
             guard let self = self,
                   let window = notification.object as? NSWindow,
-                  window.title == "Cameras",
+                  Self.isCameraPanel(window),
                   self.cameraPanelWindow == nil else { return }
             self.configureCameraPanelWindow(window)
         }
@@ -466,7 +472,7 @@ final class CameraPanelManager {
                 self?.stopCameraPanelPolling()
                 return
             }
-            if let window = NSApp.windows.first(where: { $0.title == "Cameras" }) {
+            if let window = NSApp.windows.first(where: Self.isCameraPanel) {
                 self.configureCameraPanelWindow(window)
             }
         }
