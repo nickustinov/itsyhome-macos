@@ -125,6 +125,8 @@ final class CameraStreamEngine: NSObject {
     /// Stops streams for cameras that are no longer in the visible set
     /// (hidden by the user, removed from the home).
     func stopStreams(notIn keep: Set<UUID>) {
+        pendingRestarts = pendingRestarts.filter { keep.contains($0.key) }
+        retriedCameras.formIntersection(keep)
         for cameraId in controls.keys where !keep.contains(cameraId) {
             stopStream(for: cameraId)
         }

@@ -20,13 +20,18 @@ extension CameraViewController {
         // silently do nothing and strand the user on an endless spinner.
         guard streamEngine.canStream(accessory) else { return }
 
-        // A previously claimed camera (doorbell switch) goes back to the grid
-        // with its stream still running.
+        // Release the previous view before claiming the new stream.
         if let previous = activeStreamAccessory, previous.uniqueIdentifier != accessory.uniqueIdentifier {
             releaseDetailLiveView()
         }
 
         activeStreamAccessory = accessory
+        if let detailSession {
+            streamEngine.stopStreams(notIn: detailSession.streamsToKeep(
+                grid: cameraAccessories.map(\.uniqueIdentifier),
+                liveGrid: liveGridEnabled, autoOpened: isDoorbellMode
+            ))
+        }
 
         streamContainerView.isHidden = false
         collectionView.isHidden = true
@@ -129,6 +134,32 @@ extension CameraViewController {
         }
     }
 
+    // MARK: - Arrow keys
+
+    /// Left or right arrow while a camera is open: opens the previous or next
+    /// one in the grid's order, skipping cameras that can't stream.
+    @objc func handleStep(_ notification: Notification) {
+        guard panelVisible,
+              let rawValue = notification.userInfo?[CameraStep.userInfoKey] as? Int,
+              let step = CameraStep(rawValue: rawValue) else { return }
+
+        if isHomeAssistant {
+            let streamable = haCameras.filter { $0.entityId != nil }
+            guard let current = activeHACameraId,
+                  let target = step.target(from: current, in: streamable.compactMap { UUID(uuidString: $0.uniqueIdentifier) }),
+                  let entityId = streamable.first(where: { UUID(uuidString: $0.uniqueIdentifier) == target })?.entityId else { return }
+            zoomScrollView.setZoomScale(1.0, animated: false)
+            startHAStream(cameraId: target, entityId: entityId)
+        } else {
+            let streamable = cameraAccessories.filter { streamEngine.canStream($0) }
+            guard let current = activeStreamAccessory?.uniqueIdentifier,
+                  let target = step.target(from: current, in: streamable.map { $0.uniqueIdentifier }),
+                  let accessory = streamable.first(where: { $0.uniqueIdentifier == target }) else { return }
+            zoomScrollView.setZoomScale(1.0, animated: false)
+            startStream(for: accessory)
+        }
+    }
+
     @objc func backToGrid() {
         if isDoorbellMode {
             isDoorbellMode = false
@@ -182,30 +213,7 @@ extension CameraViewController {
         releaseDetailLiveView()
         activeStreamAccessory = nil
 
-        // HA WebRTC cleanup
-        if let videoView = webrtcClient?.videoView {
-            videoView.removeFromSuperview()
-        }
-        webrtcClient?.disconnect()
-        webrtcClient = nil
-
-        // HA HLS cleanup
-        if let videoView = hlsPlayer?.view {
-            videoView.removeFromSuperview()
-        }
-        hlsPlayer?.stop()
-        hlsPlayer = nil
-
-        // HA snapshot polling cleanup
-        snapshotStreamTimer?.invalidate()
-        snapshotStreamTimer = nil
-        snapshotStreamImageView?.removeFromSuperview()
-        snapshotStreamImageView = nil
-
-        haSignaling?.disconnect()
-        haSignaling = nil
-        activeHACameraId = nil
-        activeHAEntityId = nil
+        cleanupExistingHAStream()
 
         streamSpinner.stopAnimating()
         streamContainerView.isHidden = true

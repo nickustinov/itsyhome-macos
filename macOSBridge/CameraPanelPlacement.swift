@@ -46,6 +46,16 @@ enum CameraPanelPlacement {
         CGRect(x: stream.minX, y: stream.maxY - gridSize.height, width: gridSize.width, height: gridSize.height)
     }
 
+    /// A camera reached with the arrow keys takes the open camera's place:
+    /// same top left corner and width, narrower only when it would be taller
+    /// than the screen.
+    static func steppedStreamFrame(from anchor: CGRect, aspectRatio: CGFloat, widths: ClosedRange<CGFloat>, screens: [CGRect]) -> CGRect {
+        let screen = screenShowingMost(of: anchor, in: screens)
+        let fitting = min(anchor.width, (screen?.height ?? .infinity) * aspectRatio)
+        let width = min(max(fitting, widths.lowerBound), widths.upperBound)
+        return streamFrame(size: CGSize(width: width, height: width / aspectRatio), anchoredTo: anchor, screens: screens)
+    }
+
     /// Shrinks the frame to the screen if needed, then moves it fully onto it.
     static func clamp(_ frame: CGRect, into screen: CGRect) -> CGRect {
         let width = min(frame.width, screen.width)

@@ -107,60 +107,55 @@ extension CameraViewController {
         }
 
         // HK stream audio muting
-        guard let stream = activeStreamControl?.cameraStream else { return }
+        guard let session = detailSession, let stream = streamEngine.stream(for: session.cameraId) else { return }
 
         let newMuteState = !isMuted
         let newSetting: HMCameraAudioStreamSetting = newMuteState ? .muted : (HMCameraAudioStreamSetting(rawValue: 2) ?? .muted)
 
         stream.updateAudioStreamSetting(newSetting) { [weak self] error in
             DispatchQueue.main.async {
-                guard error == nil else { return }
-                self?.isMuted = newMuteState
-                self?.updateMuteButtonState()
-                if let accessory = self?.activeStreamAccessory {
-                    self?.saveMuteSetting(for: accessory, muted: newMuteState)
-                }
+                guard error == nil, let self, self.detailSession == session,
+                      let accessory = self.activeStreamAccessory else { return }
+                self.isMuted = newMuteState
+                self.updateMuteButtonState()
+                self.saveMuteSetting(for: accessory, muted: newMuteState)
             }
         }
     }
 
     @objc private func talkButtonTapped() {
-        guard let stream = activeStreamControl?.cameraStream else { return }
+        guard let session = detailSession, let stream = streamEngine.stream(for: session.cameraId) else { return }
+        if isTalking {
+            setTalking(false, on: stream, session: session)
+            return
+        }
 
-        let newTalkState = !isTalking
-
-        if newTalkState {
-            Task { @MainActor in
-                let granted: Bool
-                if #available(iOS 17.0, macOS 14.0, *) {
-                    granted = await AVAudioApplication.requestRecordPermission()
-                } else {
-                    granted = await withCheckedContinuation { cont in
-                        AVAudioSession.sharedInstance().requestRecordPermission { result in
-                            cont.resume(returning: result)
-                        }
-                    }
-                }
-                guard granted else { return }
-                guard let stream = self.activeStreamControl?.cameraStream else { return }
-                stream.updateAudioStreamSetting(.bidirectionalAudioAllowed) { [weak self] error in
-                    DispatchQueue.main.async {
-                        guard error == nil else { return }
-                        self?.isTalking = true
-                        NotificationCenter.default.post(name: .cameraTalkBackDidChange, object: nil, userInfo: ["isTalking": true])
-                        self?.updateTalkButtonState()
+        Task { @MainActor [weak self] in
+            let granted: Bool
+            if #available(iOS 17.0, macOS 14.0, *) {
+                granted = await AVAudioApplication.requestRecordPermission()
+            } else {
+                granted = await withCheckedContinuation { cont in
+                    AVAudioSession.sharedInstance().requestRecordPermission { result in
+                        cont.resume(returning: result)
                     }
                 }
             }
-        } else {
-            let setting: HMCameraAudioStreamSetting = isMuted ? .muted : (HMCameraAudioStreamSetting(rawValue: 2) ?? .muted)
-            stream.updateAudioStreamSetting(setting) { [weak self] error in
-                DispatchQueue.main.async {
-                    guard error == nil else { return }
-                    self?.isTalking = false
-                    NotificationCenter.default.post(name: .cameraTalkBackDidChange, object: nil, userInfo: ["isTalking": false])
-                    self?.updateTalkButtonState()
-                }
+            guard granted else { return }
+            self?.setTalking(true, on: stream, session: session)
+        }
+    }
+
+    private func setTalking(_ talking: Bool, on stream: HMCameraStream, session: CameraDetailSession) {
+        // The user may have left and reopened this stream during the prompt.
+        guard detailSession == session, streamEngine.stream(for: session.cameraId) === stream else { return }
+        let listen: HMCameraAudioStreamSetting = isMuted ? .muted : (HMCameraAudioStreamSetting(rawValue: 2) ?? .muted)
+        stream.updateAudioStreamSetting(talking ? .bidirectionalAudioAllowed : listen) { [weak self] error in
+            DispatchQueue.main.async {
+                guard error == nil, let self, self.detailSession == session else { return }
+                self.isTalking = talking
+                NotificationCenter.default.post(name: .cameraTalkBackDidChange, object: nil, userInfo: ["isTalking": talking])
+                self.updateTalkButtonState()
             }
         }
     }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.1.0
+
+- Switch cameras with the left and right arrow keys. They follow the grid order and wrap around at either end. The window stays in place, even when pinned (#190, thanks @jeffscottmtl)
+- Fix the camera panel taking over the Settings window when Settings → Cameras was open (#191, thanks @jeffscottmtl)
+- Fix a slow Home Assistant camera connection replacing the camera you just opened
+
 ## 4.0.0
 
 - Your Mac as a sensor (Pro) – share whether the microphone, the camera or the Mac itself is in use with Apple Home or Home Assistant, and let automations react: a red light outside your office while you're on a call. Each sensor is off until you turn it on. The microphone sensor needs macOS 14.2 (#55, thanks @slyglif)

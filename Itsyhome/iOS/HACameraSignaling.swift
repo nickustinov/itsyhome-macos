@@ -48,7 +48,6 @@ final class HACameraSignaling: NSObject {
     private var messageId: Int = 1
     private var pendingRequests: [Int: (Result<Any, Error>) -> Void] = [:]
     private let lock = NSLock()
-    private var isAuthenticated = false
     private var authContinuation: CheckedContinuation<Void, Error>?
 
     /// Session ID returned by HA after sending an offer — required for ICE candidates
@@ -71,7 +70,7 @@ final class HACameraSignaling: NSObject {
 
     func connect() async throws {
         guard let serverURL = HAAuthManager.shared.serverURL,
-              let token = HAAuthManager.shared.accessToken else {
+              HAAuthManager.shared.accessToken != nil else {
             throw HomeAssistantClientError.authenticationFailed("HA credentials not available")
         }
 
@@ -99,31 +98,49 @@ final class HACameraSignaling: NSObject {
 
         logger.info("Connecting signaling WebSocket to \(wsURL.absoluteString, privacy: .public)")
 
-        webSocketTask = urlSession.webSocketTask(with: wsURL)
-        webSocketTask?.resume()
-        receiveMessage()
-
-        // Wait for authentication
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            lock.lock()
-            self.authContinuation = continuation
-            lock.unlock()
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
-                guard let self = self, !self.isAuthenticated else { return }
-                self.lock.lock()
-                let cont = self.authContinuation
-                self.authContinuation = nil
-                self.lock.unlock()
-                cont?.resume(throwing: HomeAssistantClientError.timeout)
-            }
+        try await authenticate {
+            webSocketTask = urlSession.webSocketTask(with: wsURL)
+            webSocketTask?.resume()
+            receiveMessage()
         }
 
         logger.info("Signaling WebSocket authenticated")
     }
 
+    /// Install the waiter before starting the socket. During authentication
+    /// the camera controller doesn't own this connection yet, so cancelling
+    /// its task must also wake the waiter and let the caller disconnect.
+    func authenticate(start: () -> Void) async throws {
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                lock.lock()
+                authContinuation = continuation
+                lock.unlock()
+
+                // Cancellation can arrive before the continuation is stored.
+                guard !Task.isCancelled else {
+                    finishAuthentication(.failure(CancellationError()))
+                    return
+                }
+                start()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+                    self?.finishAuthentication(.failure(HomeAssistantClientError.timeout))
+                }
+            }
+        } onCancel: {
+            self.finishAuthentication(.failure(CancellationError()))
+        }
+    }
+
+    private func finishAuthentication(_ result: Result<Void, Error>) {
+        lock.lock()
+        let continuation = authContinuation
+        authContinuation = nil
+        lock.unlock()
+        continuation?.resume(with: result)
+    }
+
     func disconnect() {
-        isAuthenticated = false
         webSocketTask?.cancel(with: .goingAway, reason: nil)
         webSocketTask = nil
 
@@ -133,16 +150,14 @@ final class HACameraSignaling: NSObject {
         sessionLock.unlock()
         session?.invalidateAndCancel()
 
+        finishAuthentication(.failure(HomeAssistantClientError.notConnected))
         lock.lock()
-        let authCont = authContinuation
-        authContinuation = nil
         let offerCont = offerContinuation
         offerContinuation = nil
         let callbacks = pendingRequests
         pendingRequests.removeAll()
         lock.unlock()
 
-        authCont?.resume(throwing: HomeAssistantClientError.notConnected)
         offerCont?.resume(throwing: HomeAssistantClientError.notConnected)
         for (_, callback) in callbacks {
             callback(.failure(HomeAssistantClientError.notConnected))
@@ -369,6 +384,7 @@ final class HACameraSignaling: NSObject {
                 self.receiveMessage()
             case .failure(let error):
                 logger.error("Signaling receive error: \(error.localizedDescription)")
+                self.finishAuthentication(.failure(error))
             }
         }
     }
@@ -383,19 +399,10 @@ final class HACameraSignaling: NSObject {
         case "auth_required":
             sendAuthentication()
         case "auth_ok":
-            isAuthenticated = true
-            lock.lock()
-            let cont = authContinuation
-            authContinuation = nil
-            lock.unlock()
-            cont?.resume(returning: ())
+            finishAuthentication(.success(()))
         case "auth_invalid":
             let msg = json["message"] as? String ?? "Unknown error"
-            lock.lock()
-            let cont = authContinuation
-            authContinuation = nil
-            lock.unlock()
-            cont?.resume(throwing: HomeAssistantClientError.authenticationFailed(msg))
+            finishAuthentication(.failure(HomeAssistantClientError.authenticationFailed(msg)))
         case "result":
             handleResult(json)
         case "event":

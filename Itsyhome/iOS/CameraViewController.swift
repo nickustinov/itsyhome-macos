@@ -50,7 +50,12 @@ class CameraViewController: UIViewController {
     var cameraAccessories: [HMAccessory] = []
     var snapshotControls: [UUID: HMCameraSnapshotControl] = [:]
     let streamEngine = CameraStreamEngine()
-    var activeStreamAccessory: HMAccessory?
+    var activeStreamAccessory: HMAccessory? {
+        didSet {
+            detailSession = activeStreamAccessory.map { CameraDetailSession(cameraId: $0.uniqueIdentifier) }
+        }
+    }
+    private(set) var detailSession: CameraDetailSession?
     /// The engine render view currently claimed by the detail view.
     var activeLiveView: HMCameraView?
     /// Whether the panel window is currently on screen (streams are only
@@ -174,6 +179,9 @@ class CameraViewController: UIViewController {
     var haSignaling: HACameraSignaling?
     var activeHACameraId: UUID?
     var activeHAEntityId: String?
+    /// Connects the open camera. Cancelled whenever that camera is left, so
+    /// a slow connection can't take over the one opened after it.
+    var haStreamTask: Task<Void, Never>?
     var snapshotStreamImageView: UIImageView?
     var snapshotStreamTimer: Timer?
 
@@ -272,6 +280,12 @@ class CameraViewController: UIViewController {
             self,
             selector: #selector(pointerDidChange(_:)),
             name: .cameraPanelPointerDidChange,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleStep(_:)),
+            name: .cameraPanelStep,
             object: nil
         )
     }
@@ -428,21 +442,7 @@ class CameraViewController: UIViewController {
                 return
             }
 
-            // If streaming another camera, stop it first
-            if hasActiveHAStream {
-                webrtcClient?.disconnect()
-                webrtcClient = nil
-                hlsPlayer?.stop()
-                hlsPlayer = nil
-                snapshotStreamTimer?.invalidate()
-                snapshotStreamTimer = nil
-                snapshotStreamImageView?.removeFromSuperview()
-                snapshotStreamImageView = nil
-                haSignaling?.disconnect()
-                haSignaling = nil
-            }
-
-            // Find the doorbell camera entity
+            // Resolve the target before startHAStream tears down the old stream.
             guard let camera = haCameras.first(where: { $0.uniqueIdentifier == cameraId.uuidString }),
                   let entityId = camera.entityId else { return }
 
@@ -455,8 +455,7 @@ class CameraViewController: UIViewController {
                 return
             }
 
-            // Find the doorbell camera accessory. startStream hands any
-            // previously claimed camera back to the grid, stream still live.
+            // A doorbell can be hidden from the grid.
             guard let accessory = homeKitManager?.cameraAccessories.first(where: {
                 $0.uniqueIdentifier == cameraId
             }) else { return }
@@ -750,18 +749,7 @@ class CameraViewController: UIViewController {
         streamEngine.stopAll()
         activeStreamAccessory = nil
         activeLiveView = nil
-        webrtcClient?.disconnect()
-        webrtcClient = nil
-        hlsPlayer?.stop()
-        hlsPlayer = nil
-        snapshotStreamTimer?.invalidate()
-        snapshotStreamTimer = nil
-        snapshotStreamImageView?.removeFromSuperview()
-        snapshotStreamImageView = nil
-        haSignaling?.disconnect()
-        haSignaling = nil
-        activeHACameraId = nil
-        activeHAEntityId = nil
+        cleanupExistingHAStream()
         stopSnapshotTimer()
     }
 

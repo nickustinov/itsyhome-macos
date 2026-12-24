@@ -47,8 +47,8 @@ targets:
         DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
         TARGETED_DEVICE_FAMILY: "6"
         # App metadata
-        MARKETING_VERSION: "4.0.0"
-        CURRENT_PROJECT_VERSION: "40001"
+        MARKETING_VERSION: "4.1.0"
+        CURRENT_PROJECT_VERSION: "41001"
         INFOPLIST_KEY_CFBundleDisplayName: Itsyhome
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
     scheme:
@@ -135,8 +135,8 @@ targets:
           - "MenuBuilder.swift"
           - "DebugMockAccessories.swift"
           - "HotkeyManager.swift"
-          - "CameraPanelManager.swift"
           - "PinnedAccessory/**"
+      - path: Itsyhome/iOS/HACameraSignaling.swift
       - path: Itsyhome/Shared
         buildPhase: sources
       - path: Itsyhome/HomeAssistant
