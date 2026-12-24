@@ -122,7 +122,37 @@ class PinnedStatusItem: NSObject, NSMenuDelegate {
 
     private func setupMenu() {
         menu.delegate = self
-        statusItem.menu = menu
+        guard case .scene = itemType else {
+            statusItem.menu = menu
+            return
+        }
+
+        // An attached status item menu takes precedence over the button action.
+        guard let button = statusItem.button else { return }
+        button.target = self
+        button.action = #selector(sceneClicked(_:))
+        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+    }
+
+    @objc private func sceneClicked(_ button: NSStatusBarButton) {
+        if let event = NSApp.currentEvent,
+           event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
+            menu.popUp(positioning: nil, at: .zero, in: button)
+            return
+        }
+
+        guard case .scene(let scene) = itemType else { return }
+        Self.toggleScene(scene, bridge: delegate?.pinnedStatusItemNeedsMenuBuilder(self)?.bridge)
+    }
+
+    static func toggleScene(_ scene: SceneData, bridge: Mac2iOS?) {
+        guard let bridge = bridge, let identifier = UUID(uuidString: scene.uniqueIdentifier) else { return }
+
+        if SceneStateHelper.isActive(scene: scene, bridge: bridge) == true {
+            SceneStateHelper.reverse(scene: scene, bridge: bridge)
+        } else {
+            bridge.executeScene(identifier: identifier)
+        }
     }
 
     /// Call after setting delegate to load initial cached values and refresh display
